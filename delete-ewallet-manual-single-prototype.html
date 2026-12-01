@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>删除电子钱包 · 人工版只能选一个钱包</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.5 "Helvetica Neue",Helvetica,"PingFang SC","Microsoft YaHei",Arial,sans-serif;background:#f0f2f5;color:#333}
+
+.sub{background:#fff;border-bottom:1px solid #eaeaf0;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.sub h1{font-size:15px;color:#117BEA;font-weight:500}
+.crumb{font-size:11.5px;color:#8a9bb0}.crumb .c0{color:#333}.crumb .sep{margin:0 7px;color:#b5bdc8}
+.pgsw{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pt{display:inline-block;font-size:11px;color:#117BEA;background:#e9f2fd;border:1px solid #c6ddf8;border-radius:3px;padding:0 6px;font-weight:600;margin-right:4px}
+.tabb{height:30px;padding:0 12px;border:1px solid #c9cdd4;background:#fff;color:#333;font:inherit;font-size:12.5px;cursor:pointer;border-radius:3px;position:relative}
+.tabb.on{background:#117BEA;border-color:#117BEA;color:#fff;box-shadow:0 2px 5px rgba(17,123,234,.35)}
+
+/* NEW / 改 角标 */
+.nw,.chg{position:relative}
+.nw::after,.chg::after{position:absolute;top:-9px;right:-8px;background:#ff4d4f;color:#fff;font:700 10px/16px "PingFang SC","Microsoft YaHei",sans-serif;padding:0 5px;border-radius:8px;box-shadow:0 1px 3px rgba(255,77,79,.45);pointer-events:none;z-index:3;white-space:nowrap}
+.nw::after{content:"NEW"}
+.chg::after{content:"改"}
+.tabb.chg::after{right:-6px}
+#wList.chg::after{right:-4px}
+.wtip.nw{padding-right:40px}
+.wtip.nw::after{top:0;right:0}
+
+.wrap{padding:14px 44px 60px 14px}
+
+/* 原型提示条 */
+.hint{margin-bottom:14px;border:1px dashed #7fb3f0;border-radius:6px;background:#f6faff;padding:8px 12px;font-size:12px;color:#1b5fb0;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid #c6ddf8;border-radius:4px;overflow:hidden;background:#fff}
+.seg button{font:inherit;font-size:12px;padding:4px 10px;border:0;background:#fff;color:#1b5fb0;cursor:pointer}
+.seg button+button{border-left:1px solid #c6ddf8}
+.seg button.on{background:#117BEA;color:#fff}
+.seg button:focus-visible{outline:2px solid #ff4d4f;outline-offset:-2px}
+.hint .grp{display:inline-flex;align-items:center;gap:6px}
+
+/* ===== 会员端：流程面板 + 手机 ===== */
+.h5lay{display:flex;justify-content:center;gap:32px;align-items:flex-start;padding:6px 0 20px}
+.flow{width:320px;flex:0 0 320px;margin-top:8px;counter-reset:f}
+.flow .ft{font-size:13px;font-weight:700;color:#1f2225;margin-bottom:10px;padding-left:8px;border-left:3px solid #117BEA}
+.flow ol{list-style:none}
+.flow li{position:relative;padding:10px 12px 10px 40px;border:1px solid #e3e8ef;border-radius:6px;background:#fff;margin-bottom:12px;cursor:pointer;transition:.15s}
+.flow li::before{counter-increment:f;content:counter(f);position:absolute;left:12px;top:11px;width:18px;height:18px;border-radius:50%;background:#c9cdd4;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+.flow li b{display:block;font-size:13px;color:#1f2225;margin-bottom:3px}
+.flow li span{display:block;font-size:12px;color:#767c82;line-height:1.65}
+.flow li span+span{margin-top:3px}
+.flow li.on{border-color:#117BEA;background:#f3f8ff;box-shadow:0 2px 8px rgba(17,123,234,.18)}
+.flow li.on::before{background:#117BEA}
+.flow li.skip{opacity:.5}
+.flow .fn{font-size:11.5px;color:#8a9bb0;line-height:1.6;padding:0 4px}
+
+.phone{width:375px;max-width:100%;height:760px;background:#F7F8FF;border:1px solid #d8dbe3;border-radius:18px;overflow:hidden;position:relative;box-shadow:0 6px 24px rgba(0,0,0,.12);flex:0 0 auto}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column}
+.van-nav{height:46px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;font-size:16px;font-weight:500;color:#323233;flex:0 0 auto}
+.van-nav .bk{position:absolute;left:10px;top:0;height:46px;width:32px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#323233;cursor:pointer}
+.van-nav .hm{position:absolute;left:14px;top:11px;width:24px;height:24px}
+.van-nav .lg{position:absolute;right:14px;font-size:13px;font-weight:400;color:#323233;display:flex;align-items:center;gap:3px}
+.h5body{flex:1;overflow-y:auto;display:flex;flex-direction:column;position:relative}
+
+/* 首页（home/index.vue） */
+.banner{aspect-ratio:750/258;flex:0 0 auto;background:linear-gradient(120deg,#ff9a8b 0%,#f95959 55%,#ffb48a 100%);position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;justify-content:center;padding-left:20px}
+.banner b{font-size:18px;letter-spacing:.5px}.banner span{font-size:12px;opacity:.85}
+.banner::after{content:"";position:absolute;right:-30px;top:-20px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.14)}
+.ss{padding:10px}
+.ss h2,.rm h2{font-size:16px;color:#323233;margin-bottom:10px}
+.ss ul{list-style:none;background:#fff;padding:0 10px}
+.ss li{height:60px;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#323233;cursor:pointer}
+.ss li:not(:last-child){border-bottom:1px solid #f0f0f0}
+.ss li>div{display:flex;align-items:center}
+.ss li .ic{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;margin-right:5px;flex:0 0 auto}
+.ss li .ar{color:#c8c9cc;font-size:18px}
+.ss li.demo{background:linear-gradient(90deg,#fff6f5,#fff);margin:0 -10px;padding:0 10px;outline:1px dashed #f95959;outline-offset:-3px}
+.rm{padding:10px}
+.rm p{font-size:12px;color:#969799;margin-bottom:5px;line-height:1.5}
+
+/* 提交页（selfService/index.vue） */
+.h5main{padding:4px 0 0}
+.vf{padding:10px 16px}
+.vf .lab{font-size:14px;color:#646566;margin-bottom:6px;display:inline-block}
+.vf .lab.req::before{content:"*";color:#ee0a24;margin-right:2px}
+.vf .bd{min-height:44px;background:#fff;border-radius:5px;box-shadow:0 4px 8px rgba(0,0,0,.08);padding:0 10px;display:flex;align-items:center;gap:6px}
+.vf .bd input{flex:1;min-width:0;border:0;outline:none;font:inherit;font-size:14px;color:#323233;background:transparent;height:44px}
+.vf .bd input::placeholder{color:#c8c9cc}
+.vbtn-sm{height:32px;padding:0 8px;border-radius:2px;background:#1989fa;border:1px solid #1989fa;color:#fff;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.vbtn-sm:disabled{opacity:.5;cursor:not-allowed}
+.vup{width:100px;height:100px;background:#fff;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#999;font-size:13px;box-shadow:0 4px 8px rgba(0,0,0,.08);cursor:pointer;position:relative;overflow:hidden}
+.vup svg{width:30px;height:30px}
+.vup.done{background:#1f2a44}
+.vup.done::before{content:"";position:absolute;left:12px;right:12px;top:16px;height:8px;border-radius:2px;background:rgba(255,255,255,.2);box-shadow:0 16px 0 rgba(255,255,255,.2),0 32px 0 rgba(255,255,255,.2),0 48px 0 #18a058}
+.vup.done svg,.vup.done span{display:none}
+.vup .del{position:absolute;right:0;top:0;width:18px;height:18px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;line-height:16px;text-align:center;border-radius:0 0 0 12px;display:none;font-style:normal}
+.vup.done .del{display:block}
+.vf .err{font-size:12px;color:#ee0a24;margin-top:4px;display:none;text-align:left}
+.vf.bad .err{display:block}
+
+/* 钱包选择（自动化版 = 方形多选；人工版 = 圆形单选） */
+.wbox{background:#fff;border-radius:5px;box-shadow:0 4px 8px rgba(0,0,0,.08);padding:4px 12px}
+.wrow{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;user-select:none;font-size:14px;color:#323233;overflow-wrap:anywhere}
+.wrow+.wrow{border-top:1px solid #f2f3f5}
+.vchk{width:20px;height:20px;border:1px solid #c8c9cc;flex:0 0 auto;display:flex;align-items:center;justify-content:center;transition:.15s}
+.vchk.sq{border-radius:0}
+.vchk.rd{border-radius:50%}
+.vchk::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
+.wrow.on .vchk{background:#1989fa;border-color:#1989fa}
+.wrow.on .vchk::after{opacity:1}
+.wrow .wa{font-family:Menlo,Consolas,monospace;font-size:13.5px}
+.wtip{display:block;font-size:12px;color:#969799;margin-top:8px;line-height:1.5}
+.wstate{background:#fff;border-radius:5px;box-shadow:0 4px 8px rgba(0,0,0,.08);padding:14px 12px;color:#969799;font-size:13px}
+
+.h5foot{margin-top:auto;padding:30px 20px 20px;background:#F7F8FF}
+.h5foot button{width:100%;height:40px;border:0;border-radius:40px;color:#fff;font:inherit;font-size:15px;background:linear-gradient(to right,#F95959,#FF897C);cursor:pointer}
+.h5foot button:disabled{opacity:.5;cursor:not-allowed}
+
+/* vant 弹窗 / toast */
+.h5mask{position:absolute;inset:0;background:rgba(0,0,0,.7);display:none;z-index:5}
+.h5mask.on{display:block}
+.vdlg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:320px;background:#fff;border-radius:16px;z-index:6;display:none;overflow:hidden}
+.vdlg.on{display:block}
+.vdlg .vmsg{padding:26px 24px;font-size:14px;color:#323233;text-align:center;line-height:20px}
+.vdlg .btns{display:flex;border-top:1px solid #ebedf0}
+.vdlg .btns span{flex:1;text-align:center;height:48px;line-height:48px;font-size:16px;cursor:pointer;color:#1989fa}
+.vdlg .btns span+span{border-left:1px solid #ebedf0}
+.vtoast{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);max-width:260px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:1.5;padding:8px 12px;border-radius:8px;text-align:center;z-index:9;display:none}
+.vtoast.on{display:block}
+
+/* ===== 需求说明抽屉 ===== */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:120;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid #117BEA;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.dhead b{font-size:14px}.dhead .x{cursor:pointer;color:#aaa;font-size:20px;line-height:1}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:#117BEA;color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:60;box-shadow:-2px 0 8px rgba(17,123,234,.3)}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid #117BEA;color:#222;line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd p,.prd li{font-size:13px;line-height:1.85;color:#333}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#eef5fd;border:1px solid #cfe1f7;padding:8px 10px;text-align:center;font-weight:600;color:#1b5fb0;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f3f8ff,#e9f1fc);border:1px solid #bcd6f5;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:#117BEA;font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#15396b;background:#fff;border:1px solid #cfe1f7;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#1b5fb0}
+.prd .br.key{background:#f3f8ff;border-left:4px solid #117BEA}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:#117BEA;color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd ol.dev{padding-left:0;list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;font-size:12.5px;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:#117BEA;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+@media (max-width:1100px){.h5lay{flex-direction:column;align-items:center}.flow{width:375px;flex-basis:auto}}
+@media (max-width:700px){.wrap{padding:12px 16px 50px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="sub">
+  <div>
+    <h1>会员端 H5</h1>
+    <div class="crumb"><span class="c0">首页 Self Service</span><span class="sep">›</span>Delete E-wallet<span class="sep">›</span>提交页</div>
+  </div>
+  <div class="pgsw"><span class="pt">原型页面切换</span>
+    <button class="tabb on chg" type="button">会员端 · 首页 → 删除电子钱包</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="hint"><span class="pt">原型演示</span>
+    <span class="grp">入口配置：<span class="seg" role="group" aria-label="入口配置"><button type="button" class="on" data-entry="both">两类都开启</button><button type="button" data-entry="manual">只开人工</button><button type="button" data-entry="auto">只开自动化</button></span></span>
+    <span>红色「改」「NEW」是本次改动。</span>
+  </div>
+
+  <div class="h5lay">
+    <div class="flow">
+      <div class="ft">交互流程（点步骤可直接跳到该页）</div>
+      <ol>
+        <li data-s="home"><b>首页 · Self Service 列表</b><span>点「Delete E-wallet」入口。</span></li>
+        <li data-s="dlg"><b>能否接收验证码</b><span>两类都开启时弹出：点「Can Receive」进自动化版，点「Cannot Receive」进人工版。</span><span>只开一类时跳过这一步，直接进该类提交页。</span></li>
+        <li data-s="form" class="chg"><b>提交页 · 选择要删除的钱包</b><span>人工版：只能选一个，点另一个会替换前一个；列表下方提示一张工单只能删一个。</span><span>自动化版：可多选。</span></li>
+        <li data-s="done"><b>提交结果</b><span>校验不过：对应项下方红字 + 提示「The information is incomplete」。</span><span>成功：提示提交成功，随后回到首页。</span></li>
+      </ol>
+      <p class="fn">左上「‹」返回首页；再次进入提交页会重新加载钱包、清空上次的选择。</p>
+    </div>
+
+    <div class="phone">
+      <!-- 首页 -->
+      <div class="scr" id="scrHome">
+        <div class="van-nav">
+          <svg class="hm" viewBox="0 0 44 44" fill="none"><path d="M8.25 16.5V38.5H35.75V16.5L22 5.5L8.25 16.5Z" stroke="#333" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.4 26.6V38.5H26.6V26.6H17.4Z" stroke="#333" stroke-width="3.6" stroke-linejoin="round"/></svg>
+          Self Service Center
+          <span class="lg">English <span style="font-size:10px">▼</span></span>
+        </div>
+        <div class="h5body">
+          <div class="banner"><b>Self Service Center</b><span>We are here to help you 24/7</span></div>
+          <div class="ss"><h2>Self Service</h2><ul id="homeList"></ul></div>
+          <div class="rm"><h2>Kind tips</h2>
+            <p>1.Please select the corresponding question and submit it for review. After successful submission, the customer service specialist will handle it for you within 10 minutes. Please wait patiently.</p>
+            <p>2.15 minutes after submitting for review, you can use [Progress Query] to view the review results of the work order you submitted.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提交页 -->
+      <div class="scr" id="scrForm" style="display:none">
+        <div class="van-nav"><span class="bk" id="formBack" role="button" aria-label="返回">‹</span><span>Delete E-wallet</span></div>
+        <div class="h5body" id="formBody">
+          <div class="h5main">
+            <div class="vf" id="wField">
+              <span class="lab req">Select the e-wallet to delete</span>
+              <div id="wList"></div>
+              <div class="err">Please select the e-wallet to delete</div>
+            </div>
+            <!-- 以下为运营在表单里配置的原有字段（示例） -->
+            <div id="cfgFields"></div>
+          </div>
+          <div class="h5foot"><button type="button" id="h5Submit">Confirm</button></div>
+        </div>
+      </div>
+
+      <div class="h5mask" id="h5mask"></div>
+      <div class="vdlg" id="vdlgCode" role="dialog" aria-modal="true">
+        <div class="vmsg">Cannot received verification code?</div>
+        <div class="btns"><span id="dlgCan" role="button">Can Receive</span><span id="dlgCannot" role="button">Cannot Receive</span></div>
+      </div>
+      <div class="vtoast" id="vtoast"></div>
+    </div>
+  </div>
+</div>
+
+<div class="handle" id="handleDoc">需求说明</div>
+<div class="dmask" id="dmask"></div>
+
+<!-- ================= 需求说明抽屉 ================= -->
+<div class="drawer" id="drawer" role="dialog" aria-label="需求说明">
+  <div class="dhead"><b>删除电子钱包 · 人工版只能选一个钱包 · 需求说明</b><span class="x" id="closeDoc">✕</span></div>
+  <div class="dbody prd">
+
+    <div class="h1">一、改造页面</div>
+    <div class="note">📌 本说明书只写业务规则本身，样子和交互直接看原型；红色「改」是改动位置，红色「NEW」是新增内容。原型左侧「交互流程」里，只有人工版提交页的钱包选择有改动，其余是现有交互。</div>
+    <table class="t">
+      <tr><th style="width:300px">页面</th><th>改动点</th></tr>
+      <tr><td>会员端 → 首页 Self Service →「Delete E-wallet」→ <b>删除电子钱包</b>（人工版）提交页</td><td>钱包选择由多选改为单选；列表下方新增提示「一张工单只能删除一个钱包」</td></tr>
+    </table>
+
+    <div class="h1">二、功能描述与业务规则</div>
+    <div class="keybox">
+      <div class="kt">🎯 核心结论</div>
+      <div class="kf">「删除电子钱包」（人工版）一张工单只能选一个钱包；「删除电子钱包（自动化）」保持多选</div>
+    </div>
+    <div class="br key"><span class="bn">01</span><b>单选</b><span class="kb">核心</span>：人工版提交页只能选一个钱包；提交时后端也只接受一个，多于一个拒绝提交。</div>
+
+    <div class="h1">三、限制条件</div>
+    <table class="t">
+      <tr><th style="width:110px">项</th><th>说明</th></tr>
+      <tr><td>多语言</td><td>新增提示在会员端所有语言里补齐，含乌尔都语</td></tr>
+    </table>
+
+    <div class="h1">四、开发注意事项</div>
+    <ol class="dev">
+      <li>自测用同时绑了 Easypaisa、JazzCash、NOPay 的巴基斯坦测试会员走人工版：选一个提交，工单详情只显示这一个，客服「自动执行」只删这一个。</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+function esc(s){return s===null||s===undefined?'':String(s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});}
+function mask(a){return a.length>6?a.slice(0,3)+'****'+a.slice(-3):a;}
+
+/* 演示数据：巴基斯坦会员绑定的电子钱包 */
+var WALLETS=[
+  {id:1,name:'Easypaisa',acc:'03001234123'},
+  {id:2,name:'JazzCash',acc:'03219876456'},
+  {id:3,name:'NOPay',acc:'tsjabc5g12'}
+];
+var entry='both',isAuto=false,checked=[],loaded=false,loadTimer=null,cdTimer=null,homeTimer=null;
+
+/* ================= 交互流程面板 ================= */
+function setFlow(s){document.querySelectorAll('.flow li').forEach(function(li){li.classList.toggle('on',li.getAttribute('data-s')===s);});}
+function refreshFlowSkip(){document.querySelector('.flow li[data-s="dlg"]').classList.toggle('skip',entry!=='both');}
+function defaultAuto(){return entry==='auto'?true:(entry==='manual'?false:isAuto);}
+document.querySelectorAll('.flow li').forEach(function(li){li.onclick=function(){
+  var s=li.getAttribute('data-s');
+  if(s==='home')goHome();
+  else if(s==='dlg'){if(entry!=='both'){vtoast('只开一类时没有这一步');return;}goHome();openDlg();}
+  else if(s==='form'){closeDlg();enterForm(defaultAuto());}
+  else if(s==='done'){if($('scrForm').style.display==='none')enterForm(defaultAuto());setFlow('done');}
+};});
+
+/* ================= 首页 ================= */
+var items=[
+  {n:'Deposit not received',c:'#18b660',g:'D'},
+  {n:'Withdrawal not received',c:'#ff9f43',g:'W'},
+  {n:'Delete Bank Card',c:'#6c8cff',g:'B'},
+  {n:'Delete E-wallet',c:'#f95959',g:'E',demo:true},
+  {n:'Change Login Password',c:'#9b6cff',g:'P'},
+  {n:'Online service',c:'#1989fa',g:'S'}
+];
+$('homeList').innerHTML=items.map(function(it,i){
+  return '<li'+(it.demo?' class="demo"':'')+' data-i="'+i+'" role="button" tabindex="0"><div><span class="ic" style="background:'+it.c+'">'+it.g+'</span><span>'+esc(it.n)+'</span></div><span class="ar">›</span></li>';
+}).join('');
+$('homeList').querySelectorAll('li').forEach(function(li){
+  var it=items[+li.getAttribute('data-i')];
+  var go=function(){
+    if(!it.demo){vtoast('原型只演示 Delete E-wallet');return;}
+    if(entry==='both')openDlg();else enterForm(entry==='auto');
+  };
+  li.onclick=go;li.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();go();}};
+});
+function goHome(){
+  clearTimeout(loadTimer);clearTimeout(homeTimer);stopCd();closeDlg();
+  $('scrForm').style.display='none';$('scrHome').style.display='';
+  setFlow('home');
+}
+
+/* ================= 分流弹窗 ================= */
+function openDlg(){$('h5mask').classList.add('on');$('vdlgCode').classList.add('on');setFlow('dlg');}
+function closeDlg(){$('h5mask').classList.remove('on');$('vdlgCode').classList.remove('on');}
+$('h5mask').onclick=function(){closeDlg();setFlow('home');};
+$('dlgCan').onclick=function(){closeDlg();enterForm(true);};
+$('dlgCannot').onclick=function(){closeDlg();enterForm(false);};
+
+/* ================= 提交页 ================= */
+var CAMERA='<svg viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="1.5"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function enterForm(auto){
+  isAuto=auto;checked=[];
+  clearTimeout(loadTimer);clearTimeout(homeTimer);stopCd();
+  $('scrHome').style.display='none';$('scrForm').style.display='';
+  $('formBody').scrollTop=0;
+  $('h5Submit').disabled=false;
+  renderCfg();clearErrors();
+  loaded=false;renderWallets();
+  loadTimer=setTimeout(function(){loaded=true;renderWallets();},500);
+  setFlow('form');
+}
+function renderWallets(){
+  var box=$('wList');
+  box.classList.toggle('chg',!isAuto);
+  if(!loaded){box.innerHTML='<div class="wstate" role="status">Loading...</div>';return;}
+  var role=isAuto?'checkbox':'radio';
+  box.innerHTML='<div class="wbox" role="'+(isAuto?'group':'radiogroup')+'" aria-label="Select the e-wallet to delete">'+WALLETS.map(function(w){
+    var on=checked.indexOf(w.id)>-1;
+    return '<div class="wrow'+(on?' on':'')+'" role="'+role+'" tabindex="0" aria-checked="'+on+'" data-id="'+w.id+'"><span class="vchk '+(isAuto?'sq':'rd')+'"></span><span>'+esc(w.name)+' · <bdi class="wa">'+esc(mask(w.acc))+'</bdi></span></div>';
+  }).join('')+'</div>'+
+  (isAuto?'':'<span class="wtip nw">Only one e-wallet can be deleted per work order. To delete another one, please submit a new work order after this one is processed.</span>');
+  box.querySelectorAll('.wrow').forEach(function(r){
+    var pick=function(){
+      var id=+r.getAttribute('data-id');
+      if(isAuto){var i=checked.indexOf(id);if(i>-1)checked.splice(i,1);else checked.push(id);}
+      else checked=[id];
+      if(checked.length)$('wField').classList.remove('bad');
+      renderWallets();
+      var again=$('wList').querySelector('.wrow[data-id="'+id+'"]');if(again)again.focus();
+    };
+    r.onclick=pick;
+    r.onkeydown=function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();pick();}};
+  });
+}
+
+/* 运营在表单里配置的原有字段（示例）：自动化版是邮箱/短信验证码，人工版是钱包账号 + 凭证图 */
+function renderCfg(){
+  $('cfgFields').innerHTML=isAuto
+    ? '<div class="vf" id="fOtp"><span class="lab req">Email/SMS verification code</span><div class="bd"><input id="otp" inputmode="numeric" maxlength="6" placeholder="Please enter email/SMS verification code"><button class="vbtn-sm" type="button" id="smsBtn">Send Verification Code</button></div><div class="err">Please enter email/SMS verification code</div></div>'
+    : '<div class="vf" id="fAcc"><span class="lab req">Ewallet account Number</span><div class="bd"><input id="acc" placeholder="Please enter"></div><div class="err">Please enter</div></div>'+
+      '<div class="vf"><span class="lab req">Provide 1 last Deposit proof or last 1 Withdraw proof</span><div class="vup" role="button" tabindex="0">'+CAMERA+'<span>photo</span><i class="del">×</i></div><div class="err">Upload photo cannot be empty</div></div>'+
+      '<div class="vf"><span class="lab req">Photo of your identity card</span><div class="vup" role="button" tabindex="0">'+CAMERA+'<span>photo</span><i class="del">×</i></div><div class="err">Upload photo cannot be empty</div></div>';
+  if(isAuto){
+    $('otp').addEventListener('input',function(){this.value=this.value.replace(/\D/g,'');if(this.value)$('fOtp').classList.remove('bad');});
+    $('smsBtn').onclick=sendCode;
+  }else{
+    $('acc').addEventListener('input',function(){if(this.value)$('fAcc').classList.remove('bad');});
+    document.querySelectorAll('#cfgFields .vup').forEach(function(u){
+      u.onclick=function(e){
+        if(e.target.classList.contains('del')){u.classList.remove('done');return;}
+        u.classList.add('done');u.parentNode.classList.remove('bad');
+      };
+    });
+  }
+}
+function clearErrors(){document.querySelectorAll('#scrForm .vf').forEach(function(f){f.classList.remove('bad');});}
+function sendCode(){
+  if(!loaded||!checked.length){$('wField').classList.add('bad');scrollToErr();return;}
+  vtoast('Sent Successfully');
+  var b=$('smsBtn'),n=60;b.disabled=true;b.textContent=n+'Resend in s';
+  stopCd();
+  cdTimer=setInterval(function(){n--;if(n<=0){stopCd();b.disabled=false;b.textContent='Send Verification Code';}else b.textContent=n+'Resend in s';},1000);
+}
+function stopCd(){clearInterval(cdTimer);cdTimer=null;}
+function scrollToErr(){var f=document.querySelector('#scrForm .vf.bad');if(f)$('formBody').scrollTop=Math.max(0,f.offsetTop-10);}
+
+$('h5Submit').onclick=function(){
+  if(!loaded)return;
+  clearErrors();
+  var ok=true;
+  if(!checked.length){$('wField').classList.add('bad');ok=false;}
+  if(isAuto){if(!$('otp').value){$('fOtp').classList.add('bad');ok=false;}}
+  else{
+    if(!$('acc').value){$('fAcc').classList.add('bad');ok=false;}
+    document.querySelectorAll('#cfgFields .vup').forEach(function(u){if(!u.classList.contains('done')){u.parentNode.classList.add('bad');ok=false;}});
+  }
+  setFlow('done');
+  if(!ok){vtoast('The information is incomplete');scrollToErr();return;}
+  vtoast('Submitted successfully, customer service will process it as soon as possible');
+  $('h5Submit').disabled=true;
+  homeTimer=setTimeout(function(){$('h5Submit').disabled=false;goHome();},1800);
+};
+$('formBack').onclick=goHome;
+
+var vt=null;
+function vtoast(msg){var t=$('vtoast');t.textContent=msg;t.classList.add('on');clearTimeout(vt);vt=setTimeout(function(){t.classList.remove('on');},1800);}
+
+/* 演示开关 */
+document.querySelectorAll('[data-entry]').forEach(function(b){b.onclick=function(){
+  entry=b.getAttribute('data-entry');
+  document.querySelectorAll('[data-entry]').forEach(function(x){x.classList.toggle('on',x===b);});
+  refreshFlowSkip();goHome();
+};});
+
+/* ================= 需求说明抽屉 ================= */
+function openDoc(){$('drawer').classList.add('on');$('dmask').classList.add('on');}
+function closeDoc(){$('drawer').classList.remove('on');$('dmask').classList.remove('on');}
+$('handleDoc').onclick=openDoc;$('closeDoc').onclick=closeDoc;$('dmask').onclick=closeDoc;
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  if($('vdlgCode').classList.contains('on')){closeDlg();setFlow('home');}
+  else closeDoc();
+});
+
+refreshFlowSkip();goHome();
+})();
+</script>
+</body>
+</html>
