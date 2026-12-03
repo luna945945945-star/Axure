@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大转盘配置 · 绑定条件多选</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:300 12px/1.5 "Microsoft YaHei","微软雅黑","PingFang SC","Helvetica Neue",Arial,sans-serif;background:#f2f3f7;color:#464a53}
+.sub{background:#fff;border-bottom:1px solid #eaeaf0;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.sub h1{font-size:15px;color:#2b6cb0;font-weight:600}
+.crumb{font-size:12px;color:#9a9aa8}.crumb b{color:#555;font-weight:600}
+.wrap{padding:14px 44px 60px 22px}
+
+/* NEW 角标 */
+.nw{position:relative;display:inline-block}
+.nw::after{content:"NEW";position:absolute;top:-12px;right:-16px;color:#fff;font:700 9px/14px Arial,"PingFang SC",sans-serif;padding:0 4px;border-radius:7px;pointer-events:none;z-index:3;background:#ff4d4f;box-shadow:0 1px 3px rgba(255,77,79,.45)}
+
+/* 原型演示区（非产品内容） */
+.demo{margin:0 0 12px;padding:9px 12px;border:1px dashed #c3b8ee;border-radius:6px;background:#f7f5ff;color:#4b3aa8;font-size:12.5px;line-height:2.1}
+.demo b{font-weight:700}
+.demo label{margin-right:12px;cursor:pointer;white-space:nowrap}
+.demo input{vertical-align:-2px;margin-right:3px}
+.demo button{font:inherit;font-size:12.5px;border:1px solid #6C4FE0;background:#6C4FE0;color:#fff;border-radius:4px;padding:2px 14px;cursor:pointer}
+.res{margin-top:4px;padding:6px 10px;background:#fff;border:1px solid #e3dcfb;border-radius:4px;line-height:1.9;color:#555}
+.res .ok{color:#1a7f37;font-weight:600}.res .no{color:#cf1322;font-weight:600}.res .dk{color:#8a7fc4}
+
+/* ===== 大转盘配置（照 uat TurntableConfig.cshtml） ===== */
+.card{background:#fff;padding:26px 30px 30px;display:flex;gap:70px;flex-wrap:wrap;font-size:14px;color:#333}
+.left{flex:none;width:610px}
+.right{flex:1 1 560px;min-width:520px}
+.th{display:flex;align-items:center;height:36px;color:#555;font-size:14px}
+.pz{display:flex;align-items:center;margin:0 0 13px}
+.pz .no{width:36px;text-align:center;color:#555}
+.pz .ic{width:78px;text-align:center}
+.pz .ic i{display:inline-block;width:46px;height:50px;border-radius:50% 50% 40% 40%;background:radial-gradient(circle at 50% 35%,#e8412f,#a40f10);box-shadow:0 0 0 2px #f4c542 inset;font-style:normal;color:#ffd24d;font-size:20px;line-height:52px}
+.pz .ic i.ph{background:#e2631d;border-radius:6px;width:32px;height:50px;box-shadow:none}
+.pz .tp{width:86px;height:36px;line-height:34px;border:1px solid #ddd;border-radius:3px;text-align:center;color:#666;font-size:13px;background:#f6f6f6;margin-left:12px;margin-right:6px}
+.pz .vl{width:107px;height:36px;border:1px solid #ddd;border-radius:3px;padding:0 8px;line-height:34px;color:#555;font-size:13px}
+.pz .vl.w{width:125px}
+.pz .od{width:100px;height:36px;border:1px solid #ddd;border-radius:3px;padding:0 8px;line-height:34px;color:#555;font-size:13px;margin-left:48px;margin-right:4px}
+.rtip{color:#e00;font-size:13px;margin:16px 0 0 0;padding-left:246px}
+.sec{margin-bottom:6px;color:#333;font-size:14px}
+.lbl{margin:10px 0 6px 12px}
+.ck{display:inline-flex;align-items:center;margin:0 20px 8px 0;font-size:14px;color:#333;cursor:pointer;white-space:nowrap}
+.ck input{margin-right:5px;width:13px;height:13px;cursor:pointer}
+.bindrow{display:flex;align-items:flex-start;margin:6px 0 4px 20px}
+.bindrow .bl{flex:none;color:#333;margin-right:2px;line-height:22px}
+.bindrow .red{color:#e00;margin-right:12px;line-height:22px}
+.bindbox{margin:4px 0 0 20px;padding:8px 12px 2px;border:1px solid #ddd;border-radius:3px;background:#fff;width:fit-content;max-width:100%}
+.bindbox .ck.cl span{color:#e00}
+.sp{display:flex;align-items:center;margin:0 0 14px 20px}
+.sp .k{width:130px;text-align:right;margin-right:8px;color:#333}
+.sp .ip{width:150px;height:36px;border:1px solid #ddd;border-radius:3px;padding:0 8px;line-height:34px;color:#555;font-size:13px}
+.savebar{padding:24px 0 6px 700px}
+.btn{height:34px;line-height:34px;padding:0 20px;border:0;border-radius:3px;background:#17a2b8;color:#fff;font:inherit;font-size:14px;cursor:pointer}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);padding:10px 22px;border-radius:4px;color:#fff;font-size:13px;z-index:200;display:none;box-shadow:0 3px 12px rgba(0,0,0,.2)}
+.toast.err{background:#e6504a}.toast.suc{background:#2fb44a}
+
+/* ===== 需求说明抽屉 ===== */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:120;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid #6C4FE0;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.dhead b{font-size:14px}.dhead .x{cursor:pointer;color:#aaa;font-size:20px;line-height:1}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:#6C4FE0;color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:60;box-shadow:-2px 0 8px rgba(108,79,224,.3)}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid #6C4FE0;color:#222;line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd p,.prd li{font-size:13px;line-height:1.85;color:#333}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#f5f3ff;border:1px solid #e3dcfb;padding:8px 10px;text-align:center;font-weight:600;color:#4b3aa8;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f7f5ff,#efeaff);border:1px solid #d3caf5;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:#6C4FE0;font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#2d2366;background:#fff;border:1px solid #e3dcfb;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#4b3aa8}
+.prd .br.key{background:#f7f5ff;border-left:4px solid #6C4FE0}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:#6C4FE0;color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd ol.dev{padding-left:0;list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;font-size:12.5px;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:#6C4FE0;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+</style>
+</head>
+<body>
+<div class="sub"><h1>大转盘配置</h1><div class="crumb"><b>大转盘</b> &gt; 大转盘配置</div></div>
+<div class="wrap">
+
+  <div class="demo">
+    <b>【原型演示】前台判断：</b>假设会员已绑定
+    <label><input type="checkbox" class="mb" value="银行卡">银行卡</label>
+    <label><input type="checkbox" class="mb" value="UPI">UPI</label>
+    <label><input type="checkbox" class="mb" value="USDT">USDT</label>
+    <label><input type="checkbox" class="mb" value="E-Wallet">E-Wallet</label>
+    <label><input type="checkbox" class="mb" value="NewUPI">NewUPI</label>
+    <button id="tryDraw">点击抽奖</button>
+    <div class="res" id="res">先在下方保存配置，再选会员已绑定的方式点「点击抽奖」。</div>
+  </div>
+
+  <div class="card">
+    <div class="left">
+      <div class="th"><span style="width:36px"></span><span style="width:78px;text-align:center">奖品图标</span><span style="width:104px;margin-left:12px">奖励</span><span style="margin-left:118px">中奖率</span></div>
+      <div id="prizes"></div>
+      <div class="rtip">实物奖励输入框最多输入15个字符。</div>
+    </div>
+
+    <div class="right">
+      <div class="sec">参与会员</div>
+      <div class="lbl">vip等级：</div>
+      <div style="margin-left:12px;width:560px" id="vipBox"></div>
+      <div class="lbl" style="margin-top:14px">会员分组：</div>
+      <div style="margin-left:12px;width:560px" id="grpBox"></div>
+
+      <div class="sec" style="margin-top:20px">参与条件</div>
+      <div class="bindrow"><span class="bl">绑定条件：</span><span class="red">已关闭状态的提现方式红色字体展示</span></div>
+      <div class="bindbox nw" id="bindBox"></div>
+
+      <div style="height:26px"></div>
+      <div class="sec" style="margin-left:0"><label class="ck" style="margin:0"><input type="checkbox" disabled>开启指定会员ID中奖</label></div>
+      <div class="sp"><span class="k">会员ID：</span><span class="ip">0</span></div>
+      <div class="sp"><span class="k">第几次抽奖中奖：</span><span class="ip">0</span></div>
+      <div class="sp"><span class="k">中奖奖品ID：</span><span class="ip">0</span></div>
+    </div>
+  </div>
+  <div class="savebar" style="background:#fff;padding-bottom:30px"><button class="btn" id="saveBtn">✎ 保存</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- ================= 需求说明 ================= -->
+<div class="handle" id="handleDoc">需求说明</div>
+<div class="dmask" id="dmask"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><b>大转盘绑定条件多选 · 需求说明</b><span class="x" id="closeDoc">✕</span></div>
+  <div class="dbody prd">
+
+    <div class="h1">一、改造页面</div>
+    <div class="note">📌 本说明书只写业务规则本身，样子和交互直接看原型，带红色 NEW 角标的是新增。</div>
+    <table class="t">
+      <tr><th style="width:220px">页面</th><th>改动点</th></tr>
+      <tr><td>老后台 → 大转盘 → <b>大转盘配置</b></td><td>「参与条件 → 绑定条件」由单选下拉改为多选勾选</td></tr>
+      <tr><td>前台 → 大转盘</td><td>未满足绑定条件时的提示，列出勾选的全部提现方式</td></tr>
+    </table>
+
+    <div class="h1">二、功能描述与业务规则</div>
+    <div class="keybox">
+      <div class="kt">🎯 核心结论</div>
+      <div class="kf">绑定条件可勾选多个提现方式，会员绑定了其中任意一个有效的即可抽奖</div>
+      <div class="kf">一个都不勾 = 不限制绑定</div>
+    </div>
+
+    <div class="br key"><span class="bn">01</span><b>满足条件</b><span class="kb">核心</span>：会员在勾选的提现方式里，至少有一个方式存在有效绑定，即满足绑定条件；其余抽奖条件（VIP 等级、会员分组、剩余次数等）不变。</div>
+
+    <div class="br key"><span class="bn">02</span><b>不限制</b><span class="kb">核心</span>：一个都不勾，不判断绑定。</div>
+
+    <div class="br"><span class="bn">03</span><b>可勾选范围</b>：本站提现方式管理里的全部方式，顺序同提现方式管理；已关闭的方式红色显示。</div>
+
+    <div class="br"><span class="bn">04</span><b>保存校验</b>：勾选了已关闭的方式不能保存，提示「红色的绑定条件已关闭」。</div>
+
+    <div class="br"><span class="bn">05</span><b>未满足提示</b>：会员抽奖时未满足，提示「绑定 A 或 B 后可参与大转盘」，列出勾选的全部方式；只勾一个时提示同现在。</div>
+
+    <div class="br"><span class="bn">06</span><b>修改日志</b>：绑定条件变化时记入大转盘配置的修改日志，显示旧值 → 新值，多个方式用逗号分隔。</div>
+
+    <div class="h1">三、限制条件</div>
+    <table class="t">
+      <tr><th style="width:110px">项</th><th>说明</th></tr>
+      <tr><td>适用对象</td><td>本站全部参与大转盘的会员</td></tr>
+      <tr><td>上线前已配置</td><td>原来选的单个方式，上线后自动变成已勾选；原来是「请选择」的，上线后为一个都不勾</td></tr>
+      <tr><td>多站点</td><td>各站提现方式不同，每个站点单独勾选</td></tr>
+    </table>
+
+    <div class="h1">四、开发注意事项</div>
+    <ol class="dev">
+      <li>原来只存一个方式，现在要存多个，上线前要把已有配置转成新格式，别让线上配置丢失或变成不限制。</li>
+      <li>前台判断从「看是否绑了这一种」改成「勾选的方式里任意一种有有效绑定即可」，判断「有效绑定」的口径照现有逻辑，不要另起一套。</li>
+      <li>老版本 APP 的提示只认一个方式：接口原来的单个方式字段继续返回（返回勾选的第一个），另加一个字段返回全部勾选方式；新版前端用新字段拼「A 或 B」。</li>
+      <li>前台大转盘介绍页里「需要绑定 XX」的展示（目前已注释）如果恢复，也要按多个方式展示。</li>
+      <li>保存后沿用现有的转盘信息缓存清除，别漏掉新字段。</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+/* 提现方式（照提现方式管理：state=1 正常，0 已关闭=红色） */
+var METHODS=[{id:1,name:'银行卡',on:1},{id:2,name:'UPI',on:1},{id:3,name:'USDT',on:1},{id:4,name:'E-Wallet',on:1},{id:5,name:'PIX',on:0},{id:20,name:'NewUPI',on:1}];
+var saved=[2];           // 当前已保存的绑定条件（初始=原单选 UPI）
+var PR=[['金额奖励','6','95.000'],['金额奖励','16','3.800'],['金额奖励','66','1.000'],['金额奖励','136','0.100'],['金额奖励','366','0.050'],['金额奖励','666','0.050'],['金额奖励','66666','0.000'],['实物奖励','Iphone 17','0.000']];
+$('prizes').innerHTML=PR.map(function(p,i){return '<div class="pz"><span class="no">'+(i+1)+'</span><span class="ic"><i class="'+(i==7?'ph':'')+'">'+(i==7?'':'₹')+'</i></span><span class="tp">'+p[0]+'</span><span class="vl'+(i==7?' w':'')+'">'+p[1]+'</span><span class="od">'+p[2]+'</span>%</div>'}).join('');
+var vip='';for(var i=0;i<=10;i++){vip+=(i==0?'<label class="ck"><input type="checkbox" checked disabled>全部等级</label>':'')+'<label class="ck"><input type="checkbox" checked disabled>VIP'+i+'</label>'}
+$('vipBox').innerHTML=vip;
+var GR=[['全部分组',0],['黑名单',0],['默认',1],['代理分组',1],['不出款-可投注',0],['不出款-禁止投注',0],['代理可提现-禁止投注',0]];
+$('grpBox').innerHTML=GR.map(function(g){return '<label class="ck"><input type="checkbox" disabled '+(g[1]?'checked':'')+'>'+g[0]+'</label>'}).join('');
+$('bindBox').innerHTML=METHODS.map(function(m){return '<label class="ck'+(m.on?'':' cl')+'"><input type="checkbox" class="bd" value="'+m.id+'" '+(saved.indexOf(m.id)>-1?'checked':'')+'><span>'+m.name+'</span></label>'}).join('');
+
+function toast(t,cls){var e=$('toast');e.textContent=t;e.className='toast '+cls;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2200)}
+function nameOf(id){return METHODS.filter(function(m){return m.id==id})[0].name}
+$('saveBtn').onclick=function(){
+  var sel=[].slice.call(document.querySelectorAll('.bd:checked')).map(function(c){return +c.value});
+  for(var i=0;i<sel.length;i++){var m=METHODS.filter(function(x){return x.id==sel[i]})[0];if(!m.on){toast('操作失败：红色的绑定条件已关闭','err');return}}
+  var nw=sel.map(nameOf).join(',')||'不限制';
+  saved=sel;
+  toast('操作成功：保存大转盘配置成功！','suc');
+  $('res').innerHTML='<span class="dk">已保存绑定条件：'+nw+'</span>，可在上方选择会员已绑定的方式点「点击抽奖」。';
+};
+$('tryDraw').onclick=function(){
+  var mine=[].slice.call(document.querySelectorAll('.mb:checked')).map(function(c){return c.value});
+  if(!saved.length){$('res').innerHTML='<span class="ok">✔ 通过绑定条件</span>：当前配置不限制绑定。';return}
+  var names=saved.map(nameOf),hit=names.filter(function(n){return mine.indexOf(n)>-1});
+  if(hit.length){$('res').innerHTML='<span class="ok">✔ 通过绑定条件</span>：会员已绑定 '+hit.join('、')+'，在勾选的方式里。'}
+  else{$('res').innerHTML='<span class="no">✘ 未通过</span>，前台提示：<br>中文：绑定'+names.join('或')+'后可参与大转盘<br>English：You can participate in the turntable after binding '+names.join(' or ')}
+};
+function openDoc(){$('drawer').classList.add('on');$('dmask').classList.add('on')}
+function closeDoc(){$('drawer').classList.remove('on');$('dmask').classList.remove('on')}
+$('handleDoc').onclick=openDoc;$('closeDoc').onclick=closeDoc;$('dmask').onclick=closeDoc;
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDoc()});
+})();
+</script>
+</body>
+</html>
