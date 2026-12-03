@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>周卡 / 月卡奖励 · 后台配置交互原型 + PRD</title>
+<style>
+:root{--pri:#7c5cff;--pri-d:#6547d6;--ink:#1f2430;--ink2:#5b6472;--ink3:#98a1b3;--line:#eef0f5;--bd:#d9dee8;--bg:#f5f6fa;--green:#16a34a;--red:#e5484d;--amber:#e8890c;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-size:13px;color:var(--ink);background:var(--bg)}
+.wrap{display:flex;min-height:100vh}
+/* 侧栏 */
+.side{width:150px;background:#20232e;color:#c9cede;flex-shrink:0;padding:14px 0;font-size:13px}
+.side .lg{color:#fff;font-weight:800;font-size:15px;padding:6px 18px 16px}
+.side a{display:block;padding:9px 18px;color:#aeb4c4;text-decoration:none}
+.side a.on{background:#2c3040;color:#fff;border-left:3px solid var(--pri);font-weight:600}
+/* 主区 */
+.main{flex:1;min-width:0}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.top .t{font-size:17px;font-weight:800}
+.top .bc{color:var(--ink3);font-size:12px}
+.body{padding:20px 24px 60px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs .tb{padding:10px 2px;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs .tb.on{color:var(--pri);border-color:var(--pri)}
+.act-switch{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.as{padding:9px 22px;border:1px solid var(--bd);background:#fff;border-radius:9px;font-size:14px;font-weight:700;color:var(--ink2);cursor:pointer;font-family:inherit}
+.as.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.as-note{font-size:12px;color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:18px;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfbfe;font-weight:700;font-size:13.5px}
+.card-h::before{content:"";width:4px;height:15px;background:var(--pri);border-radius:2px}
+.card-b{padding:18px 20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 26px}
+.f{display:flex;flex-direction:column;gap:6px}
+.f.full{grid-column:1/-1}
+.f label{font-size:12.5px;color:#3a4250;font-weight:600}
+.f label .req{color:var(--red);margin-right:2px}
+.f .hint{font-size:11px;color:var(--ink3);font-weight:400}
+input,select,textarea{height:34px;border:1px solid var(--bd);border-radius:7px;padding:0 10px;font-size:13px;font-family:inherit;background:#fff;width:100%}
+textarea{height:auto;padding:8px 10px;resize:vertical;line-height:1.6}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)}
+.banner{height:96px;border:1.5px dashed var(--bd);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink3);gap:4px;cursor:pointer}
+.banner .plus{font-size:22px}
+/* toggle */
+.sw{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none}
+.sw .dot{width:40px;height:22px;background:#cfd5e0;border-radius:20px;position:relative;transition:.2s}
+.sw .dot::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.2s}
+.sw.on .dot{background:var(--pri)}.sw.on .dot::after{left:20px}
+.sw .lb{font-size:12.5px;color:var(--ink2)}
+.sw.on .lb{color:var(--green);font-weight:600}
+/* radio / check */
+.rads{display:flex;gap:22px;align-items:center}
+.rad,.chk{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;color:#3a4250}
+.rad input,.chk input{width:16px;height:16px;accent-color:var(--pri);cursor:pointer}
+.checks{display:flex;flex-wrap:wrap;gap:14px 26px}
+/* 档位表 */
+.tbl-wrap{overflow-x:auto}
+table.tier{width:100%;border-collapse:collapse;font-size:12px;min-width:1180px}
+table.tier th{background:#f6f7fb;color:#3a4250;font-weight:700;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:center}
+table.tier td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center}
+table.tier input,table.tier select{height:30px;text-align:center;padding:0 4px;min-width:56px}
+table.tier .del{color:var(--red);cursor:pointer;font-size:12px}
+.op-edit{color:var(--pri);cursor:pointer;font-size:12px;margin-right:10px}
+.op-save{color:var(--green);cursor:pointer;font-size:12px;font-weight:700;margin-right:10px}
+.op-dis{color:#c2c7d1;font-size:12px;margin-right:10px;cursor:not-allowed}
+table.tier input:disabled,table.tier select:disabled{background:#f6f7fa;color:#9aa1ad;cursor:not-allowed;border-color:#edeef2}
+.addtier{margin-top:12px;background:#f3f0ff;color:var(--pri);border:1px solid #ddd4ff;border-radius:7px;padding:7px 14px;font-size:12.5px;font-weight:600;cursor:pointer}
+.op-prev{color:var(--pri);cursor:pointer;font-size:12px}
+.qh{display:inline-flex;width:15px;height:15px;border-radius:50%;background:#dfe3ea;color:#5b6472;align-items:center;justify-content:center;font-size:9px;cursor:help;margin-left:3px;vertical-align:middle;font-weight:400}
+.qh:hover{background:var(--pri);color:#fff}
+#gtip{display:none;position:fixed;max-width:260px;background:#20232e;color:#fff;font-size:11.5px;font-weight:400;line-height:1.65;padding:8px 11px;border-radius:8px;box-shadow:0 8px 24px rgba(15,20,35,.28);z-index:9999;pointer-events:none;white-space:normal}
+table.rec tfoot .ft td{background:#f4f6fd;border-top:1px solid #e3e7f5;padding:11px 10px;font-size:13px;color:#d6342c;font-variant-numeric:tabular-nums}
+table.rec tfoot .ft .ft-lb{font-weight:700;text-align:left;padding-left:14px}
+table.rec tfoot .ft .ft-v{font-family:Menlo,monospace;font-weight:700}
+table.rec tfoot .ft.grand td{background:#eaeefb}
+.bd-card{width:600px;max-width:92vw;max-height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:0 22px 60px rgba(30,34,60,.24);overflow:hidden}
+.bd-head{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;font-size:16px;font-weight:800;color:#2b3140;border-bottom:1px solid #eef0f4}
+.bd-head .bd-x{cursor:pointer;color:#9aa1ad;font-size:15px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#f3f4f7}
+.bd-body{padding:16px 20px;overflow:auto}
+.bd-foot{padding:12px 20px;border-top:1px solid #eef0f4;text-align:right}
+.bd-sec{font-weight:700;color:#2b3140;font-size:13.5px;margin:4px 0 10px;padding-left:9px;border-left:3px solid var(--pri)}
+.bd-info{width:100%;border-collapse:collapse;margin-bottom:18px;border:1px solid #eef0f4;border-radius:8px;overflow:hidden}
+.bd-info td{padding:9px 12px;font-size:13px;border:1px solid #eef0f4}
+.bd-info td.k{background:#f7f8fa;color:#8b93a5;width:118px;white-space:nowrap}
+.bd-info td.v{color:#2b3140}
+.bd-daily{width:100%;border-collapse:collapse}
+.bd-daily th,.bd-daily td{padding:8px 10px;font-size:12.5px;text-align:center;border-bottom:1px solid #f0f1f4}
+.bd-daily th{background:#f7f8fa;color:#6b7280;font-weight:600}
+.st-got{background:#e6f7ee;color:#16a34a;border-radius:6px;padding:2px 8px;font-size:11.5px}
+.st-not{background:#eef0f4;color:#9aa1ad;border-radius:6px;padding:2px 8px;font-size:11.5px}
+.st-today{background:#eef2ff;color:#4b5bd6;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700}
+.st-exp{background:#fdecec;color:#d6342c;border-radius:6px;padding:2px 8px;font-size:11.5px}
+.tprev-mask{position:fixed;inset:0;background:rgba(24,26,34,.34);display:none;align-items:center;justify-content:center;z-index:999}
+.tprev-mask.show{display:flex}
+.tprev-card{width:290px;background:linear-gradient(150deg,#eef1ff 0%,#f7f8ff 55%,#fbfcff 100%);border:1px solid #e3e6f5;border-radius:16px;box-shadow:0 22px 60px rgba(30,34,60,.24);padding:18px 20px 20px}
+.tprev-card .tprev-title{font-size:15px;font-weight:800;color:#2b3140;margin-bottom:14px}
+.tprev-row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:14px;padding:7px 0}
+.tprev-row span{color:#8b93a5}
+.tprev-row b{font-weight:800;font-variant-numeric:tabular-nums}
+.tprev-row .c-blue{color:#3b6cf6}
+.tprev-row .c-green{color:#22b07d}
+.tprev-row .c-orange{color:#f59e0b}
+.sub-tabs2{display:inline-flex;background:#eef0f5;border-radius:9px;padding:3px;margin-bottom:14px}
+.st2{border:none;background:none;padding:7px 18px;font-size:13px;font-weight:600;color:var(--ink2);border-radius:7px;cursor:pointer;font-family:inherit}
+.st2.on{background:#fff;color:var(--pri-d);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ctx-chip{background:#eef2ff;border:1px solid #d6dffb;border-radius:8px;padding:9px 13px;font-size:12.5px;color:var(--pri-d);margin-bottom:14px}
+.ctx-chip .lnk{color:var(--red);cursor:pointer;margin-left:10px;font-weight:600}
+.foot{display:flex;gap:12px;justify-content:center;padding:8px 0 4px}
+.btn{height:38px;padding:0 22px;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer}
+.btn.save{background:var(--pri);color:#fff}
+.btn.prev{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.btn.cancel{background:#2c2f3a;color:#fff}
+/* 记录表 */
+table.rec{width:100%;border-collapse:collapse;font-size:12.5px}
+table.rec th{background:#f6f7fb;color:#3a4250;font-weight:700;padding:10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+table.rec td{padding:10px;border-bottom:1px solid var(--line);color:var(--ink2)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:11px}
+.pill.g{background:#eafaf0;color:var(--green)}.pill.b{background:#eef2ff;color:var(--pri)}.pill.a{background:#fff3e0;color:var(--amber)}.pill.r{background:#fdecec;color:var(--red)}.pill.k{background:#eef0f5;color:#6b7280}
+.recbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.rec-actions{display:flex;gap:10px;margin:0 0 14px}
+.btn-v1{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 18px;border:none;border-radius:8px;background:var(--pri);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;transition:filter .12s}
+.btn-v1:hover{filter:brightness(1.06)}
+.btn-v1 .ic{font-size:14px;line-height:1}
+.mod-save{text-align:center;margin-top:14px;padding-top:13px;border-top:1px dashed #eef0f5}
+.mod-note{font-size:12px;color:#98a1b3;margin-right:auto}
+.recbar input,.recbar select{width:auto;min-width:150px}
+/* 快捷日期组件 */
+.qfield{display:inline-flex;align-items:center;gap:7px}
+.qf-lb{font-size:12.5px;color:#3a4250;font-weight:600;white-space:nowrap}
+.recbar .dtin{height:38px;min-width:210px;border:1px solid var(--bd);border-radius:7px;padding:0 10px;font-size:13px;background:#fff;color:#1f2430}
+.qdate{position:relative;display:inline-block}
+.qdate-inp,.recbar .qdate-inp{height:38px;border:1px solid var(--bd);border-radius:7px;padding:0 12px;font-size:13px;width:224px;min-width:224px;cursor:pointer;background:#fff;color:#1f2430}
+.qdate-pop{display:none;position:absolute;top:42px;left:0;z-index:60;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(20,30,60,.16);padding:12px;width:252px}
+.qdate-pop.on{display:block}
+.qd-quick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.qd-quick button{padding:7px 0;border:1px solid var(--bd);background:#fff;border-radius:6px;font-size:12.5px;cursor:pointer;color:#3a4250;font-family:inherit}
+.qd-quick button:hover{border-color:var(--pri);color:var(--pri)}
+.qd-custom{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:9px}
+.qd-custom input{height:30px;border:1px solid var(--bd);border-radius:6px;padding:0 6px;font-size:12px;min-width:0;width:104px}
+.qd-foot{margin-top:9px;text-align:right}
+.qd-foot .lnk{color:var(--pri);font-size:12px;cursor:pointer}
+/* 前端预览 modal */
+.mask{display:none;position:fixed;inset:0;background:rgba(15,20,35,.5);z-index:200;align-items:center;justify-content:center}
+.mask.on{display:flex}
+.phone{width:360px;height:720px;background:#1a1206;border-radius:26px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column}
+.ph-top{background:linear-gradient(180deg,#f2836f,#ef6d5a);color:#fff;text-align:center;padding:14px;font-weight:700;font-size:16px;position:relative;flex-shrink:0}
+.ph-top .bk{position:absolute;left:14px;top:14px;cursor:pointer}
+.ph-top .hs{position:absolute;right:14px;top:15px;font-size:12px;cursor:pointer}
+.ph-body{flex:1;overflow-y:auto;background:#120c04;padding:14px}
+.close-x{position:absolute;top:-40px;right:0;color:#fff;font-size:26px;cursor:pointer}
+/* active card panel */
+.acard{background:linear-gradient(180deg,#3a2a10,#241708);border:1px solid #5a441c;border-radius:14px;padding:14px;margin-bottom:16px}
+.prog{height:8px;background:#4a3a1a;border-radius:5px;overflow:hidden;margin-bottom:6px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#ffd66b,#f5b022);border-radius:5px}
+.prog-row{display:flex;justify-content:space-between;color:#d9c48f;font-size:11px;margin-bottom:12px}
+.days{display:flex;gap:7px;margin-bottom:14px}
+.day{flex:1;aspect-ratio:1;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;position:relative}
+.day.done{background:linear-gradient(180deg,#ffd66b,#f0a81c);color:#5a3d00}
+.day.today{background:#241708;border:2px solid #ffd66b;color:#ffd66b}
+.day.lock{background:#2a1f0e;color:#7a6842}
+.day small{font-size:9px;font-weight:600;margin-top:1px}
+/* 月卡 30 天：横向滑动查看全部天数 */
+.days.many{overflow-x:auto;flex-wrap:nowrap;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.days.many .day{flex:0 0 auto;width:44px;height:44px;aspect-ratio:auto;scroll-snap-align:center}
+.days.many{scroll-snap-type:x proximity}
+.days.many::-webkit-scrollbar{height:5px}
+.days.many::-webkit-scrollbar-track{background:#241708;border-radius:3px}
+.days.many::-webkit-scrollbar-thumb{background:#6a5222;border-radius:3px}
+.days-hint{color:#b49a63;font-size:10px;text-align:center;margin:-8px 0 12px;letter-spacing:.5px}
+/* 金币洒落领取特效 */
+.coin-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:60}
+.coin{position:absolute;top:-28px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff6cf,#ffd24d 46%,#e6a417 82%);border:1px solid #cf9110;box-shadow:0 0 7px rgba(255,205,70,.7);display:flex;align-items:center;justify-content:center;font-size:11px;color:#8a5c06;font-weight:900;animation:coinfall linear forwards}
+@keyframes coinfall{0%{transform:translateY(-28px) rotateY(0);opacity:0}12%{opacity:1}100%{transform:translateY(760px) rotateY(720deg);opacity:.15}}
+.claim-pop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:61;color:#ffd66b;font-size:30px;font-weight:900;text-shadow:0 3px 12px rgba(0,0,0,.5);pointer-events:none;animation:claimpop 1.1s ease forwards}
+@keyframes claimpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}25%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}70%{opacity:1;transform:translate(-50%,-68%) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+.stats{display:flex;justify-content:space-around;text-align:center;margin-bottom:12px}
+.stats .v{color:#ffd66b;font-size:19px;font-weight:800}
+.stats .l{color:#b49a63;font-size:10.5px;margin-top:2px}
+.claimbtn{width:100%;height:46px;border:none;border-radius:24px;font-size:15px;font-weight:800;cursor:pointer}
+.claimbtn.can{background:linear-gradient(90deg,#ffd66b,#f0a81c);color:#5a3d00}
+.claimbtn.wait{background:#2f2410;color:#b49a63}
+.claimbtn.done{background:#2f2410;color:#7a6842}
+.rec-i{background:#221a0c;border:1px solid #47391c;border-radius:12px;padding:12px 14px;margin-bottom:12px;color:#e9dcc0;font-size:12.5px}
+.rec-i h1{font-size:14px;color:#ffd66b;margin:0 0 8px;font-weight:800}
+.rec-i .ln{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rec-i .st{font-weight:700;white-space:nowrap}.rec-i .st.s0{color:#ff8a6b}.rec-i .st.s1{color:#7ee0a0}.rec-i .st.s2{color:#9a865c}
+.rec-i .pg{margin:6px 0 8px;color:#c9b285}
+.rec-i .ft{border-top:1px solid #3a2e16;padding-top:8px;color:#9a865c;font-size:11.5px}.rec-i .ft b{color:#ffd66b;font-size:13px}
+.rec-end{text-align:center;color:#7a6a48;font-size:11px;padding:4px 0 10px}
+.sec-lbl{color:#ffd66b;font-weight:800;font-size:14px;margin:4px 0 12px;display:flex;align-items:center;gap:6px}
+.sec-lbl::before{content:"";width:3px;height:15px;background:#ffd66b;border-radius:2px}
+.tier-c{background:#221a0c;border:1px solid #47391c;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;gap:12px;align-items:center}
+.tier-c .ic{width:64px;height:64px;background:#160f04;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffd66b;flex-shrink:0}
+.tier-c .ic .g{font-size:24px}.tier-c .ic .p{font-size:12px;font-weight:700;margin-top:2px}
+.tier-c .info{flex:1}
+.tier-c .info .r{color:#e9dcc0;font-size:12.5px;margin:2px 0}
+.tier-c .info .r b{color:#7ee0a0}
+.buybtn{margin-top:8px;width:100%;height:40px;border:none;border-radius:20px;background:linear-gradient(90deg,#ffd66b,#f0a81c);color:#5a3d00;font-weight:800;font-size:13px;cursor:pointer}
+.buybtn small{display:block;font-size:10px;font-weight:500;text-decoration:line-through;opacity:.7}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:rgba(20,20,20,.92);color:#ffd66b;padding:11px 22px;border-radius:22px;font-size:13px;font-weight:600;z-index:400;opacity:0;transition:.2s}.toast.show{opacity:1}
+/* 二次确认 / 余额不足 弹窗 */
+.dlg-mask{display:none;position:absolute;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:5}
+.dlg-mask.on{display:flex}
+.dlg{width:290px;background:#fff;border-radius:16px;padding:20px;text-align:center}
+.dlg h4{font-size:16px;margin-bottom:12px;color:#1f2430}
+.dlg .line{font-size:13px;color:#444;margin:6px 0;line-height:1.5}
+.dlg .line b{color:#e5484d}
+.dlg .tot{font-size:15px;font-weight:800;color:#16a34a;margin:10px 0}
+.dlg .warn{font-size:11px;color:#e8890c;margin:10px 0 14px}
+.dlg .btns{display:flex;gap:10px}
+.dlg button{flex:1;height:40px;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer}
+.dlg .ok{background:linear-gradient(90deg,#ffd66b,#f0a81c);color:#5a3d00}
+.dlg .no{background:#eef0f5;color:#5b6472}
+.dlg .pay{background:var(--pri);color:#fff}
+/* V1 原生内联表单 */
+.frm{display:flex;flex-direction:column;gap:15px}
+.frm-row{display:flex;align-items:flex-start;gap:12px}
+.frm-row>.lb{width:100px;flex-shrink:0;text-align:right;font-size:13px;color:#3a4250;padding-top:8px;line-height:1.4}
+.frm-row>.lb .req{color:var(--red);margin-right:3px}
+.frm-row .ctrl{flex:1;min-width:0}
+.frm-row .ctrl .hint{font-size:11.5px;margin-top:5px;display:block;line-height:1.6}
+.hint.g{color:var(--green)}.hint.r{color:var(--red)}.hint.o{color:var(--amber)}
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:30px}
+@media(max-width:1120px){.two-col{grid-template-columns:1fr}}
+.top-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:stretch}
+.top-grid .card{margin-bottom:0}
+.sub-div{font-size:12.5px;font-weight:700;color:#6b5ecb;margin:14px 0 4px;padding-top:12px;border-top:1px dashed var(--line)}
+/* 客户端预览页签 */
+.preview-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;padding:6px 0 40px}
+.pv-lang{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.pvl-lb{font-size:12px;color:var(--ink2)}
+.pvl{padding:6px 14px;border:1px solid var(--bd);background:#fff;border-radius:18px;font-size:12.5px;font-weight:600;color:var(--ink2);cursor:pointer;font-family:inherit}
+.pvl.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.prev-note{max-width:620px;text-align:center;font-size:12.5px;color:#5b6472;background:#f6f7fb;border:1px solid var(--line);border-radius:8px;padding:11px 16px;line-height:1.75}
+.preview-wrap .phone{width:376px;height:720px}
+.type-tabs{display:flex;gap:8px;margin-bottom:12px}
+.type-tabs .tt{flex:1;padding:8px;border:1px solid #4a3a1a;background:#221a0c;color:#b49a63;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.type-tabs .tt.on{background:linear-gradient(90deg,#ffd66b,#f0a81c);color:#5a3d00;border-color:transparent}
+/* 聚合活动中心 5-Tab + banner */
+.agg-tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:6px}
+.agg-tabs::-webkit-scrollbar{height:0}
+.agg{flex:0 0 auto;padding:7px 14px;border-radius:16px;font-size:12px;font-weight:700;border:1px solid #4a3a1a;background:#221a0c;color:#c9b285;cursor:pointer;font-family:inherit;white-space:nowrap}
+.agg.on{background:linear-gradient(90deg,#ffd66b,#f0a81c);color:#5a3d00;border-color:transparent}
+.act-banner{height:96px;border-radius:12px;margin-bottom:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#3a2a10,#5a441c);border:1px solid #6b5320;color:#ffd66b;text-align:center}
+.act-banner .bt{font-size:16px;font-weight:800}
+.act-banner .bsub{font-size:10px;color:#c9b285;margin-top:5px;padding:0 10px;line-height:1.5}
+.ph-note{font-size:11px;color:#9a865c;background:#221a0c;border:1px dashed #47391c;border-radius:8px;padding:7px 10px;margin-bottom:12px;text-align:center;line-height:1.6}
+.pk{background:#221a0c;border:1px solid #47391c;border-radius:12px;padding:16px;text-align:center}
+.pk .pkt{color:#ffd66b;font-weight:800;font-size:15px;margin-bottom:12px}
+.pk .pkrow{display:flex;justify-content:space-around;margin-bottom:14px}
+.pk .pki{color:#e9dcc0;font-size:13px;font-weight:700;line-height:1.6}
+.pk .pkb{background:linear-gradient(90deg,#ffd66b,#f0a81c);color:#5a3d00;border:none;border-radius:20px;padding:10px 26px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+.task-r{display:flex;justify-content:space-between;align-items:center;background:#221a0c;border:1px solid #47391c;border-radius:10px;padding:11px 13px;margin-bottom:10px}
+.task-r .tn{color:#e9dcc0;font-size:13px;font-weight:700}
+.task-r .tp{color:#b49a63;font-size:11px;margin-top:3px}
+.task-b{background:linear-gradient(90deg,#ffd66b,#f0a81c);color:#5a3d00;border:none;border-radius:16px;padding:7px 16px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit}
+@media(max-width:1120px){.top-grid{grid-template-columns:1fr}}
+.rad input,.chk input{accent-color:#1677ff}
+.mini{height:32px;padding:0 14px;border:1px solid var(--bd);border-radius:7px;background:#fff;font-size:12.5px;cursor:pointer;font-family:inherit;color:#3a4250}
+.mini.blue{background:#1677ff;color:#fff;border-color:#1677ff}
+.mini:hover{border-color:var(--pri)}
+/* 多语言切换条（V1 原生胶囊按钮） */
+.lang-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.lt-btn{padding:5px 14px;border:1px solid var(--bd);border-radius:18px;cursor:pointer;font-size:12px;background:#fff;color:#444;position:relative;white-space:nowrap;font-family:inherit;line-height:1.4}
+.lt-btn:hover{border-color:var(--pri);color:var(--pri)}
+.lt-btn.active{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+.lt-btn .miss{display:inline-block;width:6px;height:6px;background:#fa8c16;border-radius:50%;margin-left:5px;vertical-align:middle}
+.lt-btn.active .miss{background:#fff}
+.lang-tabs .base{font-size:11px;color:var(--ink3);align-self:center;margin-left:4px}
+.lang-bar{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.lang-bar .lang-tabs{border-bottom:none;padding-bottom:0;margin-bottom:0}
+.lang-bar .lock-tip{margin:12px 0 0}
+.site-lang-note{font-size:12px;color:#8a5a12;background:#fff8ec;border:1px solid #ffe4b8;border-radius:8px;padding:8px 12px;margin-bottom:10px;line-height:1.6}
+.site-lang-picker{display:flex;flex-wrap:wrap;gap:8px 14px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px dashed var(--line)}
+.site-lang-picker .slp{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#8b93a1;cursor:pointer}
+.site-lang-picker .slp.on{color:#3a4250}
+.site-lang-picker .slp input{width:15px;height:15px;accent-color:var(--pri);cursor:pointer}
+.lock-tip{display:none;background:#f6f7fb;border:1px solid var(--line);border-radius:7px;padding:8px 12px;font-size:11.5px;color:#6b7280;margin-bottom:14px;line-height:1.6}
+.lock-tip.show{display:block}
+/* 置灰锁定字段 */
+.frm-row.locked .lb{color:#b3b8c2}
+.frm-row.locked input,.frm-row.locked select,.frm-row.locked textarea{background:#f3f4f7;color:#a7adb8;border-color:#e9ebf1;pointer-events:none}
+.frm-row.locked .banner{background:#f3f4f7;color:#c2c7d1;pointer-events:none;border-color:#e9ebf1}
+.frm-row.locked .rad{color:#b3b8c2;pointer-events:none}
+.frm-row.locked .hint{color:#c2c7d1!important}
+/* 多语言块（V1 原生：全部语言平铺，每行 标题+描述） */
+.lang-panel{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lang-panel .lh{background:#fbfbfe;padding:9px 12px;font-size:12.5px;font-weight:700;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.lang-panel .lh .st{font-size:11px;font-weight:400}
+.lang-panel .lh .st b{color:var(--amber)}
+.langgrid{max-height:388px;overflow-y:auto}
+.lang-r{display:grid;grid-template-columns:74px 1fr 1fr;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid #f3f4f8}
+.lang-r:last-child{border-bottom:none}
+.lang-r .ln{font-size:12px;color:#3a4250;font-weight:600;white-space:nowrap}
+.lang-r .ln .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#fa8c16;margin-left:3px;vertical-align:middle}
+.lang-r input{height:30px;font-size:12px}
+.lang-r.head{background:#f6f7fb;font-weight:700;color:#5b6472;font-size:11.5px;position:sticky;top:0;z-index:1;padding:8px 12px}
+/* PRD 抽屉 */
+.prd-fab{position:fixed;right:26px;bottom:26px;background:#20232e;color:#fff;padding:12px 20px;border-radius:26px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(20,30,60,.25);z-index:100}
+.dmask{display:none;position:fixed;inset:0;background:rgba(15,20,35,.4);z-index:300}
+.dmask.on{display:block}
+.drawer{position:fixed;top:0;right:-880px;width:860px;max-width:95vw;height:100vh;background:#fff;z-index:301;transition:right .28s;overflow-y:auto;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+.drawer.on{right:0}
+.dr-head{position:sticky;top:0;background:#20232e;color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.dr-head .t{font-size:16px;font-weight:700}.dr-head .t small{font-weight:400;opacity:.7;margin-left:8px;font-size:12px}
+.dr-head .c{cursor:pointer;font-size:20px}
+.dr-body{padding:22px 26px 60px}
+/* 需求说明 · 排版层级：标题大字号加粗 / 字段中字号加粗 / 内容小字号不加粗 */
+.h2{font-size:16.5px;font-weight:800;color:#20232e;margin:30px 0 11px;padding:0 0 8px 11px;border-left:4px solid var(--pri);border-bottom:1px solid var(--line)}
+.h2:first-child{margin-top:0}
+.dr-body p{line-height:1.85;color:#454b57;margin:7px 0;font-size:13px}
+.dr-body b{color:#1f2430;font-weight:600}
+.tag{display:inline-block;padding:1px 8px;border-radius:4px;font-size:11.5px;font-weight:600;margin:0 2px}
+.tag.g{background:#eafaf0;color:var(--green)}.tag.r{background:#fdecec;color:var(--red)}.tag.b{background:#eef2ff;color:var(--pri)}.tag.y{background:#fff5db;color:#b8860b}
+table.p{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}
+table.p th{background:#f4f6fb;color:#20232e;font-weight:700;text-align:left;padding:9px 11px;border:1px solid #e6e9ef}
+table.p td{padding:9px 11px;border:1px solid #e6e9ef;color:#39404c;vertical-align:top;line-height:1.6}
+table.p code{background:#f2f4f8;padding:1px 6px;border-radius:4px;font-size:12px;color:#c0392b;font-family:Menlo,monospace}
+.callout{border-radius:8px;padding:12px 15px;margin:12px 0;font-size:12.5px;line-height:1.8}
+.callout.ok{background:#f0fbf4;border:1px solid #bfe9cd}
+.callout.warn{background:#fffaf0;border:1px solid #f2dca8}
+.callout.info{background:#eff4ff;border:1px solid #cdddfb}
+.callout .ct{font-weight:700;margin-bottom:3px}
+.callout.ok .ct{color:var(--green)}.callout.warn .ct{color:#b8860b}.callout.info .ct{color:var(--pri)}
+.flow{background:#f7f9fc;border:1px solid #e6e9ef;border-radius:8px;padding:14px 16px;font-family:Menlo,monospace;font-size:12px;line-height:1.95;color:#3a4250;white-space:pre;overflow-x:auto}
+.kbd{font-family:Menlo,monospace;background:#f2f4f8;padding:1px 6px;border-radius:4px;color:#c0392b;font-size:12px}
+/* ===== 本次改动 ===== */
+.nwtag{display:inline-block;background:#ff4d4f;color:#fff;font:700 9px/14px Arial,sans-serif;padding:0 5px;border-radius:7px;margin-left:4px;vertical-align:middle;box-shadow:0 1px 3px rgba(255,77,79,.45);white-space:nowrap}
+.toast{z-index:1100}
+.dm-cell{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dm-cell select{height:30px;width:auto;min-width:88px;font-size:12px}
+.dm-sum{font-size:12px;color:#5b6472}.dm-sum b{color:#2b3140}
+.dm-btn{height:26px;padding:0 9px;border:1px solid var(--pri);background:#fff;color:var(--pri);border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.dm-btn.fill{background:var(--pri);color:#fff}
+.dm-card{width:max-content;min-width:min(640px,94vw);max-width:94vw;max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:0 22px 60px rgba(30,34,60,.24);overflow:hidden}
+.dm-body{overflow:auto;padding:0 20px;margin-bottom:18px}
+.dm-bar{padding:12px 0 0;font-size:12px;color:#8b93a1}
+.dm-fill{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin-top:10px;background:#fff;border:1px solid #b9a9f5;border-radius:8px;padding:12px 14px;color:#3a4250;white-space:nowrap}
+.dm-fill b{font-size:14px;margin-right:6px}
+.dm-fill input{flex:1;min-width:56px;width:0;height:34px;border:1px solid #d9dce3;border-radius:6px;text-align:center;font-family:inherit;font-size:13px}
+.dm-fill input.amt{flex:3}
+.dm-fill .dm-btn{height:34px;padding:0 28px;font-size:13px}
+table.dm{border-collapse:separate;border-spacing:0;font-size:13px;color:#2b3140;margin-top:10px}
+table.dm th,table.dm td{border-right:1px solid #eef0f4;border-bottom:1px solid #eef0f4;text-align:center;height:38px;padding:0 14px;min-width:200px;background:#fff}
+table.dm th:first-child,table.dm td:first-child{border-left:1px solid #eef0f4;min-width:130px;background:#f7f8fa;color:#6b7280}
+table.dm thead th{position:sticky;top:0;z-index:2;background:#f7f8fa;border-top:1px solid #eef0f4;padding:12px 14px;vertical-align:top}
+.dm-name{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:2px}
+table.dm thead th small{display:block;font-weight:400;font-size:11px;color:#8b93a1}
+table.dm thead th .dm-op{display:flex;gap:10px;justify-content:center;margin-top:10px;min-height:28px;align-items:center}
+table.dm thead th .dm-op .dm-btn{height:28px;min-width:56px}
+table.dm tbody tr.inst td{border-bottom:2px solid #c9ced8;font-weight:700}
+table.dm tbody tr.inst td:first-child{color:#2b3140}
+table.dm tr.inst small{font-weight:400;font-size:11px;color:#8b93a1;margin-left:6px}
+table.dm tr.inst input.bad{border-color:#e5484d}
+table.rt input.bad{border-color:#e5484d;background:#fff2f2}
+table.dm tfoot{position:sticky;bottom:0;z-index:2}
+table.dm tfoot td{font-weight:700}
+table.dm tfoot tr:first-child td{border-top:2px solid #dfe2ea}
+table.dm tfoot tr.total td:not(:first-child){color:#6a50e0;font-size:15px}
+.dm-tag{display:inline-block;font-size:11px;font-weight:400;line-height:18px;padding:0 8px;border-radius:9px;background:#e8f8f1;color:#0f9d70}
+.dm-tag.off{background:#eceef2;color:#7b8394}
+table.dm input{width:130px;height:28px;border:1px solid #d9dce3;border-radius:5px;text-align:center;font-size:13px;font-family:inherit}
+table.dm input:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 2px #ece8fd}
+table.dm input.bad{border-color:#e5484d;background:#fff2f2}
+.dm-days{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 0}
+.dm-days div{background:#f5f6ff;border-radius:6px;padding:3px 0;font-size:10px;color:#8b93a1;line-height:1.5}
+.dm-days b{display:block;color:#2b3140;font-size:11px}
+.dm-days.many{grid-template-columns:repeat(5,1fr);max-height:130px;overflow:auto}
+.prd p,.prd li{font-size:13px;line-height:1.85;color:#333}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#f5f3ff;border:1px solid #e3dcfb;padding:8px 10px;text-align:center;font-weight:600;color:#4b3aa8;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f7f5ff,#efeaff);border:1px solid #d3caf5;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:#6C4FE0;font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#2d2366;background:#fff;border:1px solid #e3dcfb;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#4b3aa8}
+.prd .br.key{background:#f7f5ff;border-left:4px solid #6C4FE0}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:#6C4FE0;color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd ol.dev{padding-left:0;list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;font-size:12.5px;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:#6C4FE0;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+.prd .h2{margin-top:24px}
+/* ===== 档位配置（照老后台现网样式） ===== */
+.rt-card{background:#fff;border:1px solid #eef0f4;border-radius:12px;box-shadow:0 1px 4px rgba(30,34,60,.05);padding:20px 24px 18px;margin-bottom:16px}
+.rt-title{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding-bottom:16px;border-bottom:1px solid #eef0f4;margin-bottom:20px}
+.rt-title b{font-size:17px;color:#2b3140;padding-left:10px;border-left:4px solid #7a5cf0;line-height:18px}
+.rt-title span{font-size:12.5px;color:#98a1b3}
+.rt-wrap{overflow-x:auto}
+table.rt{width:100%;min-width:1380px;border-collapse:collapse;font-size:13px;color:#2b3140}
+table.rt th{background:#f7f6fe;border:1px solid #eceafa;border-bottom:2px solid #e2defa;height:48px;padding:6px 4px;font-weight:700;text-align:center;white-space:nowrap}
+table.rt tbody tr td,table.rt tbody tr:hover td{background:#fff}
+table.rt td{border:1px solid #f0f1f5;height:63px;padding:8px 5px;text-align:center;white-space:nowrap}
+.rt-q{display:inline-block;width:13px;height:13px;border-radius:50%;background:#b9bcd0;color:#fff;font:700 9px/13px Arial;margin-left:7px;cursor:help;vertical-align:1px}
+table.rt input,table.rt select{height:36px;border:1px solid #e4e7ed;border-radius:5px;padding:0 7px;font-family:inherit;font-size:13px;color:#2b3140;background:#fff;text-align:left}
+table.rt input:disabled{background:#f1f2f5;color:#98a1b3}
+.rt-s{width:58px}.rt-n{width:102px}.rt-m{width:82px}.rt-c{width:64px}
+.rt-days{font-size:15px;font-weight:700}
+.rt-prev{color:#6a50e0;font-weight:700;line-height:1.8}
+.rt-on{color:#12b886;font-weight:700;font-size:14px}.rt-off{color:#98a1b3;font-size:14px}
+.rt-b{height:34px;min-width:44px;padding:0 8px;border-radius:4px;background:#fff;border:1px solid;font-family:inherit;font-size:13px;cursor:pointer;margin:0 2px}
+.rt-b.g{color:#4cc26a;border-color:#a9e0b6}.rt-b.p{color:#6a6fe0;border-color:#b6b9f0}.rt-b.r{color:#ee5a5a;border-color:#f5b0b0}.rt-b.o{color:#f59a4a;border-color:#f8c99e}.rt-b.k{color:#6b7280;border-color:#d9dce3}
+.rt-add{margin-top:18px;height:38px;padding:0 14px;border:1px solid #a9e0b6;background:#fff;color:#4cc26a;border-radius:4px;font-family:inherit;font-size:13px;cursor:pointer}
+.rt-add b{font-size:16px;margin-right:3px;vertical-align:-1px}
+.rt .dm-cell{justify-content:center}
+.rt-daybox{display:inline-flex;align-items:center;height:36px;width:122px;border:1px solid #e4e7ed;border-radius:5px;padding:0 6px;background:#f1f2f5;color:#98a1b3}
+.rt-day{display:flex;align-items:center;justify-content:space-between;gap:10px;width:212px;margin:0 auto;padding:6px 10px;border:1px solid #e4e7ed;border-radius:5px;background:#f1f2f5;color:#5b6472;cursor:pointer;text-align:left;line-height:1.5}
+.rt-day:hover{border-color:#7a5cf0}.rt-day.ed{background:#fff;color:#2b3140;border-color:#7a5cf0}
+.rt-day b{font-size:14px}.rt-day small{display:block;font-size:12px;color:#98a1b3}
+.rt-day i{font-style:normal;font-size:12px;color:#6a50e0;white-space:nowrap}
+.rt-prev b{display:block;font-size:15px;color:#6a50e0}.rt-prev small{display:block;font-size:12px;font-weight:400;color:#8a7fd0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="lg">AR 管理后台</div>
+    <a href="#">数据看板</a><a href="#">会员管理</a><a href="#">锦标赛</a>
+    <a href="#">日任务列表</a><a href="#">手礼包</a><a href="#">会员回归奖励</a>
+    <a href="#" class="on">周卡/月卡奖励</a><a href="#">会员礼包</a><a href="#">保险箱管理</a>
+  </aside>
+  <div class="main">
+    <div class="top"><div class="t">周卡 / 月卡奖励 — 活动配置</div><div class="bc">活动奖励 &nbsp;›&nbsp; 周卡/月卡奖励</div></div>
+    <div class="body">
+      <div class="tabs">
+        <div class="tb on" onclick="switchTab(0)">活动配置</div>
+        <div class="tb" onclick="switchTab(1)">购买 / 领取记录</div>
+        <div class="tb" onclick="switchTab(2)">📱 客户端预览</div>
+      </div>
+
+      <!-- ============ 活动配置 ============ -->
+      <div id="tab0">
+        <div class="act-switch">
+          <button class="as on" data-act="周卡" onclick="setAct('周卡')">周卡活动</button>
+          <button class="as" data-act="月卡" onclick="setAct('月卡')">月卡活动</button>
+          <button onclick="openTabSort()" style="margin-left:12px;height:32px;padding:0 14px;border:1px solid var(--pri);background:#fff;color:var(--pri);border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap">🔢 客户端 Tab 排序</button>
+          <span class="as-note">两个独立活动，各自一套完整配置（基础配置 + 参与条件 + 档位）；客户端「活动中心」把它们聚合到一起</span>
+        </div>
+        <div class="lang-bar">
+          <div class="lang-tabs" id="langTabs" title="语言 Tab 随站点「前台参数配置」勾选的语言展示——勾几种展示几种（本页只读）"></div>
+          <div class="lock-tip" id="lockTip">ℹ 灰色字段为活动级参数，仅在默认语言（英语）下编辑；当前语言只维护「活动标题 / 规则说明 / 活动页面图片」。</div>
+        </div>
+        <div class="top-grid">
+          <!-- 左：基础配置（含多语言切换） -->
+          <div class="card">
+            <div class="card-h">基础配置 · <span id="curActLbl" style="color:var(--pri)">周卡活动</span></div>
+            <div class="card-b">
+              <div class="frm">
+                <div class="frm-row shared"><div class="lb"><span class="req">*</span>活动名称</div><div class="ctrl"><input id="actName" value="Weekly Card 周卡奖励"><span class="hint g">仅后台使用，前端标题见「活动标题」（分语言）</span></div></div>
+                <div class="frm-row i18n"><div class="lb"><span class="req">*</span>活动标题</div><div class="ctrl"><input id="actTitle" maxlength="30" oninput="updCount('actTitle','titleCount',30)" placeholder="前端展示标题"><span class="hint">前端顶部标题，按当前语言维护；限 <span id="titleCount">0</span>/30 字</span></div></div>
+                <div class="frm-row i18n"><div class="lb">规则说明</div><div class="ctrl"><textarea id="actRule" maxlength="500" oninput="updCount('actRule','ruleCount',500)" rows="3" placeholder="前端活动规则说明"></textarea><span class="hint" style="text-align:right">限 <span id="ruleCount">0</span>/500 字</span></div></div>
+                <div class="frm-row shared"><div class="lb"><span class="req">*</span>开始时间</div><div class="ctrl"><input id="actStart" value="2024-05-03 00:00:00"><span class="hint">活动上线、用户可购买的起点</span></div></div>
+                <div class="frm-row shared"><div class="lb"><span class="req">*</span>结束时间</div><div class="ctrl"><input id="actEnd" value="2099-05-03 23:59:59"><span class="hint">停止购买（下架）时间；已购卡按自身周期继续领取。<b style="color:#3a4250">到达结束时间后，活动开关自动关闭（下架）</b>。</span></div></div>
+                <div class="frm-row shared"><div class="lb" id="actSwLb">周卡活动开关</div><div class="ctrl" style="padding-top:5px">
+                  <div class="sw on" id="actSwitch" onclick="toggleActSw(this)"><span class="dot"></span><span class="lb" id="actSwTxt">客户端入口：显示</span></div>
+                  <span class="hint">开关 = 客户端的活动<b style="color:#3a4250">入口显隐</b>；关闭=隐藏入口、停止新购买，<b style="color:#3a4250">不影响已购卡</b>（实时生效，不追溯）。</span>
+                </div></div>
+                <div class="frm-row i18n"><div class="lb">活动页面图片</div><div class="ctrl"><div class="banner"><span class="plus">+</span><span>上传 Banner</span><span class="hint">建议 750×420，作为该活动 Banner</span></div></div></div>
+              </div>
+              <div class="mod-save"><button class="btn-v1" onclick="toast('✅ 基础配置已保存（写入操作日志）')"><span class="ic">💾</span>保存基础配置</button></div>
+            </div>
+          </div>
+
+          <!-- 右：参与用户条件 -->
+          <div class="card">
+            <div class="card-h">参与用户条件</div>
+            <div class="card-b">
+              <div class="frm">
+                <div class="frm-row"><div class="lb">用户范围</div><div class="ctrl" style="padding-top:7px">
+                  <label class="rad" style="margin-right:16px"><input type="radio" name="scope" value="all" checked onclick="showScope('all')">全部用户</label>
+                  <label class="rad" style="margin-right:16px"><input type="radio" name="scope" value="new" onclick="showScope('new')">新注册用户</label>
+                  <label class="rad" style="margin-right:16px"><input type="radio" name="scope" value="id" onclick="showScope('id')">指定ID</label>
+                  <label class="rad"><input type="radio" name="scope" value="group" onclick="showScope('group')">指定分组</label>
+                </div></div>
+                <div class="frm-row" id="scopeRow"></div>
+                <div class="frm-row"><div class="lb">累计充值要求</div><div class="ctrl"><input placeholder="≥（留空不限）" style="max-width:280px"></div></div>
+                <div class="frm-row"><div class="lb">近30天充值</div><div class="ctrl"><input placeholder="≥（留空不限）" style="max-width:280px"></div></div>
+                <div class="sub-div">购买 / 持卡规则 <span class="qh" data-tip="下单校验（都满足才可购买）：① 同一活动同时仅 1 张——周卡 / 月卡各自独立、不分档位；卡完成 / 过期后可再买；② 累计购买总上限——活动时间内全档累计已购 < 上限；③ 该档「累计购买上限」未超（留空 = 不限）。库存：总库存售罄 → 该档自动下架（联动档位开关 / 客户端隐藏）；每日限量达上限 → 当日售罄（点购买提示换档 / 明天再来）、每日 00:00 站点时区重置；购买即扣、退款回补、过期不回补。">?</span></div>
+                <div class="frm-row"><div class="lb">累计可购买总上限</div><div class="ctrl">
+                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding-top:5px">最多累计购买 <input id="totalBuy" placeholder="不限" style="width:52px"> 张 <span class="qh" data-tip="所有档位【合计】，同一用户在活动时间内最多可购买的总张数；留空 = 不限；周卡 / 月卡分开独立计算。">?</span></div>
+                  <span class="hint" style="margin-top:6px">所有档位<b style="color:#3a4250">合计</b>的购买上限；<b style="color:#3a4250">留空 = 不限</b>。</span>
+                  <span class="hint" style="margin-top:4px;color:#e5484d">只统计<b>活动时间内</b>（开始时间 ~ 结束时间）的购买，换一期活动重新计数。<span class="nwtag">NEW</span></span>
+                </div></div>
+              </div>
+              <div class="mod-save"><button class="btn-v1" onclick="toast('✅ 参与用户条件已保存（写入操作日志）')"><span class="ic">💾</span>保存参与条件</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rt-card">
+          <div class="rt-title"><b>档位配置</b><span>逐档保存实时生效；开启中不可编辑 / 删除，请先下架；新增档位默认下架</span><span id="tierActLbl" style="display:none"></span></div>
+          <div class="rt-wrap">
+            <table class="rt">
+              <thead><tr><th>排序<span class="rt-q" data-tip="只对上架档位生效：数字越大越靠前（与前台一致），数字相同时先建的在前；下架档位排在后面，按创建先后排列；范围 0 ~ 99999。">?</span><span class="nwtag">NEW</span></th><th>档位名称<span class="rt-q" data-tip="仅后台标识，不展示给前端；1 ~ 30 字符。">?</span></th><th>售价<span class="rt-q" data-tip="购卡现金售价（现金余额扣款）；必填、必须 > 0，支持 2 位小数。">?</span></th><th>即时奖励<span class="rt-q" data-tip="一次性即时返现金额；可为 0，支持 2 位小数；购买后由会员在卡片上领取。">?</span></th><th>每日奖励 / 领取天数<span class="rt-q" data-tip="每天可手动领取一次的奖励，当天不领当天作废；金额必须 &gt; 0，每一天都可以单独填；领取天数周卡 7 天、月卡 30 天。点格子看每天明细。">?</span><span class="nwtag">NEW</span></th><th>总奖励预览<span class="rt-q" data-tip="总奖励 = 即时奖励 + 各天每日奖励之和；赠送比例 =（总奖励 − 售价）÷ 售价 × 100%，破净档按 0% 显示。">?</span><span class="nwtag">NEW</span></th><th>打码量倍数<span class="rt-q" data-tip="奖励金额 × 倍数 = 该笔奖励需完成的打码量（对应 V1 的 AmountofCode）；正整数（1 ~ 999），≥ 1 防套现。">?</span></th><th>累计可购买上限<span class="rt-q" data-tip="同一档位同一用户最大可购买上限，只统计活动时间内的购买；留空 = 不限。">?</span><span class="nwtag">NEW</span></th><th>总库存<span class="rt-q" data-tip="该档位总库存；卖完以后该档位【自动下架】——联动该档「档位开关」关闭、客户端隐藏该档；留空 = 不限；购买即扣、退款回补、过期未领不回补。">?</span></th><th>每日限量<span class="rt-q" data-tip="该档位每天可购买上限；达上限后客户端点购买提示『本档今日已售罄，换个档位或明天再来抢购～』；每日 00:00（站点时区）重置；留空 = 不限，且应 ≤ 总库存。">?</span></th><th>档位状态<span class="rt-q" data-tip="单个档位上/下架。上架=该档可购买；下架=停售并隐藏（下架后才能编辑/删除），实时生效；下架不影响已购该档的卡（继续领完、不追溯）。">?</span></th><th>操作</th></tr></thead>
+              <tbody id="tierBody"></tbody>
+            </table>
+          </div>
+          <button class="rt-add" onclick="addTier()"><b>＋</b>新增档位</button>
+        </div>
+
+        <div class="foot">
+          <span style="font-size:12px;color:#98a1b3;margin-right:auto">三个模块各自独立保存（基础配置 / 参与条件 / 档位配置），互不影响；每次保存均写系统操作日志。</span>
+          <button class="btn cancel">↩ 返回</button>
+        </div>
+      </div>
+
+      <!-- ============ 购买/领取记录 ============ -->
+      <div id="tab1" style="display:none">
+        <div class="sub-tabs2" style="margin-bottom:16px">
+          <button class="st2 on" id="recTabBuy" onclick="setRecTab('buy')">购买记录</button>
+          <button class="st2" id="recTabClaim" onclick="setRecTab('claim')">领取记录</button>
+        </div>
+
+        <!-- 购买记录 -->
+        <div id="recBuy">
+          <div class="card"><div class="card-b">
+            <div class="recbar">
+              <div class="qfield"><span class="qf-lb">会员ID</span><input placeholder="请输入" id="buyUid"></div>
+              <div class="qfield"><span class="qf-lb">购买订单号</span><input placeholder="请输入" id="buyOrder"></div>
+              <div class="qfield"><span class="qf-lb">档位名称</span><input placeholder="模糊搜索" id="buyTier"></div>
+              <div class="qfield"><span class="qf-lb">活动类型</span><select id="buyType"><option>全部</option><option>周卡</option><option>月卡</option></select></div>
+              <div class="qfield"><span class="qf-lb">卡状态</span><select id="buyStatus" title="卡状态筛选：持卡中=生命周期内；已完成=已领满（终态）；已过期=到期未领满、剩余作废（终态）"><option>全部</option><option>持卡中</option><option>已完成</option><option>已过期</option></select></div>
+              <div class="qfield"><span class="qf-lb">购买时间</span>
+              <div class="qdate">
+                <input class="qdate-inp" id="qdBuy" readonly placeholder="选择日期区间" onclick="toggleQD('qdBuy')">
+                <div class="qdate-pop" id="qdBuy_pop">
+                  <div class="qd-quick">
+                    <button onclick="pickQuick('qdBuy','今日')">今日</button><button onclick="pickQuick('qdBuy','昨日')">昨日</button><button onclick="pickQuick('qdBuy','本周')">本周</button>
+                    <button onclick="pickQuick('qdBuy','上周')">上周</button><button onclick="pickQuick('qdBuy','本月')">本月</button><button onclick="pickQuick('qdBuy','上月')">上月</button>
+                  </div>
+                  <div class="qd-custom">自定义 <input type="date" onchange="pickCustom('qdBuy')" data-r="from"> ~ <input type="date" onchange="pickCustom('qdBuy')" data-r="to"></div>
+                  <div class="qd-foot"><span class="lnk" onclick="pickQuick('qdBuy','清除')">清除</span></div>
+                </div>
+              </div>
+              </div>
+              <div class="qfield"><span class="qf-lb">到期时间</span><input type="datetime-local" step="1" id="buyExp" class="dtin" title="到期时刻精确到时分秒；判断粒度为自然日（当天 23:59:59 站点时区截止）"></div>
+            </div>
+            <div class="rec-actions">
+              <button class="btn-v1" onclick="filterBuy()"><span class="ic">🔍</span>查询</button>
+              <button class="btn-v1" onclick="resetBuy()"><span class="ic">↻</span>重置</button>
+              <button class="btn-v1" onclick="toast('导出中…（原型示意）')"><span class="ic">⭳</span>导出</button>
+            </div>
+            <table class="rec">
+              <thead><tr><th>会员ID</th><th>活动类型</th><th>档位名称</th><th>购买订单号</th><th>售价</th><th>即时奖励</th><th>领取进度</th><th>累计已领</th><th title="持卡中=领取周期内可继续领；已完成=已领满全部天数（终态）；已过期=到期未领满、剩余天数作废（终态）。悬停各状态标签看详情。">卡状态</th><th>购买时间</th><th>到期时间</th><th>操作</th></tr></thead>
+              <tbody id="recBody"></tbody>
+              <tfoot id="recFoot"></tfoot>
+            </table>
+          </div></div>
+        </div>
+
+        <!-- 领取记录 -->
+        <div id="recClaim" style="display:none">
+          <div class="card"><div class="card-b">
+            <div class="recbar">
+              <div class="qfield"><span class="qf-lb">会员ID</span><input placeholder="请输入" id="claimSearch"></div>
+              <div class="qfield"><span class="qf-lb">购买订单号</span><input placeholder="请输入" id="claimOrder"></div>
+              <div class="qfield"><span class="qf-lb">档位名称</span><input placeholder="模糊搜索" id="claimTier"></div>
+              <div class="qfield"><span class="qf-lb">活动类型</span><select id="claimType"><option>全部</option><option>周卡</option><option>月卡</option></select></div>
+              <div class="qfield"><span class="qf-lb">领取类型</span><select id="claimKind"><option>全部</option><option>即时返现</option><option>每日领取</option></select></div>
+              <div class="qfield"><span class="qf-lb">卡状态</span><select id="claimStatus" title="按该卡当前状态筛选：持卡中/已完成/已过期"><option>全部</option><option>持卡中</option><option>已完成</option><option>已过期</option></select></div>
+              <div class="qfield"><span class="qf-lb">领取时间</span>
+              <div class="qdate">
+                <input class="qdate-inp" id="qdClaim" readonly placeholder="选择日期区间" onclick="toggleQD('qdClaim')">
+                <div class="qdate-pop" id="qdClaim_pop">
+                  <div class="qd-quick">
+                    <button onclick="pickQuick('qdClaim','今日')">今日</button><button onclick="pickQuick('qdClaim','昨日')">昨日</button><button onclick="pickQuick('qdClaim','本周')">本周</button>
+                    <button onclick="pickQuick('qdClaim','上周')">上周</button><button onclick="pickQuick('qdClaim','本月')">本月</button><button onclick="pickQuick('qdClaim','上月')">上月</button>
+                  </div>
+                  <div class="qd-custom">自定义 <input type="date" onchange="pickCustom('qdClaim')" data-r="from"> ~ <input type="date" onchange="pickCustom('qdClaim')" data-r="to"></div>
+                  <div class="qd-foot"><span class="lnk" onclick="pickQuick('qdClaim','清除')">清除</span></div>
+                </div>
+              </div>
+              </div>
+            </div>
+            <div class="rec-actions">
+              <button class="btn-v1" onclick="renderClaims()"><span class="ic">🔍</span>查询</button>
+              <button class="btn-v1" onclick="resetClaim()"><span class="ic">↻</span>重置</button>
+              <button class="btn-v1" onclick="toast('导出中…（原型示意）')"><span class="ic">⭳</span>导出</button>
+            </div>
+            <table class="rec">
+              <thead><tr><th>会员ID</th><th>活动类型</th><th>档位名称</th><th>购买订单号</th><th>领取类型</th><th title="该卡截至此次领取的进度：即时返现记「即时」，每日领取记「已领天数 / 总天数」，与购买记录「领取进度」口径一致。">领取进度</th><th title="该卡当前状态：持卡中 / 已完成 / 已过期。">卡状态</th><th>领取金额</th><th>领取时间</th><th>操作</th></tr></thead>
+              <tbody id="claimBody"></tbody>
+              <tfoot id="claimFoot"></tfoot>
+            </table>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- ============ 客户端预览 ============ -->
+      <div id="tab2" style="display:none">
+        <div class="preview-wrap">
+          <div class="prev-note">📱 玩家端「活动中心」聚合页效果 —— <b>顶部一张统一活动 Banner</b>，下方 5 个 Tab（新手礼包 / 每日任务 / 每周任务 / 购买周卡 / 购买月卡）合到一处。点手机右上角「历史」可看<b>领取记录页</b> <span class="nwtag">NEW</span>。下方语言按钮仅用于<b>查看多语言排版</b>（示意翻译，不写进后台配置）。</div>
+          <div class="pv-lang">
+            <span class="pvl-lb">预览语言 / Language：</span>
+            <button class="pvl on" data-l="zh" onclick="setPvLang('zh')">中文</button>
+            <button class="pvl" data-l="en" onclick="setPvLang('en')">English</button>
+            <button class="pvl" data-l="vi" onclick="setPvLang('vi')">Tiếng Việt</button>
+            <button class="pvl" data-l="hi" onclick="setPvLang('hi')">हिन्दी</button>
+          </div>
+          <div class="pv-lang" style="margin-top:-4px">
+            <span class="pvl-lb">模拟购买场景：</span>
+            <button class="pvl on" data-sc="normal" onclick="setScenario('normal')">正常</button>
+            <button class="pvl" data-sc="gate" onclick="setScenario('gate')">充值门槛不足</button>
+            <button class="pvl" data-sc="limit" onclick="setScenario('limit')">该档每日限量已达</button>
+          </div>
+          <div class="phone">
+            <div class="ph-top"><span class="bk" onclick="closeHist()">‹</span><span id="phTitle">活动中心</span><span class="hs" id="phHist" onclick="openHist()">History</span></div>
+            <div class="ph-body" id="phBody"></div>
+            <div class="dlg-mask" id="confirmDlg"><div class="dlg" id="cfBody"></div></div>
+            <div class="dlg-mask" id="lowDlg"><div class="dlg" id="lowBody"></div></div>
+            <div class="dlg-mask" id="gateDlg"><div class="dlg" id="gateBody"></div></div>
+            <div class="dlg-mask" id="limitDlg"><div class="dlg" id="limitBody"></div></div>
+            <div class="dlg-mask" id="doneDlg"><div class="dlg" id="doneBody"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="gtip"></div>
+
+<!-- 档位总奖励预览弹窗 -->
+<div class="tprev-mask" id="tierPrevModal" onclick="if(event.target===this)closeTierPrev()">
+  <div class="tprev-card">
+    <div class="tprev-title" id="tprevTitle">总奖励预览</div>
+    <div id="tprevBody"></div>
+  </div>
+</div>
+
+<!-- 购买详情（每日领取记录）弹窗 -->
+<div class="tprev-mask" id="buyDetailModal" onclick="if(event.target===this)closeBuyDetail()">
+  <div class="bd-card">
+    <div class="bd-head"><span>每日领取详情</span><span class="bd-x" onclick="closeBuyDetail()">✕</span></div>
+    <div class="bd-body" id="bdBody"></div>
+    <div class="bd-foot"><button class="btn cancel" onclick="closeBuyDetail()">关闭</button></div>
+  </div>
+</div>
+
+<!-- 客户端 Tab 排序弹窗 -->
+<div class="tprev-mask" id="mTabSort" onclick="if(event.target===this)closeTabSort()">
+  <div class="bd-card" style="width:440px">
+    <div class="bd-head"><span>客户端 Tab 排序</span><span class="bd-x" onclick="closeTabSort()">✕</span></div>
+    <div class="bd-body">
+      <div style="font-size:12px;color:#8b93a1;margin-bottom:12px">「活动中心」5 个 Tab 统一排序，<b style="color:#5b6472">数字越大越靠前</b>；<b style="color:#5b6472">未开启的活动置灰、不参与排序与展示</b>。</div>
+      <div id="tabSortBody"></div>
+    </div>
+    <div class="bd-foot"><button class="btn-v1" onclick="closeTabSort()">完成</button></div>
+  </div>
+</div>
+
+<!-- 每日奖励明细弹窗（本次新增） -->
+<div class="tprev-mask" id="dmModal" onclick="if(event.target===this)closeDm()">
+  <div class="dm-card">
+    <div class="bd-head"><span>每日奖励明细 <span class="nwtag">NEW</span></span><span class="bd-x" onclick="closeDm()">✕</span></div>
+    <div class="dm-body" id="dmBody"></div>
+  </div>
+</div>
+
+<!-- PRD -->
+<div class="prd-fab" onclick="openPrd()">📋 需求说明文档</div>
+<div class="dmask" id="dmask" onclick="closePrd()"></div>
+<div class="drawer" id="drawer">
+  <div class="dr-head"><div class="t">周卡 / 月卡 · 每日奖励按天设置与购买上限<small>优化需求 · 2026-12-03</small></div><div class="c" onclick="closePrd()">✕</div></div>
+  <div class="dr-body" id="prdBody"><div class="prd">
+
+    <div class="h2">一、改造页面</div>
+    <div class="callout info">📌 本说明书只写业务规则，样子和交互直接看原型，带红色 NEW 标记的是本次改动。</div>
+    <table class="p">
+      <tr><th style="width:220px">页面</th><th>改动点</th></tr>
+      <tr><td>老后台 → 周卡月卡配置 → <b>档位配置</b></td><td>每日奖励与领取天数合成一格，总奖励预览挪到其右侧；档位顺序调整</td></tr>
+      <tr><td>老后台 → <b>每日奖励明细弹窗</b>（新增）</td><td>按天对比各档位，每天金额在这里填</td></tr>
+      <tr><td>老后台 → 周卡月卡配置 → <b>购买上限</b></td><td>总上限和档位上限改为按活动时间统计</td></tr>
+      <tr><td>老后台 → 购买记录 → 每日领取详情</td><td>按天设置的订单显示每天金额</td></tr>
+      <tr><td>前台 → 活动中心 → <b>周卡 / 月卡</b></td><td>档位卡、确认购买弹窗、持卡页的每日金额按天显示</td></tr>
+      <tr><td>前台 → <b>领取记录</b></td><td>「每日」一行的写法；页签顺序跟活动中心一致</td></tr>
+    </table>
+
+    <div class="h2">二、功能描述与业务规则</div>
+    <div class="keybox">
+      <div class="kt">🎯 核心结论</div>
+      <div class="kf">每日奖励第 1 天到最后一天可以各不相同，按领取当天是第几天发对应金额</div>
+      <div class="kf">即时奖励仍单独填；没改过的档位金额和领法不变</div>
+      <div class="kf">两个累计购买上限只统计活动时间内的购买</div>
+    </div>
+
+    <div class="br key"><span class="bn">01</span><b>每日奖励逐天填</b><span class="kb">核心</span>：下架档位点「编辑」后，在「每日奖励明细」弹窗里填：第 1 天到最后一天每格都能改，回车跳到下一天；表格上方的整行批量填充栏可按「第 A 天到第 B 天」填同一金额，默认整个周期。领取天数按卡种固定（周卡 7、月卡 30），不可改。</div>
+    <div class="br key"><span class="bn">02</span><b>每天相同 / 按天设置</b><span class="kb">核心</span>：不用选，系统按金额判断：所有天一样为「每天相同」，任意一天不同为「按天设置」，填写时随时变化。</div>
+    <div class="br"><span class="bn">03</span><b>保存校验</b>：同现在：售价必填且大于 0；即时奖励必填、可填 0；每一天的每日奖励必填且大于 0，填错要指出是第几天；金额最多两位小数；其它字段的校验和提示语不变。</div>
+    <div class="br"><span class="bn">04</span><b>档位表显示</b>：「每日奖励 / 领取天数」合成一格，两行：「N 天合计」金额；「每天 X」或「按天 最小 ~ 最大」。点格子打开弹窗，表格里不直接填每日奖励。右侧紧接「总奖励预览」：总奖励＝即时奖励＋各天金额之和；赠送比例算法同现在，低于售价显示 0.00%。</div>
+    <div class="br"><span class="bn">05</span><b>每日奖励明细弹窗</b>：当前卡种的全部档位各占一列，顺序同档位表；行依次为即时奖励（购买当天，行名加粗并用分隔线隔开）、第 1 天到最后一天、每日合计、总奖励、赠送比例。列头显示上架中 / 已下架，下架档位可直接编辑、保存、取消，与档位表是同一次编辑；编辑中关闭弹窗，已填内容保留。天数多时列头和底部三行固定不动。</div>
+    <div class="br"><span class="bn">06</span><b>档位顺序</b>：上架档位在前，按排序值从大到小（相同值先建的在前），与前台一致；下架档位排在后面，按创建先后，不看排序值。上架、下架、保存后立即重排。</div>
+    <div class="br"><span class="bn">07</span><b>修改日志</b>：每日奖励有变化时，记录改前和改后每一天的金额。</div>
+    <div class="br key"><span class="bn">08</span><b>按天发放</b><span class="kb">核心</span>：领取时按「今天是购买日之后第几天」发对应金额；当天不领作废、不顺延（同现在）。</div>
+    <div class="br"><span class="bn">09</span><b>已买的卡</b>：购买时锁定每天金额，之后改档位不影响。活动到期、活动关闭、档位下架后，已买的卡照常领到自己的有效期结束（现有规则）。</div>
+    <div class="br"><span class="bn">10</span><b>前台金额显示</b>：档位卡和领取记录的「每日」：每天相同显示单个金额，不同显示「最小 ~ 最大」。按天设置时，确认购买弹窗另列出每天金额。持卡页每天的格子显示当天金额，领取按钮显示本次可领金额；「剩余可领」＝今天可领和未到各天的金额＋未领的即时奖励（作废的天不算）。划线原价＝总奖励。领取记录不做每日明细。</div>
+    <div class="br"><span class="bn">11</span><b>页签显示与顺序</b>：活动中心和领取记录一致：未开启的子活动不显示页签（周卡、月卡手上有没领完的卡时仍显示，现有规则）；两页都按后台「客户端 Tab 排序」从大到小。新手礼包没有领取记录，记录页不放。</div>
+    <div class="br key"><span class="bn">12</span><b>累计购买上限按活动时间算</b><span class="kb">核心</span>：「累计可购买总上限」（所有档位合计）和档位「累计可购买上限」，只统计购买时间在当前活动时间内的订单（开始日 00:00:00 至结束日 23:59:59），在用、领完、过期的都算。</div>
+    <div class="br"><span class="bn">13</span><b>换期与改时间</b>：是否重新计数只看活动时间：开关关掉再打开、只延长结束时间，都不清零；开始时间改到新一期才重新计数；改时间后按保存后的时间统计。</div>
+
+    <div class="h2">三、限制条件</div>
+    <table class="p">
+      <tr><th style="width:110px">项</th><th>说明</th></tr>
+      <tr><td>适用范围</td><td>周卡、月卡所有档位；币种按本站配置</td></tr>
+      <tr><td>已有档位</td><td>上线后为「每天相同」，金额不变</td></tr>
+      <tr><td>持卡张数</td><td>同种卡同时只能持 1 张（现有规则），新一期也一样</td></tr>
+      <tr><td>库存与限量</td><td>总库存、每日限量算法不变，不按活动时间重新计数</td></tr>
+      <tr><td>打码量</td><td>实际领到的金额 × 该档打码量倍数（现有规则）</td></tr>
+    </table>
+
+    <div class="h2">四、开发注意事项</div>
+    <ol class="dev">
+      <li>档位和订单都要存每天各自的金额，订单在购买时记下；老订单、老档位不做批量转换。</li>
+      <li>凡是用「每日奖励 × 天数」的地方都改成按天合计：领取、持卡每天明细、剩余可领、总奖励与原价、后台购买记录和领取记录。</li>
+      <li>金额按日期是第几天取，不能按已领次数取，否则漏领后会错位。</li>
+      <li>老版本 APP 只认一个每日金额：原字段档位返回最小那天、持卡返回今天可领的金额，另加字段返回每天明细。老 APP 档位卡会显示偏低，上线前告知运营。</li>
+      <li>购买上限的时间条件，下单前检查和下单中复查要同一口径；结束日当天的订单算在内；后台提示文字同步改。</li>
+      <li>档位顺序只改后台展示，前台档位顺序不动；领取记录页读取活动中心同一份页签排序。</li>
+    </ol></div></div>
+</div>
+<script>
+/* ---------- 数据 ---------- */
+const ACT={
+ '周卡':{name:'Weekly Card 周卡奖励',start:'2024-05-03 00:00:00',end:'2099-05-03 23:59:59',status:true,days:7,tabSort:90,
+   i18n:{en:{title:'Weekly Card',rule:'Buy the card, get instant cashback + daily rewards for 7 days.'},zh:{title:'周卡',rule:'购买周卡，立即返现，之后每日可领奖励，连续 7 天。'}},
+   tiers:[
+     {sort:1,    name:'6666666', type:'周卡',price:500, instant:20,  daily:50, days:7,x:1,per:'',stock:'',dayLimit:'',on:false},
+     {sort:997,  name:'测试',    type:'周卡',price:6000,instant:1600,daily:600,days:7,x:1,per:'',stock:'',dayLimit:'',on:true},
+     {sort:998,  name:'BDG测试2',type:'周卡',price:3000,instant:2500,daily:150,mode:'day',dayList:[130,130,130,150,150,150,210],days:7,x:1,per:'',stock:'',dayLimit:'',on:true},
+     {sort:999,  name:'BDG测试1',type:'周卡',price:1500,instant:1200,daily:80, mode:'day',dayList:[70,70,70,80,80,80,110],days:7,x:1,per:'',stock:'',dayLimit:'',on:true},
+     {sort:99999,name:'123456',  type:'周卡',price:200, instant:20,  daily:20, days:7,x:1,per:'',stock:'',dayLimit:'',on:true}
+   ]},
+ '月卡':{name:'Monthly Card 月卡奖励',start:'2024-05-03 00:00:00',end:'2099-06-03 23:59:59',status:true,days:30,tabSort:85,
+   i18n:{en:{title:'Monthly Card',rule:'Buy the card, get instant cashback + daily rewards for 30 days.'},zh:{title:'月卡',rule:'购买月卡，立即返现，之后每日可领奖励，连续 30 天。'}},
+   tiers:[
+     {sort:1,name:'月卡999', type:'月卡',price:999, instant:200,daily:30,days:30,x:1,per:'',multi:false,stock:'',dayLimit:'',on:true},
+     {sort:2,name:'月卡2999',type:'月卡',price:2999,instant:800,daily:80,mode:'day',dayList:Array.from({length:30},(_,i)=>i<10?60:i<20?80:100),days:30,x:1,per:'',multi:false,stock:1000,dayLimit:100,on:true}
+   ]}
+};
+let curAct='周卡';
+let TIERS=ACT[curAct].tiers;
+/* 上架的在前：排序值大的在前（与前台一致），相同值先建的在前；下架的沉底，只按创建先后，不看排序值。cid=创建顺序 */
+let cidSeq=0;
+Object.values(ACT).forEach(a=>a.tiers.forEach(t=>t.cid=++cidSeq));
+const bySort=(a,b)=>(!!b.on-!!a.on)||(a.on?(Number(b.sort)||0)-(Number(a.sort)||0):0)||a.cid-b.cid;
+Object.values(ACT).forEach(a=>a.tiers.sort(bySort));
+const RECS=[
+ {uid:2251044,type:'周卡',tier:'BDG测试1',order:'WC26080100012',buy:'2026-08-01 20:11',amt:1500,instant:1200,claimed:3,days:7,total:1410,dayList:[70,70,70,80,80,80,110],mult:1,exp:'2026-08-08 23:59:59',st:['b','持卡中']},
+ {uid:2251051,type:'周卡',tier:'123456', order:'WC26072900008',buy:'2026-07-29 09:02',amt:200, instant:20, claimed:7,days:7,total:160, mult:1,exp:'2026-08-05 23:59:59',st:['g','已完成']},
+ {uid:2251066,type:'周卡',tier:'BDG测试2',order:'WC26072700003',buy:'2026-07-27 14:33',amt:3000,instant:2500,claimed:2,days:7,total:2760,dayList:[130,130,130,150,150,150,210],mult:2,exp:'2026-08-03 23:59:59',st:['r','已过期']},
+ {uid:2251072,type:'月卡',tier:'月卡999', order:'MC26080300021',buy:'2026-08-03 21:40',amt:999, instant:200, claimed:0,days:30,total:200, mult:1,exp:'2026-09-02 23:59:59',st:['b','持卡中']}
+];
+function money(n){return Number(n).toLocaleString('en-US');}
+const CARD_ST_TIP={
+ '持卡中':'领取周期内、每天可继续领取（购买次日起 7/30 天内、且未领满）。非终态。',
+ '已完成':'已领满全部天数、圆满结束（已领=应领）。终态，可复购。',
+ '已过期':'到期时间已到但未领满，剩余天数作废（已领<应领）。终态，可复购。已到手的即时返现与已领天数不受影响。'
+};
+/* ---------- 档位表 ---------- */
+function m2(v){return (Number(v)||0).toFixed(2);}
+function raw(v){return typeof v==='string'?v:m2(v);}
+function renderTiers(){
+  if(!TIERS.length){document.getElementById('tierBody').innerHTML=`<tr><td colspan="12" style="color:#98a1b3">暂无档位，点击下方「新增档位」添加</td></tr>`;renderDm();return;}
+  document.getElementById('tierBody').innerHTML=TIERS.map((t,i)=>{
+    const ed=t.editing, dis=ed?'':'disabled';
+    const ops=t.on?`<button class="rt-b o" onclick="toggleTierOn(${i})">下架</button>`
+      :ed?`<button class="rt-b g" onclick="saveTier(${i})">保存</button><button class="rt-b k" onclick="cancelTierDm(${i})">取消</button>`
+      :`<button class="rt-b g" onclick="editTier(${i})">编辑</button><button class="rt-b p" onclick="toggleTierOn(${i})">上架</button><button class="rt-b r" onclick="delTier(${i})">删除</button>`;
+    const inp=(k,v,cls,ph)=>`<input class="${cls}${t.badK===k?' bad':''}" value="${v}" ${ph?`placeholder="${ph}"`:''} ${dis} onchange="setTierField(${i},'${k}',this.value)">`;
+    return `<tr>
+    <td>${inp('sort',t.sort,'rt-s')}</td>
+    <td>${inp('name',t.name,'rt-n')}</td>
+    <td>${inp('price',raw(t.price),'rt-m')}</td>
+    <td>${inp('instant',raw(t.instant),'rt-m')}</td>
+    <td id="dmCell${i}">${dailyCell(t,i)}</td>
+    <td class="rt-prev" id="rtPrev${i}">${prevCell(t)}</td>
+    <td>${inp('x',t.x,'rt-c')}</td>
+    <td>${inp('per',t.per,'rt-c','不限')}</td>
+    <td>${inp('stock',t.stock,'rt-c','不限量')}</td>
+    <td>${inp('dayLimit',t.dayLimit,'rt-c','不限量')}</td>
+    <td><span class="${t.on?'rt-on':'rt-off'}">${t.on?'上架中':'已下架'}</span></td>
+    <td>${ops}</td>
+  </tr>`;}).join('');
+  renderDm();
+}
+function prevCell(t){const tot=(Number(t.instant)||0)+sumDays(dl(t)),p=Number(t.price)||0,r=p?Math.max(0,(tot-p)/p*100):0;return `<b>${m2(tot)}</b><small>赠送 ${r.toFixed(2)}%</small>`;}
+function setTierField(i,k,v){
+  const t=TIERS[i];t[k]=k==='name'?v:(''+v).trim();   // 编辑中保留原始输入，保存时按线上规则校验
+  if(t.badK===k)delete t.badK;
+  renderTiers();
+}
+function checkTier(t){
+  const isInt=s=>/^\d+$/.test(s), isMoney=s=>/^\d+(\.\d{1,2})?$/.test(s), S=k=>String(t[k]), N=k=>Number(t[k]), MAX=999999999;
+  if(!isInt(S('sort'))||N('sort')>99999)return ['sort','排序须为 0~99999 的整数'];
+  if(!S('name').trim()||S('name').trim().length>30)return ['name','档位名称须为 1~30 个字符'];
+  if(!isMoney(S('price'))||N('price')<=0||N('price')>MAX)return ['price','售价须为 0.01~999999999,最多2位小数'];
+  if(!isMoney(S('instant'))||N('instant')>MAX)return ['instant','即时奖励须为 0~999999999,最多2位小数'];
+  const d=dl(t).findIndex(v=>!isMoney(String(v))||Number(v)<=0||Number(v)>MAX);
+  if(d>=0)return ['daily','第'+(d+1)+'天的每日奖励须为 0.01~999999999,最多2位小数',d];
+  if(!isInt(S('x'))||N('x')<1||N('x')>999)return ['x','打码量倍数须为 1~999 的整数'];
+  const opt=(k,max)=>S(k)===''||(isInt(S(k))&&N(k)>=1&&N(k)<=max);
+  if(!opt('per',999999))return ['per','累计购买上限须为 1~999999,不限请留空'];
+  if(!opt('stock',9999999))return ['stock','总库存须为 1~9999999,不限量请留空'];
+  if(!opt('dayLimit',9999999))return ['dayLimit','每日限量须为 1~9999999,不限量请留空'];
+  if(S('stock')!==''&&S('dayLimit')!==''&&N('dayLimit')>N('stock'))return ['dayLimit','每日限量不能大于总库存'];
+  return null;
+}
+function editTier(i){if(TIERS[i].on)return;const t=TIERS[i];t.backup=JSON.stringify(t);t.editing=true;t.dayList=dl(t).slice();t.mode='day';renderTiers();}
+function saveTier(i){
+  const t=TIERS[i], err=checkTier(t);
+  delete t.bad;delete t.badK;
+  if(err){t.badK=err[0];if(err[0]==='daily'){t.bad=err[2];openDm(i);}renderTiers();toast(err[1]);return;}
+  t.name=t.name.trim();['sort','price','instant','x'].forEach(k=>t[k]=Number(t[k]));['per','stock','dayLimit'].forEach(k=>{if(t[k]!=='')t[k]=Number(t[k]);});
+  t.dayList=dl(t).map(Number);t.mode='day';
+  if(isSame(t)){t.mode='same';t.daily=t.dayList[0];delete t.dayList;}else{t.daily=Math.min(...t.dayList);}
+  delete t.bad;delete t.backup;t.editing=false;TIERS.sort(bySort);dmFocus=null;renderTiers();toast('✅ 档位已保存');}
+function delTier(i){if(TIERS[i].on){toast('请先下架该档位再删除');return;}TIERS.splice(i,1);renderTiers();}
+function toggleTierOn(i){if(TIERS[i].editing){toast('请先保存或取消编辑');return;}const t=TIERS[i];t.on=!t.on;TIERS.sort(bySort);dmFocus=null;renderTiers();toast(t.on?'上架成功':'下架成功');}
+function showTierPreview(i){
+  const t=TIERS[i];
+  const inst=Number(t.instant)||0, dtot=sumDays(dl(t)), tot=inst+dtot, price=Number(t.price)||0;
+  const pct=price?((tot-price)/price*100).toFixed(2):'0.00';
+  document.getElementById('tprevTitle').textContent='总奖励预览'+(t.name?(' · '+t.name):'');
+  document.getElementById('tprevBody').innerHTML=`
+    <div class="tprev-row"><span>即时返还：</span><b class="c-blue">${money(inst)}</b></div>
+    <div class="tprev-row"><span>每日奖励：</span><b class="c-green">${t.mode==='day'?t.days+' 天合计 '+money(dtot)+' <span class="nwtag">NEW</span>':money(t.daily)+' × '+t.days+'天 = '+money(dtot)}</b></div>
+    <div class="tprev-row"><span>总奖励：</span><b class="c-orange">${money(tot)}</b></div>
+    <div class="tprev-row"><span>赠送比例：</span><b class="c-orange">${pct}%</b></div>`;
+  document.getElementById('tierPrevModal').classList.add('show');
+}
+function closeTierPrev(){document.getElementById('tierPrevModal').classList.remove('show');}
+function addTier(){TIERS.push({sort:TIERS.length+1,name:curAct+' 新档位',type:curAct,price:'',instant:'',daily:'',cid:++cidSeq,days:ACT[curAct].days,mode:'day',dayList:Array(ACT[curAct].days).fill(''),x:1,per:'',multi:false,stock:'',dayLimit:'',on:false,editing:true});renderTiers();toast('新增档位默认下架，保存后可上架');}
+/* ---------- 每日奖励按天（本次新增） ---------- */
+let dmFocus=null,dmOpen=false;
+function dl(t){return t.mode==='day'?t.dayList:Array(t.days).fill(Number(t.daily)||0);}
+function isSame(t){const a=dl(t).map(Number);return a.every(v=>v===a[0]);}
+function sumDays(a){return Math.round(a.reduce((s,v)=>s+(Number(v)||0),0)*100)/100;}
+function rangeText(t){const a=dl(t).map(Number),lo=Math.min(...a),hi=Math.max(...a);return lo===hi?'₹'+lo:'₹'+lo+' ~ ₹'+hi;}
+function dailyCell(t,i){
+  const a=dl(t).map(v=>Number(v)||0), lo=Math.min(...a), hi=Math.max(...a), day=!isSame(t);
+  const sub=day?`按天 ${lo} ~ ${hi}`:`每天 ${a[0]}`;
+  return `<div class="rt-day${t.editing?' ed':''}" onclick="openDm(${i})"><div>${t.days} 天合计 <b>${m2(sumDays(dl(t)))}</b><small>${sub}</small></div><i>${t.editing?'填写':'明细'} ›</i></div>`;
+}
+function dmKey(e,i,d){if(e.key!=='Enter')return;e.preventDefault();const n=document.getElementById('dmI'+i+'_'+(d+1));if(n)n.focus();}
+function openDm(i){dmFocus=i;dmOpen=true;document.getElementById('dmModal').classList.add('show');renderDm();}
+function closeDm(){dmOpen=false;dmFocus=null;document.getElementById('dmModal').classList.remove('show');}
+function cancelTierDm(i){const b=TIERS[i].backup;if(b){const o=JSON.parse(b);o.editing=false;delete o.backup;delete o.bad;Object.keys(TIERS[i]).forEach(k=>delete TIERS[i][k]);Object.assign(TIERS[i],o);}else{TIERS.splice(i,1);}renderTiers();}
+function dmTotals(t){const day=sumDays(dl(t)),tot=(Number(t.instant)||0)+day,p=Number(t.price)||0;return {day,tot,rate:p?Math.max(0,(tot-p)/p*100).toFixed(2):'0.00'};}
+function dmLive(i){const t=TIERS[i],x=dmTotals(t);document.getElementById('dmSd'+i).textContent=m2(x.day);document.getElementById('dmSt'+i).textContent=m2(x.tot);document.getElementById('dmSr'+i).textContent=x.rate+'%';const md=document.getElementById('dmMd'+i);if(md)md.textContent=isSame(t)?'每天相同':'按天设置';const c=document.getElementById('dmCell'+i);if(c)c.innerHTML=dailyCell(t,i);const p=document.getElementById('rtPrev'+i);if(p)p.innerHTML=prevCell(t);}
+function dmInput(i,d,v){const t=TIERS[i];t.dayList[d]=v.trim();delete t.bad;dmLive(i);}
+function dmInstant(i,v){const t=TIERS[i];t.instant=v.trim();if(t.badK==='instant')delete t.badK;renderTiers();}
+function dmFill(i){
+  const g=k=>document.getElementById(k+i).value.trim(),a=Number(g('dmA')),b=Number(g('dmB')),v=g('dmV'),n=TIERS[i].days;
+  if(!(a>=1&&b<=n&&a<=b)||!/^\d+(\.\d{1,2})?$/.test(v)||Number(v)<=0){toast('请填写正确的天数范围（1~'+n+'）和金额');return;}
+  for(let d=a-1;d<b;d++)TIERS[i].dayList[d]=Number(v);delete TIERS[i].bad;renderTiers();
+}
+function renderDm(){
+  if(!dmOpen)return;
+  const box=document.getElementById('dmBody'),keep=box.scrollTop,n=ACT[curAct].days;
+  const cur=(t,i)=>t.editing||dmFocus===i?' class="cur"':'';
+  const fills=TIERS.map((t,i)=>t.editing?`<div class="dm-fill"><b>批量填充「${t.name}」</b>第<input id="dmA${i}" value="1">天 到 第<input id="dmB${i}" value="${n}">天，金额<input class="amt" id="dmV${i}" placeholder="填金额后点填充；也可直接改下面任意一天，回车跳到下一天"><button class="dm-btn fill" onclick="dmFill(${i})">填充</button></div>`:'').join('');
+  const tag=t=>`<span class="dm-tag${t.on?'':' off'}">${t.on?'上架中':'已下架'}</span>`;
+  const op=(t,i)=>t.on?'':t.editing?`<button class="dm-btn fill" onclick="saveTier(${i})">保存</button><button class="dm-btn" onclick="cancelTierDm(${i})">取消</button>`:`<button class="dm-btn" onclick="editTier(${i})">编辑</button>`;
+  let h=`<div class="dm-bar">下架的档位可以直接编辑${fills}</div><table class="dm"><thead><tr><th>项目</th>${TIERS.map((t,i)=>`<th${cur(t,i)}><div class="dm-name">${t.name}${tag(t)}</div><small>售价 ${m2(t.price)} · <span id="dmMd${i}">${isSame(t)?'每天相同':'按天设置'}</span></small><div class="dm-op">${op(t,i)}</div></th>`).join('')}</tr></thead><tbody>`;
+  h+=`<tr class="inst"><td>即时奖励<small>购买当天</small></td>${TIERS.map((t,i)=>`<td>${t.editing?`<input class="${t.badK==='instant'?'bad':''}" value="${t.instant}" placeholder="必填，可填 0" onfocus="this.select()" onchange="dmInstant(${i},this.value)">`:m2(t.instant)}</td>`).join('')}</tr>`;
+  for(let d=0;d<n;d++){
+    h+=`<tr><td>第${d+1}天</td>${TIERS.map((t,i)=>{const v=dl(t)[d];return `<td>${t.editing?`<input id="dmI${i}_${d}" class="${t.bad===d?'bad':''}" value="${v}" onfocus="this.select()" onkeydown="dmKey(event,${i},${d})" oninput="dmInput(${i},${d},this.value)">`:m2(v)}</td>`;}).join('')}</tr>`;
+  }
+  h+=`</tbody><tfoot><tr><td>每日合计（${n} 天）</td>${TIERS.map((t,i)=>`<td id="dmSd${i}">${m2(dmTotals(t).day)}</td>`).join('')}</tr>`;
+  h+=`<tr class="total"><td>总奖励</td>${TIERS.map((t,i)=>`<td id="dmSt${i}">${m2(dmTotals(t).tot)}</td>`).join('')}</tr>`;
+  h+=`<tr><td>赠送比例</td>${TIERS.map((t,i)=>`<td id="dmSr${i}">${dmTotals(t).rate}%</td>`).join('')}</tr></tfoot></table>`;
+  box.innerHTML=h;box.scrollTop=keep;
+}
+/* ---------- 记录 ---------- */
+function renderRecs(){filterBuy();}
+function _v(id){const el=document.getElementById(id);return el?el.value.trim():'';}
+function _sel(id){const el=document.getElementById(id);return el?el.value:'';}
+function filterBuy(){
+  const uid=_v('buyUid'), order=_v('buyOrder').toLowerCase(), tier=_v('buyTier').toLowerCase();
+  const type=_sel('buyType'), st=_sel('buyStatus');
+  const rows=RECS.filter(r=>
+    (!uid||String(r.uid).includes(uid)) &&
+    (!order||r.order.toLowerCase().includes(order)) &&
+    (!tier||r.tier.toLowerCase().includes(tier)) &&
+    (type.includes('全部')||r.type===type) &&
+    (st.includes('全部')||r.st[1]===st)
+  );
+  renderBuyRows(rows);
+}
+function resetBuy(){['buyUid','buyOrder','buyTier'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});['buyType','buyStatus'].forEach(id=>{const e=document.getElementById(id);if(e)e.selectedIndex=0;});filterBuy();}
+function renderBuyRows(rows){
+  document.getElementById('recBody').innerHTML= rows.length ? rows.map(r=>`<tr>
+    <td style="font-family:Menlo,monospace">${r.uid}</td>
+    <td><span class="pill ${r.type==='周卡'?'b':'a'}">${r.type}</span></td>
+    <td>${r.tier}</td>
+    <td style="font-family:Menlo,monospace;color:#5b6472">${r.order}</td>
+    <td style="font-family:Menlo,monospace">${money(r.amt)}</td>
+    <td style="font-family:Menlo,monospace;color:#16a34a">${money(r.instant)}</td>
+    <td>${r.claimed} / ${r.days}</td>
+    <td style="font-family:Menlo,monospace">${money(r.total)}</td>
+    <td><span class="pill ${r.st[0]}" title="${CARD_ST_TIP[r.st[1]]||''}">${r.st[1]}</span></td>
+    <td>${r.buy}</td><td>${r.exp}</td>
+    <td><span class="op-edit" onclick="openBuyDetail(${RECS.indexOf(r)})">每日领取详情</span></td></tr>`).join('')
+    : `<tr><td colspan="12" style="text-align:center;color:#98a1b3;padding:22px">无符合条件的记录</td></tr>`;
+  // 页脚合计：当前页合计（随筛选变化）+ 总计（全部记录、恒定）
+  const pAmt=rows.reduce((s,r)=>s+r.amt,0), pInst=rows.reduce((s,r)=>s+r.instant,0), pPaid=rows.reduce((s,r)=>s+r.total,0);
+  const gAmt=RECS.reduce((s,r)=>s+r.amt,0), gInst=RECS.reduce((s,r)=>s+r.instant,0), gPaid=RECS.reduce((s,r)=>s+r.total,0);
+  document.getElementById('recFoot').innerHTML=`
+    <tr class="ft"><td colspan="4" class="ft-lb">页面总计</td><td class="ft-v">${money(pAmt)}</td><td class="ft-v">${money(pInst)}</td><td></td><td class="ft-v">${money(pPaid)}</td><td colspan="4"></td></tr>
+    <tr class="ft grand"><td colspan="4" class="ft-lb">总计</td><td class="ft-v">${money(gAmt)}</td><td class="ft-v">${money(gInst)}</td><td></td><td class="ft-v">${money(gPaid)}</td><td colspan="4"></td></tr>`;
+}
+/* ---------- 购买详情（每日领取记录）弹窗 ---------- */
+function tierCfg(r){
+  const a=ACT[r.type];
+  if(a){const t=a.tiers.find(x=>x.name===r.tier);if(t)return {daily:Number(t.daily)||0,days:t.days};}
+  return {daily:r.claimed>0?Math.round((r.total-r.instant)/r.claimed):0,days:r.days};
+}
+function dateOff(base,off){const b=new Date(base.replace(' ','T'));b.setDate(b.getDate()+off);return b.toISOString().slice(0,10);}
+function openBuyDetail(idx){
+  const r=RECS[idx]; if(!r)return;
+  const cfg=tierCfg(r); const daily=cfg.daily, days=r.days;
+  const list=r.dayList||Array(days).fill(daily);
+  let rowsHtml='';
+  const TODAY='2026-08-05'; // 原型基准“今天”
+  // 自然日：购买当天即时领（不计天数），次日=第1天，第 d 天 = 购买日 + d
+  for(let d=1; d<=days; d++){
+    const date=dateOff(r.buy,d);
+    let cls,txt,timeCell;
+    if(d<=r.claimed){cls='st-got';txt='已领取';timeCell=date+' 10:00:00';}
+    else if(date<TODAY){cls='st-exp';txt='已过作废';timeCell=date;}
+    else if(date===TODAY){cls='st-today';txt='今日可领';timeCell=date;}
+    else{cls='st-not';txt='未到';timeCell=date;}
+    rowsHtml+=`<tr><td>${d}</td><td><span class="${cls}">${txt}</span></td><td style="font-family:Menlo,monospace">${money(list[d-1])}</td><td style="color:#7a8291">${timeCell}</td></tr>`;
+  }
+  document.getElementById('bdBody').innerHTML=`
+    <div class="bd-sec">用户信息</div>
+    <table class="bd-info"><tr><td class="k">用户ID</td><td class="v" style="font-family:Menlo,monospace">${r.uid}</td><td class="k">订单编号</td><td class="v" style="font-family:Menlo,monospace">${r.order}</td></tr></table>
+    <div class="bd-sec">购买信息</div>
+    <table class="bd-info">
+      <tr><td class="k">卡类型</td><td class="v"><span class="pill ${r.type==='周卡'?'b':'a'}">${r.type}</span> <span style="color:#8b93a5">· ${r.tier}</span></td><td class="k">购买时间</td><td class="v">${r.buy}</td></tr>
+      <tr><td class="k">售价</td><td class="v" style="font-family:Menlo,monospace">${money(r.amt)}</td><td class="k">即时返还</td><td class="v" style="font-family:Menlo,monospace;color:#16a34a">${money(r.instant)}</td></tr>
+      <tr><td class="k">每日奖励</td><td class="v" style="font-family:Menlo,monospace">${r.dayList?'按天设置（见下表） <span class="nwtag">NEW</span>':money(daily)}</td><td class="k">到期时间</td><td class="v">${r.exp}</td></tr>
+    </table>
+    <div class="bd-sec">每日领取记录（购买当天即时返还，次日起连续 ${days} 天 · 已领 ${r.claimed} / ${days}）</div>
+    <table class="bd-daily"><thead><tr><th>天数</th><th>状态</th><th>金额${r.dayList?' <span class="nwtag">NEW</span>':''}</th><th>领取时间</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+  document.getElementById('buyDetailModal').classList.add('show');
+}
+function closeBuyDetail(){document.getElementById('buyDetailModal').classList.remove('show');}
+/* ---------- 记录子 Tab：购买 / 领取 ---------- */
+let recTab='buy';
+function setRecTab(t){
+  recTab=t;
+  document.getElementById('recTabBuy').classList.toggle('on',t==='buy');
+  document.getElementById('recTabClaim').classList.toggle('on',t==='claim');
+  document.getElementById('recBuy').style.display=t==='buy'?'':'none';
+  document.getElementById('recClaim').style.display=t==='claim'?'':'none';
+  if(t==='claim'){renderClaims();}
+}
+function addDays(dtStr,d){const b=new Date(dtStr.replace(' ','T'));b.setDate(b.getDate()+d);return b.toISOString().slice(0,10)+' 10:00';}
+function buildClaims(uid){
+  const rows=[];
+  RECS.forEach(r=>{
+    if(uid && r.uid!==uid) return;
+    const daily = r.claimed>0 ? Math.round((r.total-r.instant)/r.claimed) : 0;
+    rows.push({uid:r.uid,type:r.type,tier:r.tier,order:r.order,days:r.days,kind:'instant',amount:r.instant,day:'—',time:r.buy,st:r.st});
+    for(let d=1; d<=r.claimed; d++) rows.push({uid:r.uid,type:r.type,tier:r.tier,order:r.order,days:r.days,kind:'daily',amount:r.dayList?r.dayList[d-1]:daily,day:d,time:addDays(r.buy,d),st:r.st});
+  });
+  return rows;
+}
+function renderClaims(){
+  let rows=buildClaims(null);
+  const uid=_v('claimSearch'), order=_v('claimOrder').toLowerCase(), tier=_v('claimTier').toLowerCase();
+  const type=_sel('claimType'), kind=_sel('claimKind'), st=_sel('claimStatus');
+  rows=rows.filter(c=>
+    (!uid||String(c.uid).includes(uid)) &&
+    (!order||c.order.toLowerCase().includes(order)) &&
+    (!tier||c.tier.toLowerCase().includes(tier)) &&
+    (type.includes('全部')||c.type===type) &&
+    (kind.includes('全部')||(kind==='即时返现'?c.kind==='instant':c.kind==='daily')) &&
+    (st.includes('全部')||c.st[1]===st)
+  );
+  document.getElementById('claimBody').innerHTML = rows.length ? rows.map(c=>`<tr>
+    <td style="font-family:Menlo,monospace">${c.uid}</td>
+    <td><span class="pill ${c.type==='周卡'?'b':'a'}">${c.type}</span></td>
+    <td>${c.tier}</td>
+    <td style="font-family:Menlo,monospace;color:#5b6472">${c.order}</td>
+    <td>${c.kind==='instant'?'<span class="pill b">即时返现</span>':'<span class="pill g">每日领取</span>'}</td>
+    <td>${c.kind==='instant'?'<span style="color:#98a1b3">即时</span>':c.day+' / '+c.days}</td>
+    <td><span class="pill ${c.st[0]}" title="${CARD_ST_TIP[c.st[1]]||''}">${c.st[1]}</span></td>
+    <td style="font-family:Menlo,monospace;color:#16a34a">${money(c.amount)}</td>
+    <td>${c.time}</td>
+    <td><span class="op-edit" onclick="openBuyDetail(${RECS.findIndex(r=>r.order===c.order)})">每日领取详情</span></td></tr>`).join('')
+    : `<tr><td colspan="10" style="text-align:center;color:#98a1b3;padding:22px">无符合条件的领取记录</td></tr>`;
+  const pSum=rows.reduce((s,c)=>s+c.amount,0);
+  const all=buildClaims(null); const gSum=all.reduce((s,c)=>s+c.amount,0);
+  document.getElementById('claimFoot').innerHTML=`
+    <tr class="ft"><td colspan="7" class="ft-lb">页面总计</td><td class="ft-v">${money(pSum)}</td><td colspan="2"></td></tr>
+    <tr class="ft grand"><td colspan="7" class="ft-lb">总计</td><td class="ft-v">${money(gSum)}</td><td colspan="2"></td></tr>`;
+}
+function resetClaim(){['claimSearch','claimOrder','claimTier'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});['claimType','claimKind','claimStatus'].forEach(id=>{const e=document.getElementById(id);if(e)e.selectedIndex=0;});renderClaims();}
+/* ---------- 快捷日期组件 ---------- */
+function qFmt(x){return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
+function qRange(type){
+  const d=new Date(); d.setHours(0,0,0,0);
+  let from=new Date(d), to=new Date(d); const wd=(d.getDay()+6)%7;
+  if(type==='昨日'){from.setDate(d.getDate()-1);to=new Date(from);}
+  else if(type==='近7天'){from.setDate(d.getDate()-6);}
+  else if(type==='本周'){from.setDate(d.getDate()-wd);to.setDate(from.getDate()+6);}
+  else if(type==='上周'){from.setDate(d.getDate()-wd-7);to=new Date(from);to.setDate(from.getDate()+6);}
+  else if(type==='本月'){from=new Date(d.getFullYear(),d.getMonth(),1);to=new Date(d.getFullYear(),d.getMonth()+1,0);}
+  else if(type==='上月'){from=new Date(d.getFullYear(),d.getMonth()-1,1);to=new Date(d.getFullYear(),d.getMonth(),0);}
+  return qFmt(from)+' ~ '+qFmt(to);
+}
+function toggleQD(id){const p=document.getElementById(id+'_pop');const open=p.classList.contains('on');closeQD();if(!open)p.classList.add('on');}
+function closeQD(){document.querySelectorAll('.qdate-pop').forEach(p=>p.classList.remove('on'));}
+function pickQuick(id,type){document.getElementById(id).value=(type==='清除')?'':qRange(type);closeQD();}
+function pickCustom(id){const pop=document.getElementById(id+'_pop');const f=pop.querySelector('[data-r=from]').value,t=pop.querySelector('[data-r=to]').value;if(f&&t){document.getElementById(id).value=f+' ~ '+t;closeQD();}}
+function initQDates(){document.getElementById('qdBuy').value=qRange('近7天');document.getElementById('qdClaim').value=qRange('近7天');}
+document.addEventListener('click',function(e){if(!e.target.closest('.qdate'))closeQD();});
+/* ---------- 通用 ---------- */
+function tog(el){el.classList.toggle('on');}
+/* ---------- 用户范围：每种范围对应不同交互 ---------- */
+function showScope(type){
+  const row=document.getElementById('scopeRow');
+  let lb='', ctrl='';
+  if(type==='all'){
+    lb='VIP等级';
+    ctrl=`<div class="checks">${Array.from({length:11},(_,i)=>`<label class="chk"><input type="checkbox">VIP${i}</label>`).join('')}</div>
+      <span class="hint" style="color:#98a1b3;margin-top:6px">不勾选 = 全部用户；勾选后 = 仅选中的 VIP 等级参与</span>`;
+  }else if(type==='new'){
+    lb='新用户定义';
+    ctrl=`<div style="display:flex;align-items:center;gap:8px">注册 ≤ <input value="7" style="width:70px;text-align:center"> 天内视为新用户</div>`;
+  }else if(type==='id'){
+    lb='会员ID';
+    ctrl=`<div style="display:flex;gap:10px;margin-bottom:8px"><button class="mini" onclick="toast('选择 Excel 文件…')">📁 上传 Excel</button><span style="color:#98a1b3;align-self:center">或手动粘贴 ↓</span></div>
+      <textarea rows="4" placeholder="每行一个会员ID；支持逗号 / 空格 / 换行分隔，自动去重"></textarea>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="mini blue" onclick="toast('已检测：有效 0，重复 0，无效 0')">检测</button><span class="hint r">单次导入最多 50,000 个ID，单条规则累计不超过 50,000。</span></div>`;
+  }else if(type==='group'){
+    lb='选择分组';
+    ctrl=`<select style="max-width:340px"><option>请选择分组</option><option>高活跃组</option><option>沉默用户组</option><option>大 R 组</option><option>新客组</option></select>
+      <span class="hint" style="margin-top:6px">下拉读取后台「分组管理」中已建立的分组；分组管理<b style="color:#3a4250">新增 / 删除分组时下拉实时联动</b>。</span>`;
+  }
+  row.innerHTML=`<div class="lb">${lb}</div><div class="ctrl">${ctrl}</div>`;
+}
+function switchTab(i){document.querySelectorAll('.tabs .tb').forEach((t,x)=>t.classList.toggle('on',x==i));['tab0','tab1','tab2'].forEach((id,x)=>document.getElementById(id).style.display=i==x?'':'none');if(i==2)renderPhone();}
+let tmr;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('show'),2000);}
+/* ---------- 前端预览：状态机 ---------- */
+let CARD=null,visTiers=[],lowTier=null; // 当前持卡实例
+let aggTab='购买周卡';
+const AGG=['新手礼包','每日任务','每周任务','购买周卡','购买月卡'];
+// 5 个 Tab 的启用状态与排序：周/月卡取自各自活动（enabled=活动开关、sort=tabSort）；其它模块 demo 固定（每周任务演示未开启→置灰）
+const TAB_META=[
+  {key:'新手礼包',enabled:true,sort:50},
+  {key:'每日任务',enabled:true,sort:40},
+  {key:'每周任务',enabled:false,sort:30},
+  {key:'购买周卡',act:'周卡'},
+  {key:'购买月卡',act:'月卡'}
+];
+function tabEnabled(m){return m.act?(ACT[m.act].status!==false):m.enabled;}
+function tabSortOf(m){return m.act?(Number(ACT[m.act].tabSort)||0):m.sort;}
+function tabSortVal(a){const m=TAB_META.find(x=>x.key===a);return m?tabSortOf(m):0;}
+function tabEnabledByKey(a){const m=TAB_META.find(x=>x.key===a);return m?tabEnabled(m):true;}
+function openTabSort(){renderTabSort();document.getElementById('mTabSort').classList.add('show');}
+function closeTabSort(){document.getElementById('mTabSort').classList.remove('show');}
+function renderTabSort(){
+  document.getElementById('tabSortBody').innerHTML=TAB_META.map((m,i)=>{
+    const en=tabEnabled(m), sort=tabSortOf(m);
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;${en?'':'opacity:.5;background:#f7f8fa'}">
+      <span style="font-weight:600;color:#2b3140">${m.key}${en?'':' <span style="font-weight:400;color:#98a1b3;font-size:11px">· 未开启</span>'}</span>
+      <div style="display:flex;align-items:center;gap:6px;color:#5b6472">排序 <input type="number" min="0" max="99999" value="${sort}" ${en?'':'disabled'} onchange="setTabSort(${i},this.value)" style="width:74px"></div>
+    </div>`;
+  }).join('');
+}
+function setTabSort(i,v){const m=TAB_META[i];const n=Math.min(99999,Math.max(0,Math.round(Number(v)||0)));if(m.act)ACT[m.act].tabSort=n;else m.sort=n;renderTabSort();}
+function setAggTab(a){aggTab=a;renderPhone();}
+let buyTierIdx=0;
+/* 客户端多语言（仅预览排版，不写进后台配置） */
+let pvLang='zh';
+const TR={
+ zh:{center:'活动中心',history:'历史',tabs:['新手礼包','每日任务','每周任务','购买周卡','购买月卡'],banner:'活动 Banner',bannerSub:'整个活动统一一张（预览示意）',choose:'选择档位 · 立即购买',instant:'立即返现',daily:'每日',days:'天',buy:'立即购买',orig:'原价',noTier:'该分类暂无上架档位',holding:'持卡中，完成或过期后才能再次购买',progress:'进度',claimed:'已领',stDays:'已领天数',stTotal:'累计已领',stRemain:'剩余应领',claimNow:'立即领取',completed:'已完成',nextIn:'距下次领取',newbieTitle:'🎁 新人 3 日礼',getIt:'去领取',noteNewbie:'占位示意 · 接现有「新手礼包」接口',noteDaily:'占位示意 · 接现有「每日任务」接口',noteWeekly:'占位示意 · 接现有「每周任务」接口',progressLbl:'进度',packRows:[['第1天','₹88'],['第2天','₹188'],['第3天','₹388']],dailyTasks:[['首充一笔','0 / 1','去完成'],['投注满 ₹500','320 / 500','去完成'],['每日签到','已完成','领取']],weeklyTasks:[['本周充值满 ₹2000','1,200 / 2,000','去完成'],['累计投注 ₹1万','8k / 10k','去完成'],['周活跃 5 天','3 / 5','去完成']],buyQ:'购买 {n}？',willCashback:'你会立即返现',everyDay:'每天获得',totalReward:'总奖励',claimWarn:'⚠ 每日奖励必须当日领取，否则系统自动作废！',cancel:'取消',confirmBuy:'确认购买',lowTitle:'余额不足',lowLine:'现金余额不足，无法购买该卡',topup:'立即充值',buySuccess:'购买成功，立即返现 {v}',claimedToast:'已领取 +{v}，明天再来',nextDayToast:'新一天奖励可领取（演示）',needLine:'购买本卡需现金余额',toRecharge:'正在跳转充值页…（示意 · 接平台现有充值页）',gateTitle:'暂不符合参与条件',gateLine:'需累计充值达标，你还差 {v} 即可参与',limitTitle:'该档今日已售罄',limitLine:'本档位今日购买已达上限，换个档位或明天再来抢购～',gotIt:'知道了',buyDoneTitle:'购买成功',buyDoneInstant:'即时返现 {amount}，请到卡片上领取',buyDoneTip:'每日奖励从明天起连续 {n} 天，记得每天回来领取～'},
+ en:{center:'Activity Center',history:'History',tabs:['Newbie Pack','Daily Tasks','Weekly Tasks','Weekly Card','Monthly Card'],banner:'Activity Banner',bannerSub:'One shared banner for the whole activity (preview)',choose:'Choose a tier · Buy now',instant:'Instant cashback',daily:'Daily',days:'days',buy:'Buy now',orig:'Original',noTier:'No tiers available in this category',holding:'Card active — buy again after it completes or expires',progress:'Progress',claimed:'Claimed',stDays:'Days claimed',stTotal:'Total claimed',stRemain:'Remaining',claimNow:'Claim Now',completed:'Completed',nextIn:'Next in',newbieTitle:'🎁 Newbie 3-Day Gift',getIt:'Claim',noteNewbie:'Placeholder · uses existing “Newbie Pack” API',noteDaily:'Placeholder · uses existing “Daily Tasks” API',noteWeekly:'Placeholder · uses existing “Weekly Tasks” API',progressLbl:'Progress',packRows:[['Day 1','₹88'],['Day 2','₹188'],['Day 3','₹388']],dailyTasks:[['First deposit','0 / 1','Go'],['Bet ₹500','320 / 500','Go'],['Daily check-in','Done','Claim']],weeklyTasks:[['Deposit ₹2000 this week','1,200 / 2,000','Go'],['Bet ₹10k total','8k / 10k','Go'],['Active 5 days','3 / 5','Go']],buyQ:'Buy {n}?',willCashback:'You’ll get instant cashback',everyDay:'Get daily',totalReward:'Total reward',claimWarn:'⚠ Daily rewards must be claimed the same day, or they expire automatically!',cancel:'Cancel',confirmBuy:'Confirm Purchase',lowTitle:'Insufficient balance',lowLine:'Not enough cash balance to buy this card',topup:'Top up now',buySuccess:'Purchased! Instant cashback {v}',claimedToast:'Claimed +{v}, come back tomorrow',nextDayToast:'New day reward available (demo)',needLine:'This card needs cash balance',toRecharge:'Redirecting to Deposit…(demo · uses platform deposit page)',gateTitle:'Not eligible yet',gateLine:'Top up {v} more to qualify',limitTitle:'Sold out today',limitLine:'This tier is sold out today — pick another tier or come back tomorrow.',gotIt:'Got it',buyDoneTitle:'Purchased!',buyDoneInstant:'Claim your {amount} instant cashback on the card',buyDoneTip:'For the next {n} days, come back daily to claim your reward~'},
+ vi:{center:'Trung tâm hoạt động',history:'Lịch sử',tabs:['Gói tân thủ','Nhiệm vụ ngày','Nhiệm vụ tuần','Thẻ tuần','Thẻ tháng'],banner:'Banner hoạt động',bannerSub:'Một banner chung cho cả hoạt động (xem trước)',choose:'Chọn gói · Mua ngay',instant:'Hoàn tiền ngay',daily:'Mỗi ngày',days:'ngày',buy:'Mua ngay',orig:'Giá gốc',noTier:'Chưa có gói nào trong mục này',holding:'Đang giữ thẻ — mua lại sau khi hoàn thành hoặc hết hạn',progress:'Tiến độ',claimed:'Đã nhận',stDays:'Ngày đã nhận',stTotal:'Tổng đã nhận',stRemain:'Còn lại',claimNow:'Nhận ngay',completed:'Hoàn thành',nextIn:'Lần sau sau',newbieTitle:'🎁 Quà 3 ngày tân thủ',getIt:'Nhận',noteNewbie:'Chỗ trống · dùng API “Gói tân thủ” hiện có',noteDaily:'Chỗ trống · dùng API “Nhiệm vụ ngày” hiện có',noteWeekly:'Chỗ trống · dùng API “Nhiệm vụ tuần” hiện có',progressLbl:'Tiến độ',packRows:[['Ngày 1','₹88'],['Ngày 2','₹188'],['Ngày 3','₹388']],dailyTasks:[['Nạp lần đầu','0 / 1','Đi'],['Cược ₹500','320 / 500','Đi'],['Điểm danh hằng ngày','Xong','Nhận']],weeklyTasks:[['Nạp ₹2000 tuần này','1,200 / 2,000','Đi'],['Cược tổng ₹10k','8k / 10k','Đi'],['Hoạt động 5 ngày','3 / 5','Đi']],buyQ:'Mua {n}?',willCashback:'Bạn sẽ được hoàn tiền ngay',everyDay:'Nhận mỗi ngày',totalReward:'Tổng thưởng',claimWarn:'⚠ Thưởng hằng ngày phải nhận trong ngày, nếu không sẽ tự động mất!',cancel:'Hủy',confirmBuy:'Xác nhận mua',lowTitle:'Số dư không đủ',lowLine:'Số dư tiền mặt không đủ để mua thẻ này',topup:'Nạp ngay',buySuccess:'Đã mua! Hoàn tiền ngay {v}',claimedToast:'Đã nhận +{v}, mai quay lại',nextDayToast:'Có thưởng ngày mới (demo)',needLine:'Thẻ này cần số dư tiền mặt',toRecharge:'Đang chuyển đến trang Nạp…(demo)',gateTitle:'Chưa đủ điều kiện',gateLine:'Nạp thêm {v} để tham gia',limitTitle:'Hết hàng hôm nay',limitLine:'Gói này đã hết hôm nay — chọn gói khác hoặc quay lại ngày mai.',gotIt:'Đã hiểu',buyDoneTitle:'Mua thành công',buyDoneInstant:'Nhận {amount} hoàn tiền tức thì trên thẻ',buyDoneTip:'Trong {n} ngày tới, quay lại mỗi ngày để nhận thưởng~'},
+ hi:{center:'गतिविधि केंद्र',history:'इतिहास',tabs:['नई सदस्य पैक','दैनिक कार्य','साप्ताहिक कार्य','साप्ताहिक कार्ड','मासिक कार्ड'],banner:'गतिविधि बैनर',bannerSub:'पूरी गतिविधि के लिए एक साझा बैनर (पूर्वावलोकन)',choose:'गोल्ड चुनें · अभी खरीदें',instant:'तुरंत कैशबैक',daily:'रोज़',days:'दिन',buy:'अभी खरीदें',orig:'मूल कीमत',noTier:'इस श्रेणी में कोई गोल्ड उपलब्ध नहीं',holding:'कार्ड सक्रिय — पूरा या समाप्त होने के बाद फिर खरीदें',progress:'प्रगति',claimed:'प्राप्त',stDays:'प्राप्त दिन',stTotal:'कुल प्राप्त',stRemain:'शेष',claimNow:'अभी लें',completed:'पूर्ण',nextIn:'अगला',newbieTitle:'🎁 नई सदस्य 3-दिन उपहार',getIt:'प्राप्त करें',noteNewbie:'प्लेसहोल्डर · मौजूदा “नई सदस्य पैक” API',noteDaily:'प्लेसहोल्डर · मौजूदा “दैनिक कार्य” API',noteWeekly:'प्लेसहोल्डर · मौजूदा “साप्ताहिक कार्य” API',progressLbl:'प्रगति',packRows:[['दिन 1','₹88'],['दिन 2','₹188'],['दिन 3','₹388']],dailyTasks:[['पहली जमा','0 / 1','जाएँ'],['₹500 दांव','320 / 500','जाएँ'],['दैनिक चेक-इन','पूर्ण','लें']],weeklyTasks:[['इस हफ्ते ₹2000 जमा','1,200 / 2,000','जाएँ'],['कुल ₹10k दांव','8k / 10k','जाएँ'],['5 दिन सक्रिय','3 / 5','जाएँ']],buyQ:'{n} खरीदें?',willCashback:'आपको तुरंत कैशबैक मिलेगा',everyDay:'रोज़ पाएं',totalReward:'कुल इनाम',claimWarn:'⚠ दैनिक इनाम उसी दिन लेना ज़रूरी है, वरना अपने आप समाप्त हो जाएगा!',cancel:'रद्द करें',confirmBuy:'खरीद पक्की करें',lowTitle:'शेष राशि अपर्याप्त',lowLine:'यह कार्ड खरीदने के लिए पर्याप्त नकद शेष नहीं है',topup:'अभी टॉप-अप करें',buySuccess:'खरीद लिया! तुरंत कैशबैक {v}',claimedToast:'{v} मिला, कल फिर आएं',nextDayToast:'नए दिन का इनाम उपलब्ध (डेमो)',needLine:'इस कार्ड के लिए नकद शेष चाहिए',toRecharge:'जमा पेज पर जा रहे हैं…(डेमो)',gateTitle:'अभी योग्य नहीं',gateLine:'भाग लेने के लिए {v} और टॉप-अप करें',limitTitle:'आज बिक गया',limitLine:'यह गोल्ड आज बिक चुका है — दूसरा चुनें या कल फिर आएं।',gotIt:'ठीक है',buyDoneTitle:'खरीद सफल',buyDoneInstant:'तुरंत कैशबैक {amount} कार्ड से प्राप्त करें',buyDoneTip:'अगले {n} दिन, रोज़ आकर अपना इनाम लें~'}
+};
+function T(k){return (TR[pvLang]&&TR[pvLang][k]!==undefined)?TR[pvLang][k]:TR.zh[k];}
+/* ---------- 领取记录页（照现网版式；本次只改每日金额那一行） ---------- */
+let phView='center',phRecTab='购买周卡';
+const REC_IDX={'每周任务':0,'每日任务':1,'购买周卡':2,'购买月卡':3};
+/* 活动页与领取记录页共用：同一套显隐、同一个顺序。活动没开启不展示；周/月卡例外：手上有没领完的卡时仍保留（现网规则） */
+function tabShown(a){const m=TAB_META.find(x=>x.key===a);return tabEnabledByKey(a)||!!(m&&m.act&&CARD&&CARD.cardType===m.act&&CARD.claimed<CARD.days);}
+function shownTabs(){return AGG.filter(tabShown).sort((x,y)=>tabSortVal(y)-tabSortVal(x));}
+const RT={
+ zh:{title:'领取记录',tabs:['每周任务','每日任务','购买周卡','购买月卡'],name:['周卡','月卡'],daily:'每日',claimed:'已领取 {a} / {b} 天',total:'累计已领',st:['进行中','已完成','已过期'],more:'没有更多了',task:'本次不改，样式同现网'},
+ en:{title:'Receive history',tabs:['Weekly tasks','Daily mission','Weekly Card','Monthly Card'],name:['Weekly Card','Monthly Card'],daily:'Daily',claimed:'Claimed {a} / {b} days',total:'Total received',st:['Active','Complete','Expired'],more:'No more',task:'Unchanged'},
+ vi:{title:'Lịch sử nhận',tabs:['Nhiệm vụ hàng tuần','Nhiệm vụ hàng ngày','Thẻ Tuần','Thẻ Tháng'],name:['Thẻ Tuần','Thẻ Tháng'],daily:'Hàng ngày',claimed:'Đã nhận {a} / {b} ngày',total:'Tổng đã nhận',st:['Đang tiến hành','Hoàn thành','Đã hết hạn'],more:'không còn nữa',task:'Không đổi'},
+ hi:{title:'रिकॉर्ड उठाओ',tabs:['साप्ताहिक कार्य','दैनिक कार्यों','साप्ताहिक कार्ड','मासिक कार्ड'],name:['साप्ताहिक कार्ड','मासिक कार्ड'],daily:'दैनिक',claimed:'{a} / {b} दिन प्राप्त किए',total:'कुल प्राप्त',st:['चल रहे','पूर्ण','समाप्त हो गया'],more:'अब और नहीं',task:'—'}
+};
+const MY_ORDERS=[
+ {type:'周卡',price:1500,instant:1200,list:[70,70,70,80,80,80,110],claimed:3,st:0,time:'2026-08-01 20:11'},
+ {type:'周卡',price:200, instant:20,  list:Array(7).fill(20),claimed:7,st:1,time:'2026-07-20 09:02'},
+ {type:'周卡',price:3000,instant:2500,list:[130,130,130,150,150,150,210],claimed:2,st:2,time:'2026-07-08 14:33'},
+ {type:'月卡',price:2999,instant:800, list:Array.from({length:30},(_,i)=>i<10?60:i<20?80:100),claimed:12,st:0,time:'2026-07-22 11:08'},
+ {type:'月卡',price:999, instant:200, list:Array(30).fill(30),claimed:30,st:1,time:'2026-06-15 21:40'}
+];
+function openHist(){const l=shownTabs().filter(a=>a in REC_IDX);phView='rec';phRecTab=l.includes(aggTab)?aggTab:l[0];renderPhone();}
+function closeHist(){if(phView==='rec'){phView='center';renderPhone();}}
+function setRecPh(a){phRecTab=a;renderPhone();}
+function histHtml(){
+  const L=RT[pvLang]||RT.zh;
+  const tabs=shownTabs().filter(a=>a in REC_IDX);
+  if(!tabs.length)return `<div class="rec-end">${{zh:'暂无记录',en:'No data',vi:'Không có dữ liệu',hi:'कोई डेटा नहीं'}[pvLang]}</div>`;
+  if(!tabs.includes(phRecTab))phRecTab=tabs[0];
+  let h=`<div class="agg-tabs">`+tabs.map(a=>`<button class="agg ${a===phRecTab?'on':''}" onclick="setRecPh('${a}')">${L.tabs[REC_IDX[a]]}</button>`).join('')+`</div>`;
+  if(REC_IDX[phRecTab]<2)return h+`<div class="ph-note">${L.task}</div>`;
+  const type=phRecTab==='购买周卡'?'周卡':'月卡';
+  const list=MY_ORDERS.filter(o=>o.type===type);
+  if(CARD&&CARD.cardType===type)list.unshift({type,price:CARD.price,instant:CARD.instant,list:CARD.list,claimed:CARD.claimed,instantTaken:CARD.instantTaken,st:CARD.claimed>=CARD.days?1:0,time:'2026-08-05 10:00'});
+  h+=list.map(o=>{
+    const lo=Math.min(...o.list),hi=Math.max(...o.list),got=(o.instantTaken===false?0:o.instant)+sumDays(o.list.slice(0,o.claimed));
+    return `<div class="rec-i"><h1>${L.name[REC_IDX[phRecTab]-2]} · ₹${o.price.toLocaleString()}</h1>
+      <div class="ln"><span class="dy">${L.daily} ${lo===hi?'₹'+lo:'₹'+lo+' ~ ₹'+hi}${lo===hi?'':' <span class="nwtag">NEW</span>'}</span><span class="st s${o.st}">${L.st[o.st]}</span></div>
+      <div class="pg">${L.claimed.replace('{a}',o.claimed).replace('{b}',o.list.length)}</div>
+      <div class="ln ft"><span>${o.time}</span><span>${L.total} <b>₹${got.toLocaleString()}</b></span></div></div>`;
+  }).join('');
+  return h+`<div class="rec-end">${L.more}</div>`;
+}
+function setPvLang(c){pvLang=c;document.querySelectorAll('.pvl').forEach(b=>b.classList.toggle('on',b.dataset.l===c));renderPhone();}
+function renderLowDlg(){
+  const need=lowTier?`<div class="line" style="color:#8a93a5">${T('needLine')} <b style="color:#e5484d">₹${lowTier.price.toLocaleString()}</b></div>`:'';
+  document.getElementById('lowBody').innerHTML=`<div style="font-size:34px;margin-bottom:4px">💰</div><h4>${T('lowTitle')}</h4><div class="line">${T('lowLine')}</div>${need}<div class="btns" style="margin-top:16px"><button class="no" onclick="hideDlg('lowDlg')">${T('cancel')}</button><button class="pay" onclick="goRecharge()">${T('topup')} →</button></div>`;
+}
+function goRecharge(){hideDlg('lowDlg');toast(T('toRecharge'));}
+let buyScenario='normal';
+function setScenario(s){buyScenario=s;document.querySelectorAll('.pv-lang [data-sc]').forEach(b=>b.classList.toggle('on',b.dataset.sc===s));}
+function showLimit(){
+  document.getElementById('limitBody').innerHTML=`<div style="font-size:34px;margin-bottom:4px">📦</div><h4>${T('limitTitle')}</h4><div class="line">${T('limitLine')}</div><div class="btns" style="margin-top:16px"><button class="ok" onclick="hideDlg('limitDlg')">${T('gotIt')}</button></div>`;
+  showDlg('limitDlg');
+}
+function showGate(){
+  const need=1200; // demo：门槛 ₹5,000、当前 ₹3,800 → 还差 ₹1,200
+  document.getElementById('gateBody').innerHTML=`<div style="font-size:34px;margin-bottom:4px">🔒</div><h4>${T('gateTitle')}</h4><div class="line">${T('gateLine').replace('{v}','<b style="color:#e5484d">₹'+need.toLocaleString()+'</b>')}</div><div class="btns" style="margin-top:16px"><button class="no" onclick="hideDlg('gateDlg')">${T('cancel')}</button><button class="pay" onclick="hideDlg('gateDlg');toast(T('toRecharge'))">${T('topup')} →</button></div>`;
+  showDlg('gateDlg');
+}
+function unifiedBanner(){
+  return `<div class="act-banner"><span class="bt">${T('banner')}</span><span class="bsub">${T('bannerSub')}</span></div>`;
+}
+function cardHtml(type){
+  let h='';
+  if(CARD && CARD.cardType===type){
+    const total=CARD.days, pct=Math.round(CARD.claimed/total*100);
+    const list=CARD.list, accrued=(CARD.instantTaken?CARD.instant:0)+sumDays(list.slice(0,CARD.claimed)), remain=sumDays(list.slice(CARD.claimed))+(CARD.instantTaken?0:CARD.instant);
+    const nextAmt=CARD.instantTaken?list[CARD.claimed]:CARD.instant;
+    h+=`<div class="acard">
+      <div class="prog"><i style="width:${pct}%"></i></div>
+      <div class="prog-row"><span>${T('progress')} ${pct}%</span><span>${T('claimed')} ${CARD.claimed} / ${total} ${T('days')}</span></div>
+      <div class="days${total>7?' many':''}">${Array.from({length:total},(_,i)=>{const dn=i+1;let cls=dn<=CARD.claimed?'done':(dn==CARD.claimed+1&&CARD.canClaim?'today':'lock');return `<div class="day ${cls}"${cls=='today'?' id="todayCell"':''}>${cls=='done'?'✓':dn}<small>₹${list[i]}</small></div>`;}).join('')}</div>${total>7?`<div class="days-hint">← 左右滑动查看全部 ${total} 天 →</div>`:''}
+      <div class="stats">
+        <div><div class="v">${CARD.claimed}/${total}</div><div class="l">${T('stDays')}</div></div>
+        <div><div class="v">₹${accrued.toLocaleString()}</div><div class="l">${T('stTotal')}</div></div>
+        <div><div class="v">₹${remain.toLocaleString()}</div><div class="l">${T('stRemain')}${CARD.byDay?' <span class="nwtag">NEW</span>':''}</div></div>
+      </div>`;
+    if(CARD.claimed>=total) h+=`<button class="claimbtn done">${T('completed')}</button>`;
+    else if(CARD.canClaim) h+=`<button class="claimbtn can" onclick="claim()">${T('claimNow')} +₹${nextAmt}${CARD.byDay&&CARD.instantTaken?' <span class="nwtag">NEW</span>':''}</button>`;
+    else h+=`<button class="claimbtn wait">${T('nextIn')} 08:01:46</button>`;
+    h+=`</div>`;
+  }
+  h+=`<div class="sec-lbl">${T('choose')}</div>`;
+  visTiers=ACT[type].tiers.filter(t=>t.on).sort(bySort);
+  visTiers.forEach((t,i)=>{
+    h+=`<div class="tier-c">
+      <div class="ic"><span class="g">🎁</span><span class="p">₹${t.price}</span></div>
+      <div class="info">
+        <div class="r">✔ ${T('instant')} <b>₹${t.instant.toLocaleString()}</b></div>
+        <div class="r">✔ ${T('daily')} <b>${rangeText(t)}</b> × ${t.days} ${T('days')}${t.mode==='day'?' <span class="nwtag">NEW</span>':''}</div>
+        <button class="buybtn" ${CARD&&CARD.cardType===type&&CARD.claimed<CARD.days?'disabled style=opacity:.4':''} onclick="askBuy(${i})">${T('buy')} ₹${t.price}<small>${T('orig')} ₹${(Number(t.instant)+sumDays(dl(t))).toLocaleString()}</small></button>
+      </div></div>`;
+  });
+  if(!visTiers.length) h+=`<div style="color:#b49a63;font-size:12px;text-align:center;padding:20px 0">${T('noTier')}</div>`;
+  if(CARD&&CARD.cardType===type&&CARD.claimed<CARD.days) h+=`<div style="color:#b49a63;font-size:11px;text-align:center;margin-top:6px">${T('holding')}</div>`;
+  return h;
+}
+function newbieHtml(){
+  const rows=T('packRows');
+  return `<div class="ph-note">${T('noteNewbie')}</div>
+    <div class="pk"><div class="pkt">${T('newbieTitle')}</div>
+      <div class="pkrow">${rows.map(r=>`<div class="pki">${r[0]}<br>${r[1]}</div>`).join('')}</div>
+      <button class="pkb" onclick="toast(T('getIt'))">${T('getIt')}</button>
+    </div>`;
+}
+function tasksHtml(p){
+  const note=p==='每日'?T('noteDaily'):T('noteWeekly');
+  const tasks=p==='每日'?T('dailyTasks'):T('weeklyTasks');
+  return `<div class="ph-note">${note}</div>`+
+    tasks.map(t=>`<div class="task-r"><div><div class="tn">${t[0]}</div><div class="tp">${T('progressLbl')} ${t[1]}</div></div><button class="task-b" onclick="toast('${t[2]}')">${t[2]}</button></div>`).join('');
+}
+function renderPhone(){
+  document.getElementById('phTitle').textContent=T('center');
+  document.getElementById('phHist').textContent=T('history');
+  renderLowDlg();
+  const b=document.getElementById('phBody');
+  document.getElementById('phHist').style.display=phView==='rec'?'none':'';
+  if(phView==='rec'){document.getElementById('phTitle').textContent=(RT[pvLang]||RT.zh).title;b.innerHTML=histHtml();return;}
+  let h=unifiedBanner();
+  const shown=shownTabs(); // 与领取记录页共用：仅展示已开启，数字越大越靠前
+  if(!shown.includes(aggTab))aggTab=shown[0]||'';
+  h+=`<div class="agg-tabs">`+shown.map(a=>`<button class="agg ${a===aggTab?'on':''}" onclick="setAggTab('${a}')">${T('tabs')[AGG.indexOf(a)]}</button>`).join('')+`</div>`;
+  if(aggTab==='购买周卡') h+=cardHtml('周卡');
+  else if(aggTab==='购买月卡') h+=cardHtml('月卡');
+  else if(aggTab==='新手礼包') h+=newbieHtml();
+  else if(aggTab==='每日任务') h+=tasksHtml('每日');
+  else if(aggTab==='每周任务') h+=tasksHtml('每周');
+  b.innerHTML=h;
+  // 月卡：把"今日可领"格子滚动到可视中间，方便定位
+  const tc=document.getElementById('todayCell');
+  if(tc){const dc=tc.closest('.days.many');if(dc)dc.scrollLeft=tc.offsetLeft-dc.clientWidth/2+tc.clientWidth/2;}
+}
+function coinShower(amount){
+  const host=document.querySelector('.phone');
+  if(!host)return;
+  const layer=document.createElement('div');
+  layer.className='coin-layer';
+  const marks=['₹','₹','★','✦'];
+  for(let i=0;i<20;i++){
+    const c=document.createElement('span');
+    c.className='coin';
+    c.textContent=marks[i%marks.length];
+    c.style.left=(Math.random()*92+2)+'%';
+    c.style.animationDuration=(1.1+Math.random()*0.9)+'s';
+    c.style.animationDelay=(Math.random()*0.35)+'s';
+    const s=0.7+Math.random()*0.7; c.style.width=c.style.height=(22*s)+'px';
+    layer.appendChild(c);
+  }
+  const pop=document.createElement('div');
+  pop.className='claim-pop';
+  pop.textContent='+₹'+Number(amount||0).toLocaleString();
+  layer.appendChild(pop);
+  host.appendChild(layer);
+  setTimeout(()=>layer.remove(),2200);
+}
+function askBuy(i){
+  const t=visTiers[i]; buyTierIdx=i;
+  if(buyScenario==='gate'){showGate();return;}    // 演示：不满足充值门槛 → 提示还差 ₹X
+  if(buyScenario==='limit'){showLimit();return;}  // 演示：该档每日限量已达 → 提示换档/明天再来
+  // 演示：价格 > 3000 模拟余额不足
+  if(t.price>3000){lowTier=t;renderLowDlg();showDlg('lowDlg');return;}
+  document.getElementById('cfBody').innerHTML=`
+    <h4>${T('buyQ').replace('{n}',t.name)}</h4>
+    <div class="line">${T('willCashback')} <b>₹${t.instant.toLocaleString()}</b></div>
+    <div class="line">${T('everyDay')} <b>${rangeText(t)}</b> × ${t.days} ${T('days')}${t.mode==='day'?' <span class="nwtag">NEW</span>':''}</div>
+    ${t.mode==='day'?'<div class="dm-days'+(t.days>7?' many':'')+'">'+dl(t).map((v,k)=>'<div>D'+(k+1)+'<b>₹'+v+'</b></div>').join('')+'</div>':''}
+    <div class="tot">${T('totalReward')}：<span>₹${(Number(t.instant)+sumDays(dl(t))).toLocaleString()}</span></div>
+    <div class="warn">${T('claimWarn')}</div>
+    <div class="btns"><button class="no" onclick="hideDlg('confirmDlg')">${T('cancel')}</button><button class="ok" onclick="doBuy()">${T('confirmBuy')}</button></div>`;
+  showDlg('confirmDlg');
+}
+function doBuy(){
+  const t=visTiers[buyTierIdx];
+  CARD={cardType:t.type,price:t.price,instant:t.instant,list:dl(t).map(Number),byDay:t.mode==='day',days:t.days,claimed:0,canClaim:true,instantTaken:!Number(t.instant)};
+  hideDlg('confirmDlg');renderPhone();
+  coinShower(t.instant);           // 购买成功金币动画（现网同）
+  showBuyDone(t);                  // 购买成功弹窗：提示去卡片上领即时返现
+}
+function showBuyDone(t){
+  document.getElementById('doneBody').innerHTML=`<div style="font-size:36px;margin-bottom:2px">🎉</div><h4>${T('buyDoneTitle')}</h4>
+    <div class="tot" style="margin:8px 0 4px">${T('buyDoneInstant').replace('{amount}','<span>₹'+t.instant.toLocaleString()+'</span>')}</div>
+    <div class="line" style="color:#7a8291">${T('buyDoneTip').replace('{n}',t.days)}</div>
+    <div class="btns" style="margin-top:16px"><button class="ok" onclick="hideDlg('doneDlg')">${T('gotIt')}</button></div>`;
+  showDlg('doneDlg');
+}
+function claim(){
+  if(!CARD.instantTaken){CARD.instantTaken=true;coinShower(CARD.instant);toast(T('claimedToast').replace('{v}','₹'+CARD.instant));renderPhone();return;} // 先领即时返现（演示里每日奖励随即可点，实际次日起）
+  const got=CARD.list[CARD.claimed];CARD.claimed++;CARD.canClaim=false;coinShower(got);toast(T('claimedToast').replace('{v}','₹'+got));renderPhone();
+  if(CARD.claimed<CARD.days) setTimeout(()=>{CARD.canClaim=true;renderPhone();toast(T('nextDayToast'));},1500);}
+function showDlg(id){document.getElementById(id).classList.add('on');}
+function hideDlg(id){document.getElementById(id).classList.remove('on');}
+/* ---------- PRD ---------- */
+function openPrd(){document.getElementById('dmask').classList.add('on');document.getElementById('drawer').classList.add('on');}
+function closePrd(){document.getElementById('dmask').classList.remove('on');document.getElementById('drawer').classList.remove('on');}
+/* ---------- 多语言文案（V1 原生：语言切换 Tab） ---------- */
+const LANGS=[
+ {c:'en',n:'英语'},{c:'id',n:'印尼'},{c:'vi',n:'越南语'},{c:'pt',n:'巴西'},{c:'th',n:'泰语'},
+ {c:'zh',n:'中文简体'},{c:'my',n:'缅甸'},{c:'bn',n:'孟加拉'},{c:'hi',n:'印地语'},{c:'ms',n:'马来语'},
+ {c:'ur',n:'巴基斯坦语'},{c:'ar',n:'阿拉伯语'},{c:'ta',n:'泰米尔语'},{c:'te',n:'泰卢固语'}
+];
+const BASE_LANG='en';
+// 站点「前台参数配置」已启用的语言（演示子集）；语言 Tab 仅展示这些——勾几种展示几种
+let SITE_LANGS=['en','id','vi','zh','hi'];
+let I18N=ACT[curAct].i18n;
+let curLang=BASE_LANG;
+function renderLangTabs(){
+  const langs=LANGS.filter(l=>SITE_LANGS.includes(l.c)); // 仅展示站点「前台参数配置」启用的语言
+  document.getElementById('langTabs').innerHTML=
+    langs.map(l=>{const filled=I18N[l.c]&&I18N[l.c].title;return `<button class="lt-btn ${l.c===curLang?'active':''}" onclick="switchLang('${l.c}')">${l.n}${filled?'':'<span class="miss" title="待译"></span>'}</button>`;}).join('')
+    +`<span class="base">英语为默认可编辑全部，其它语言仅译 标题/规则/图片</span>`;
+}
+function loadLang(c){const d=I18N[c]||{};document.getElementById('actTitle').value=d.title||'';document.getElementById('actRule').value=d.rule||'';updCount('actTitle','titleCount',30);updCount('actRule','ruleCount',500);}
+function updCount(inp,cnt,max){const el=document.getElementById(inp),c=document.getElementById(cnt);if(el&&c){const n=(el.value||'').length;c.textContent=n;c.style.color=n>=max?'#e5484d':'';}}
+function saveLang(){if(!I18N[curLang])I18N[curLang]={};I18N[curLang].title=document.getElementById('actTitle').value;I18N[curLang].rule=document.getElementById('actRule').value;}
+function switchLang(c){
+  saveLang();curLang=c;loadLang(c);
+  const base=(c===BASE_LANG);
+  document.querySelectorAll('.frm-row.shared').forEach(r=>r.classList.toggle('locked',!base));
+  document.getElementById('lockTip').classList.toggle('show',!base);
+  renderLangTabs();
+}
+function initI18n(){curLang=BASE_LANG;loadLang(BASE_LANG);renderLangTabs();}
+function syncActSw(a){
+  const on=ACT[a].status!==false;
+  const sw=document.getElementById('actSwitch');
+  sw.classList.toggle('on',on);
+  document.getElementById('actSwLb').textContent=a+'活动开关';
+  document.getElementById('actSwTxt').textContent='客户端入口：'+(on?'显示':'隐藏');
+}
+function toggleActSw(el){
+  el.classList.toggle('on');
+  const on=el.classList.contains('on');
+  ACT[curAct].status=on;
+  document.getElementById('actSwTxt').textContent='客户端入口：'+(on?'显示':'隐藏');
+  toast(on?curAct+'活动已开启：客户端展示入口':curAct+'活动已关闭：客户端隐藏入口');
+}
+function setAct(a){
+  if(a===curAct) return;
+  saveLang();
+  ACT[curAct].name=document.getElementById('actName').value;
+  ACT[curAct].start=document.getElementById('actStart').value;
+  ACT[curAct].end=document.getElementById('actEnd').value;
+  ACT[curAct].status=document.getElementById('actSwitch').classList.contains('on');
+  curAct=a; TIERS=ACT[a].tiers; I18N=ACT[a].i18n; curLang=BASE_LANG;
+  document.querySelectorAll('.act-switch .as').forEach(b=>b.classList.toggle('on',b.dataset.act===a));
+  document.getElementById('actName').value=ACT[a].name;
+  document.getElementById('actStart').value=ACT[a].start;
+  document.getElementById('actEnd').value=ACT[a].end;
+  syncActSw(a);
+  document.getElementById('curActLbl').textContent=a+'活动';
+  document.getElementById('tierActLbl').textContent=a+'活动 · 领取 '+ACT[a].days+' 天';
+  document.querySelectorAll('.frm-row.shared').forEach(r=>r.classList.remove('locked'));
+  document.getElementById('lockTip').classList.remove('show');
+  loadLang(BASE_LANG);renderLangTabs();renderTiers();
+  toast('已切换到「'+a+'活动」');
+}
+syncActSw(curAct);renderTiers();renderRecs();showScope('all');initI18n();renderPhone();initQDates();
+/* ---------- 自定义悬停说明（原生 title 在预览面板不显示，改用 data-tip） ---------- */
+document.addEventListener('mouseover',function(e){const t=e.target.closest('[data-tip]');if(!t)return;const g=document.getElementById('gtip');g.textContent=t.getAttribute('data-tip');g.style.display='block';const r=t.getBoundingClientRect();let left=r.left+r.width/2-130;left=Math.max(8,Math.min(left,window.innerWidth-268));let top=r.bottom+8;if(top+g.offsetHeight>window.innerHeight-8)top=r.top-g.offsetHeight-8;g.style.left=left+'px';g.style.top=top+'px';});
+document.addEventListener('mouseout',function(e){if(e.target.closest('[data-tip]'))document.getElementById('gtip').style.display='none';});
+</script>
+</body>
+</html>
