@@ -253,7 +253,7 @@ h1.mt{font-size:20px;margin:0 0 6px}
         <li>OTP 通道同一会员同时最多 N 笔进行中订单，N 在 1–3 之间，跟钱包配置。待付款、支付时间已结束、自动确认中、断连待重连、申诉中都算；匹配中只是下单后几秒的过渡，期间也占一个名额。</li>
         <li>充值页：有进行中订单时，充值金额下方逐笔列卡片（新的在前），每张带金额和订单号，待付款写「待支付 · 剩余 mm:ss」，按钮同单笔规则。下方「充值记录」只列已结束的订单，不重复显示进行中的。</li>
         <li>没到上限：金额和「充值」照常可用，可以继续下单。</li>
-        <li>到上限：金额格置灰，提示「进行中订单已达上限，完成或取消一笔后可继续充值。」；「充值」仍可点，点了弹「订单未完成」窗，逐笔列出金额、订单号、状态；待付款的单按钮是「继续充值」并有「我已付款」，其他阶段按钮是「查看订单」；匹配中、待付款、支付时间已结束的单在按钮旁有「取消匹配 / 取消订单」。到上限时不显示实际上分明细。窗内超出可滚动。</li>
+        <li>到上限（同单笔）：金额照常显示，不置灰；在充值页选中 OTP 大类时（包括进入充值页时已选中 OTP）弹「订单未完成」窗，选其他大类不弹；点「充值」也弹。弹窗逐笔列出金额、订单号、状态；待付款的单按钮是「继续充值」并有「我已付款」，其他阶段按钮是「查看订单」；匹配中、待付款、支付时间已结束的单在按钮旁有「取消匹配 / 取消订单」。窗内超出可滚动。</li>
         <li>上限被调低（如 3 笔在途时改成 1）：已在途的订单照常走完，不受影响；在途数降到新上限以下之前不能再下单，按到上限处理。下单时钱包返回在途已满，也按到上限处理，弹同一个窗。</li>
         <li>任一笔结束（完成、失败、取消、没抢到）立即释放一个名额，弹窗自动关闭，金额恢复可选。</li>
         <li>没抢到：只作废这一笔，其他订单不受影响。会员正在匹配页就显示「暂时没有匹配到订单」；不在匹配页只轻提示。</li>
@@ -261,6 +261,13 @@ h1.mt{font-size:20px;margin:0 0 6px}
         <li>倒计时到 0 的失败按单生效：只影响那一笔；会员正在那一笔的页面上才提示「订单已关闭，已付款请联系客服」并跳充值记录。</li>
         <li>充值记录每一行按自己的阶段显示按钮和剩余时间；可申诉、申诉中的单各自显示申诉入口。</li>
         <li>同一付款号码已在钱包验证过：后面的订单选同一付款方式、填同一号码点「发送」，直接显示「该手机号已验证，无需验证码」。</li>
+        <li>弹窗优先级（同一时间只显示一个弹窗，从高到低）：
+          ① 会员正在看的那笔订单结束：关掉这笔相关的弹窗（取消交易、取消原因、提交中、付款方式选择），跳充值记录并轻提示「订单已关闭」。
+          ② 提交中：不被任何弹窗打断。
+          ③ 会员自己点开的弹窗（订单未完成、取消交易、取消原因、付款方式选择、客服）：不被断连弹窗打断；断连期间只显示顶部提示条，会员关掉弹窗后再弹断连。
+          ④ 断连弹窗：进入充值页时断连和「订单未完成」同时满足，先弹断连，订单未完成这次不再补弹；没有其他弹窗、且不在收银台和重新验证页时才弹；已经弹着时不重复弹，内容不切换；多个号码按最早到期的一组先弹，验证完一组再弹下一组。剩 3 分钟的再弹也按这条。
+          ⑤ 轻提示不挡操作，可以和弹窗同时出现，同时有多条时显示最新一条。</li>
+        <li>同金额过滤：和任一笔进行中订单金额相同的快捷金额不显示（钱包要求同一会员同时在途的订单成交金额各不相同，快捷金额下单必定抢不到）。按金额范围匹配、还没抢到的单金额未知，不参与过滤。已选中的金额被过滤掉时取消选中；那笔订单结束后金额恢复显示；全部被过滤时显示「暂时没有可充值的金额，请稍后再试」。</li>
         <li>优惠券：同一张券只能用在一笔进行中订单上；后下的单用不上就按无券继续下单。</li>
       </ol></div>
     </div>
@@ -306,7 +313,8 @@ var CHS=[{id:'c1',n:'OTP',seg:WSEG}];
 function showCh(){return SIM.aw==='off'}
 function wseg(){if(showCh()){var id=S.ch||CHS[0].id;return CHS.filter(function(c){return c.id===id})[0].seg}return WSEG}
 function segs(){var seen={},o=[];wseg().forEach(function(r){var k=r[0]+'-'+r[1];if(!seen[k]){seen[k]=1;o.push(r)}});return o.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]})}
-function fixedShown(){var g=segs();return FIXED.filter(function(a){return g.some(function(r){return a>=r[0]&&a<=r[1]})})}
+function inflightAmts(){return alive().map(function(e){var o=e.o;return o.phase==='grab'?(o.rg&&o.rg.fix||0):o.amt}).filter(function(a){return a>0})}
+function fixedShown(){var g=segs(),used=inflightAmts();return FIXED.filter(function(a){return used.indexOf(a)<0&&g.some(function(r){return a>=r[0]&&a<=r[1]})})}
 function recSegs(a){var d=function(r){return a>=r[0]&&a<=r[1]?0:Math.min(Math.abs(a-r[0]),Math.abs(a-r[1]))};return segs().sort(function(x,y){return d(x)-d(y)||(x[1]-x[0])-(y[1]-y[0])}).slice(0,3)}
 function rg(){var v=S.range;if(!v)return null;if(v.charAt(0)==='f'){var a=+v.slice(1);return {id:v,min:a,max:a,fix:a}}var p=v.slice(1).split('-');return {id:v,min:+p[0],max:+p[1]}}
 function rtx(r){return r.fix?fmt(r.fix):fmt(r.min)+' – '+fmt(r.max)}
@@ -360,16 +368,16 @@ function m2(n){return '₹'+n.toLocaleString('en-US',{minimumFractionDigits:2,ma
 function sumBox(tb){var r=rg();if(!r||!r.fix)return '';var a=r.fix,b=a*tb.pct/100+qGift(a),v=a*VIP_PCT/100;function row(k,val,c){return '<div style="display:flex;justify-content:space-between;color:#6b7482;margin-top:4px"><span>'+t(k)+'</span><span'+(c?' style="color:#1a9d52"':'')+'>'+val+'</span></div>'}return '<div style="margin-top:10px;border:1px solid #f1d4d4;border-radius:8px;padding:8px 10px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b>'+t('sumAct')+'</b><b style="color:#1a9d52">'+m2(a+b+v)+'</b></div>'+row('sumAmt','<b style="color:#1f2430">'+m2(a)+'</b>')+row('sumBon','+'+m2(b),1)+row('sumVip','+'+m2(v),1)+'</div>'}
 function inflightBlock(al,full){if(!al.length)return '';return al.map(function(e){return withE(e,unpaidCard)}).join('')}
 function rechargeView(){
- var tb=tab(),al=alive(),full=al.length>=S.N;var h=hd(t('recharge'),'toLobby','rec');
+ var tb=tab(),al=alive(),full=al.length>=S.N;if(S.range&&S.range[0]==='f'&&fixedShown().indexOf(+S.range.slice(1))<0)S.range=null;var h=hd(t('recharge'),'toLobby','rec');
  h+='<div class="bc"><div class="bc1"><i class="wl"></i>'+t('bal')+'</div><div class="bc2">₹'+(35677879.26+S.paid).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' <span>⟳</span></div><div class="bc3">**** ****</div></div>';
  h+='<div class="tg">'+TILES.map(function(x){return '<div class="ti'+(x.id===S.tab?' on':'')+'" data-a="tab" data-v="'+x.id+'">'+(x.nw?'<em class="nw">NEW</em>':'')+(x.b?'<b class="bd">'+x.b+'</b>':'')+'<i style="background:'+x.c+'"></i>'+x.n+'</div>'}).join('')+'</div>';
  if(tb.id==='arpay')h+='<div class="row2b"><span>'+t('arRule')+'</span><span>'+t('arView')+' ›</span></div>';
  if(tb.otp){
   if(!showCh())h+='<div class="card2" style="display:flex;align-items:center;justify-content:space-between;background:#fff5f5;border:1px solid #f6c9c9"><div><div style="font-size:11px;color:#8a93a3">'+t('chT')+'</div><b>'+t('chSmart')+'</b></div><span style="font-size:11.5px;color:#e5484d;background:#fde4e4;border-radius:10px;padding:3px 8px">✓ '+t('chAuto')+'</span></div>';
   if(showCh())h+='<div class="card2"><div class="ct2">'+t('selCh')+'</div><div class="ag" style="grid-template-columns:repeat(2,1fr);gap:6px">'+CHS.map(function(c){return '<div class="ac'+((S.ch||CHS[0].id)===c.id?' on':'')+'" style="padding:10px 8px;position:relative" data-a="ch" data-v="'+c.id+'"><b style="font-size:13px">'+c.n+'</b><b class="bd" style="position:absolute;top:0;right:0">'+tb.b+'</b></div>'}).join('')+'</div></div>';
-  var fx=fixedShown();h+='<div class="card2"><div class="ct2">'+t('selAmt')+'</div>'+(full?'<p style="margin:0 0 8px;padding:8px 10px;background:#fff7e6;color:#9a5b00;border-radius:8px;font-size:12px;line-height:1.5">'+rep(t('ifTip'),S.N)+'</p>':'')+(fx.length?'<div class="ag" style="grid-template-columns:repeat(4,1fr);gap:6px'+(full?';opacity:.45;pointer-events:none':'')+'">'+fx.map(function(a){return '<div class="ac'+(S.range==='f'+a?' on':'')+'" style="text-align:center;padding:10px 2px" data-a="rng" data-v="f'+a+'"><b style="font-size:13px">₹ '+kfmt(a)+'</b>'+(qGift(a)?'<small style="display:block;font-size:10px;color:#e5484d">'+rep(t('qGift'),qGift(a))+'</small>':'')+'</div>'}).join('')+'</div>'+(full?'':sumBox(tb)):'<p style="color:#8a93a3;margin:6px 0 0">'+t('noAmt')+'</p>')+'</div>';
- }else h+='<div class="card2"><div class="ct2">'+t('selAmt')+'</div><p style="color:#8a93a3;margin:6px 0 0">'+t('otherM')+'</p></div>';
- h+=inflightBlock(al,full);if(tb.otp){var keep=S.records;S.records=keep.filter(function(r){return /^OTP/.test(r[1])&&r[3]!=='g'&&!(E(r[4])&&E(r[4]).o.phase!=='done')}).slice(0,3);var rv=recordsView();S.records=keep;var ri=rv.indexOf('<div class="rc">');if(ri>-1)h+='<div class="card2" style="padding-bottom:4px"><div class="ct2">'+t('records')+'</div>'+rv.slice(ri)+'</div>'}
+  var fx=fixedShown();h+='<div class="card2"><div class="ct2">'+t('selAmt')+'</div>'+(fx.length?'<div class="ag" style="grid-template-columns:repeat(4,1fr);gap:6px">'+fx.map(function(a){return '<div class="ac'+(S.range==='f'+a?' on':'')+'" style="text-align:center;padding:10px 2px" data-a="rng" data-v="f'+a+'"><b style="font-size:13px">₹ '+kfmt(a)+'</b>'+(qGift(a)?'<small style="display:block;font-size:10px;color:#e5484d">'+rep(t('qGift'),qGift(a))+'</small>':'')+'</div>'}).join('')+'</div>'+sumBox(tb):'<p style="color:#8a93a3;margin:6px 0 0">'+t('noAmt')+'</p>')+'</div>';
+ }else h+='<div class="card2"><div class="ct2">'+t('selAmt')+'</div></div>';
+ if(tb.otp){h+=inflightBlock(al,full);var keep=S.records;S.records=keep.filter(function(r){return /^OTP/.test(r[1])&&r[3]!=='g'&&!(E(r[4])&&E(r[4]).o.phase!=='done')}).slice(0,3);var rv=recordsView();S.records=keep;var ri=rv.indexOf('<div class="rc">');if(ri>-1)h+='<div class="card2" style="padding-bottom:4px"><div class="ct2">'+t('records')+'</div>'+rv.slice(ri)+'</div>'}
  h+='<div class="card2"><div class="ct2">'+t('rules')+'</div><ul class="tips"><li>'+t('rl1')+'</li><li>'+t('rl2')+'</li></ul></div>';
  var ok=(tb.otp&&(S.range||full))||tb.id==='arupi';
  h+='<div class="bar"><div><p>'+t('method')+'</p><h2>'+tb.n+'</h2></div><button class="btn'+(ok?'':' dis')+'" data-a="'+(ok?'go':'noop')+'">'+t('rbtn')+'</button></div>';
@@ -449,8 +457,9 @@ function overlayHTML(){
  if(S.sheet)return '<div class="mask" style="align-items:flex-end;padding:0" data-a="bankClose"><div class="sheet" style="position:static;width:100%;max-height:560px;overflow:auto"><h3 style="margin:0 0 8px;font-size:14px">'+t('selBank')+'</h3>'+BANKS.map(function(b,i){return '<div class="bk2" style="background:'+b.c+'" data-a="bankPick" data-v="'+i+'"><b>'+b.n+'</b><span></span></div>'}).join('')+'</div></div>';
  return ''}
 function draw(){
- if(S.dropPend&&!dropEs().length)S.dropPend=false;if(S.dropPend&&!S.overlay&&S.screen!=='cashier'&&S.screen!=='reconnect'){S.overlay='dropAlert';S.dropPend=false;S.sheet=false}
- if(S.overlay==='dropAlert'&&!dropEs().length)S.overlay=null;if(S.overlay==='blocked'&&!active())S.overlay=null;
+ if(S.dropPend&&!dropEs().length)S.dropPend=false;if(S.dropPend&&!S.overlay&&!S.sheet&&S.screen!=='cashier'&&S.screen!=='reconnect'){S.overlay='dropAlert';S.dropPend=false;S.sheet=false}
+ if(S.overlay==='dropAlert'&&!dropEs().length)S.overlay=null;
+ var ek=S.screen+'|'+S.tab;if(ek!==S._ek){S._ek=ek;if(ek==='recharge|otp'&&active()&&!S.overlay&&!S.sheet)S.overlay='blocked'}if(S.overlay==='blocked'&&!active())S.overlay=null;
  S.lastScr=S.screen;
  var v=VIEWS[S.screen]();
  var fi=Math.max(v.lastIndexOf('<div class="foot2"'),v.lastIndexOf('<div class="bar"'));
@@ -505,7 +514,7 @@ function failE(e,why,auto){var o=e.o;if(o.phase==='done')return;var here=S.scree
 function evFail(why,auto){var e=S.order&&E(S.order.no);if(e)failE(e,why,auto)}
 function okE(e){var o=e.o;if(o.phase!=='confirm'&&o.phase!=='appeal')return;o.phase='done';o.res='ok';setRec(o.no,'o');S.paid+=o.amt;draw()}
 function grabbedE(e){var o=e.o;if(o.phase!=='grab')return;var r=o.rg||{};o.amt=r.fix||r.min+52;o.phase='pay';o.sec=(+sim('total')||15)*60;S.records.forEach(function(x){if(x[4]===o.no){x[0]=''+o.amt;x[3]='w';x[7]=''}});if(S.order===o&&S.screen==='grab'){S.grab=null;S.screen='cashier'}draw()}
-function dropE(e){var ph=e.f.phone;var g=alive().filter(function(x){return x.o.phase==='confirm'&&x.o.kyc!=='drop'&&x.f.phone===ph});if(g.indexOf(e)<0)g.push(e);g.forEach(function(x){var o=x.o;o.kyc='drop';setRec(o.no,'d');ttlOf(o);o.ttl=Math.min(o.ttl,600);o.ttl0=o.ttl;x.f.otpOk=false;x.f.code='';x.f.sendLeft=0});if(S.screen==='cashier')S.dropPend=true;else if(S.screen!=='reconnect'){S.overlay='dropAlert';S.sheet=false}draw()}
+function dropE(e){var ph=e.f.phone;var g=alive().filter(function(x){return x.o.phase==='confirm'&&x.o.kyc!=='drop'&&x.f.phone===ph});if(g.indexOf(e)<0)g.push(e);g.forEach(function(x){var o=x.o;o.kyc='drop';setRec(o.no,'d');ttlOf(o);o.ttl=Math.min(o.ttl,600);o.ttl0=o.ttl;x.f.otpOk=false;x.f.code='';x.f.sendLeft=0});if(S.overlay!=='dropAlert'&&S.screen!=='reconnect'){if(S.screen==='cashier'||S.overlay||S.sheet)S.dropPend=true;else S.overlay='dropAlert'}draw()}
 
 function evDrop(){var o=S.order;if(!o||o.phase!=='confirm'){toast('—',false);return}o.kyc='drop';setRec(o.no,'d');ttlOf(o);if(o.ttl<=0){/* 演示：支付超时已过时断连，钱包直接回调失败 */evFail('kyc');return}o.ttl=Math.min(o.ttl,600);o.ttl0=o.ttl;var f=S.form;f.otpOk=false;f.code='';f.sendLeft=0;if(S.screen!=='reconnect'){S.overlay='dropAlert';S.sheet=false}draw()}
 function cancelOrder(){var o=S.order;if(!o)return;o.phase='done';setRec(o.no,'x');S.order=null;S.overlay=null;S.sheet=false;S.screen='recharge';S.amt=0;draw();toast(t('cxT'))}
@@ -545,7 +554,7 @@ function mev(no,k){var e=E(no);if(!e)return;var o=e.o;
 /* 说明：本脚本只用于原型演示，不是开发和测试依据。计时、轮次、申诉次数、金额和示例数据都是演示值；真实系统里订单状态只由钱包回调和反查决定。业务规则以页面「④ 开发测试说明」为准。 */
 var NOTES={};
 function act(a,v){switch(a){
- case 'tab':if(v!=='otp')return;S.tab=v;S.amt=0;S.range=null;break;
+ case 'tab':if(v===S.tab)return;S.tab=v;S.amt=0;S.range=null;break;
  case 'rng':S.range=v;break;
  case 'ch':S.ch=v;if(S.range&&fixedShown().indexOf(+S.range.slice(1))<0)S.range=null;break;
  case 'grabRec':S.range='r'+v;startGrab();return;
@@ -622,7 +631,7 @@ setInterval(function(){
   if(o.phase==='pay'||o.phase==='confirm'||o.phase==='timeout'){ttlOf(o);if(o.ttl>0)o.ttl--;
    if(o.phase==='timeout'&&o.ttl<=0)failE(e,'exp',true);
    else if(o.phase==='confirm'&&o.kyc==='drop'&&o.ttl<=0)failE(e,'kyc',true)}});
- if(S.screen!=='reconnect'&&allDrops().some(function(e){return e.o.ttl===180})){if(S.screen==='cashier')S.dropPend=true;else if(!S.overlay)S.overlay='dropAlert'}
+ if(S.screen!=='reconnect'&&allDrops().some(function(e){return e.o.ttl===180})){if(S.overlay!=='dropAlert'){if(S.screen==='cashier'||S.overlay||S.sheet)S.dropPend=true;else S.overlay='dropAlert'}}
  if(S.screen==='recharge'||S.screen==='records'||S.overlay==='blocked'||S.overlay==='dropAlert')draw();
  else{updTimes();updTtl();updSend();var d=dropEs();if(d.length)document.querySelectorAll('[data-bt]').forEach(function(x){x.textContent=mmss(d[0].o.ttl)});drawMev()}
 },1000);
