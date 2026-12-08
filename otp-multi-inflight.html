@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OTP 多笔在途单原型</title>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+:root{--fl-user:#e6f0ff;--fl-sys:#ffffff;--fl-wallet:#eceff3;--fl-bad:#fde7e4;--fl-ok:#e3f4e9;--fl-line:#5d6877;--fl-text:#18212d}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--fl-user:#16283f;--fl-sys:#171e28;--fl-wallet:#242c38;--fl-bad:#3a1714;--fl-ok:#12301f;--fl-line:#98a3b3;--fl-text:#e7ebf1}}
+:root[data-theme="dark"]{--fl-user:#16283f;--fl-sys:#171e28;--fl-wallet:#242c38;--fl-bad:#3a1714;--fl-ok:#12301f;--fl-line:#98a3b3;--fl-text:#e7ebf1}
+.flowbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 22px;overflow-x:auto}
+.flowbox svg{display:block;margin:0 auto;height:auto;max-width:none}
+.fb{stroke:var(--fl-line);stroke-width:1.3}.fu{fill:var(--fl-user)}.fs{fill:var(--fl-sys)}.fw{fill:var(--fl-wallet)}.fx{fill:var(--fl-bad)}.fo{fill:var(--fl-ok)}
+.ft{fill:var(--fl-text);font-size:13px;font-family:var(--sans)}.fl{stroke:var(--fl-line);stroke-width:1.5;fill:none}.fa{fill:var(--fl-line)}.fn{fill:var(--muted);font-size:11.5px;font-family:var(--sans)}
+</style>
+<style>
+/* Layout: 左边手机屏幕（结构取自 V1_vue 真实充值页和 ArUpi 页），右边跳转、模拟开关、当前屏的代码对照；下方是接口顺序和收银台归属对比 */
+:root{
+  --bg:#f1f3f6; --surface:#fff; --ink:#18212d; --muted:#5d6877; --line:#d5dbe4; --accent:#e5484d;
+  --reuse:#17803d; --reuse-bg:#e3f4e9; --new:#c2410c; --new-bg:#fdeadd; --wallet:#4b5563; --wallet-bg:#e6e9ee; --ask:#7a3e00; --ask-bg:#fff0c9;
+  --sans:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif; --mono:ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141b; --surface:#171e28; --ink:#e7ebf1; --muted:#98a3b3; --line:#2b3544; --accent:#ff6b70;
+  --reuse:#5fd08a; --reuse-bg:#12301f; --new:#ff9a62; --new-bg:#3a1f10; --wallet:#aab3c1; --wallet-bg:#242c38; --ask:#ffd27a; --ask-bg:#3a2d0c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141b; --surface:#171e28; --ink:#e7ebf1; --muted:#98a3b3; --line:#2b3544; --accent:#ff6b70;
+  --reuse:#5fd08a; --reuse-bg:#12301f; --new:#ff9a62; --new-bg:#3a1f10; --wallet:#aab3c1; --wallet-bg:#242c38; --ask:#ffd27a; --ask-bg:#3a2d0c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:24px;margin:0 0 6px;text-wrap:balance} h2{font-size:17px;margin:30px 0 10px}
+.lead{color:var(--muted);margin:0 0 16px;max-width:82ch;font-size:14px}
+.layout{display:grid;grid-template-columns:392px minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.t-reuse{background:var(--reuse-bg);color:var(--reuse)} .t-new{background:var(--new-bg);color:var(--new)} .t-wallet{background:var(--wallet-bg);color:var(--wallet)} .t-ask{background:var(--ask-bg);color:var(--ask)}
+code{font-family:var(--mono);font-size:12px;background:var(--wallet-bg);padding:0 4px;border-radius:3px}
+.langsw{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.langsw button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:3px 12px;cursor:pointer}
+.langsw button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* 手机：固定亮色，模拟真实 App（vant 风格，主色红） */
+.phone{width:376px;height:760px;border:8px solid #222a36;border-radius:34px;background:#f4f5f7;position:relative;overflow:hidden;margin:0 auto;color:#1f2430;font-size:13px}
+.view{position:absolute;inset:0;overflow-y:auto;padding-bottom:84px}
+.hd{background:linear-gradient(180deg,#ff6c6b,#ff4a4a);color:#fff;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-weight:700;font-size:15px;position:sticky;top:0;z-index:3}
+.hd.dark{background:#1f2937}
+.hd .l,.hd .r{font-size:12px;font-weight:500;min-width:64px;cursor:pointer}.hd .r{text-align:right}
+.urlbar{background:#e8ebf0;color:#566074;font-size:11px;padding:4px 12px;text-align:center}
+.bal{background:linear-gradient(180deg,#ff4a4a,#f35a5a);padding:6px 12px 14px;color:#fff;display:flex;gap:10px}
+.bal div{flex:1;background:#fff2;border-radius:10px;padding:8px 10px}.bal b{display:block;font-size:17px}.bal span{font-size:11px;opacity:.9}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 12px}
+.tab{flex:none;width:76px;background:#fff;border:1.5px solid #fff;border-radius:10px;padding:14px 4px 8px;text-align:center;position:relative;font-size:11.5px;cursor:pointer}
+.tab.on{border-color:#ff4a4a;background:#fff3f3;color:#d62f35;font-weight:700}
+.tab .g{position:absolute;top:-1px;right:-1px;background:#ff4a4a;color:#fff;font-size:10px;border-radius:0 9px 0 8px;padding:0 6px}
+.tab i{display:block;width:26px;height:26px;border-radius:50%;background:#e9ecf1;margin:0 auto 4px}
+.card{background:#fff;border-radius:12px;margin:0 12px 10px;padding:12px}
+.ct{font-weight:700;font-size:13.5px;margin-bottom:8px;display:flex;gap:6px;align-items:center}
+.ct:before{content:"";width:4px;height:14px;background:#ff4a4a;border-radius:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q{border:1.5px solid #eceff4;background:#f7f8fa;border-radius:9px;padding:8px;cursor:pointer;position:relative}
+.q b{font-size:14px}.q small{display:block;color:#e5484d;font-size:10.5px}.q em{font-style:normal;font-size:10px;color:#8a93a3;display:block}
+.q.on{border-color:#ff4a4a;background:#fff3f3}.q.off{opacity:.45;cursor:not-allowed}
+.q .few{position:absolute;right:6px;top:6px;background:#fff1e6;color:#d9480f;font-size:9.5px;border-radius:3px;padding:0 4px}
+.inp{border:1px solid #e3e6ec;border-radius:8px;padding:9px 10px;margin-top:8px;color:#8a93a3;background:#fafbfc;font-size:13px}
+.tips{font-size:11.5px;color:#6b7482;margin:0;padding-left:16px}.tips li{margin:3px 0}
+.rec{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f1f4;font-size:12px}.rec:last-child{border:0}.rec small{display:block;color:#98a0ae;font-size:10.5px}
+.st-ok{color:#1a9d52;font-weight:700}.st-no{color:#9aa1ad}.st-wait{color:#e08a00;font-weight:700}.st-ap{color:#6b4ee6;font-weight:700}
+.bar{position:absolute;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 10px #0001;padding:9px 12px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:4}
+.bar p{margin:0;font-size:11px;color:#8a93a3}.bar h2{margin:0;font-size:14px}
+.btn{background:linear-gradient(180deg,#ff6c6b,#ff4a4a);color:#fff;border:0;border-radius:22px;padding:10px 18px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit}
+.btn.dis{background:#cfd3db;cursor:not-allowed}.btn.line{background:#fff;color:#ff4a4a;border:1.5px solid #ff4a4a}.btn.grey{background:#eef0f4;color:#4b5565}
+.mask{position:absolute;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:9;padding:18px}
+.dlg{background:#fff;border-radius:14px;width:100%;padding:18px 16px;text-align:center}
+.dlg h3{margin:0 0 6px;font-size:15px}.dlg p{margin:4px 0;color:#6b7482;font-size:12.5px}
+.dlg .row2{display:flex;gap:10px;margin-top:14px}.dlg .row2 .btn{flex:1;padding:10px 6px}
+.big{font-size:30px;font-weight:800;color:#e5484d;margin:6px 0}
+.spin{width:44px;height:44px;border:4px solid #ffd3d3;border-top-color:#ff4a4a;border-radius:50%;margin:10px auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:14px 16px 18px;z-index:9;text-align:left}
+.sheet label{display:flex;gap:8px;padding:7px 0;font-size:13px;cursor:pointer}
+.amtbox{background:#fff;border-radius:12px;margin:12px;padding:14px;text-align:center}
+.amtbox .a{font-size:30px;font-weight:800;color:#1f2430}.amtbox .d{display:inline-block;background:#fff1e6;color:#d9480f;font-size:11px;border-radius:4px;padding:0 6px;margin-left:6px;vertical-align:middle}
+.amtbox .t{color:#8a93a3;font-size:12px;margin-top:2px}
+.warn{background:#fff4e5;color:#b45309;font-size:11.5px;margin:0 12px 10px;border-radius:8px;padding:7px 10px;font-weight:600}
+.bk{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:10px;border-left:4px solid var(--c);padding:12px;margin:8px 12px;cursor:pointer;font-weight:600}
+.bk:hover{background:#fff7f7}
+.sec{background:#fff;border-radius:12px;margin:0 12px 10px;padding:12px}
+.sec h4{margin:0 0 8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.sec h4 span{font-weight:500;font-size:11px;color:#1a9d52}
+.fld{margin:8px 0}.fld label{font-size:12px;color:#6b7482;display:block;margin-bottom:3px}
+.fld input,.fld select{width:100%;border:1px solid #e3e6ec;border-radius:8px;padding:10px;font-size:14px;background:#fff;color:#1f2430;font-family:inherit}
+.fld .sendrow{display:flex;gap:8px}.fld .sendrow button{flex:none;border:0;border-radius:8px;background:#ffe9e9;color:#d62f35;font-weight:700;padding:0 12px;font-family:inherit;cursor:pointer}
+.fld .sendrow button[disabled]{background:#eef0f4;color:#9aa1ad;cursor:default}
+.payee{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #eceff4;font-size:12.5px}.payee:last-of-type{border:0}.payee b{font-weight:600}
+.payee i{font-style:normal;color:#d62f35;cursor:pointer;font-size:11.5px}
+.qr{width:96px;height:96px;margin:8px auto;background:repeating-conic-gradient(#222 0 25%,#fff 0 50%) 0 0/16px 16px;border:6px solid #fff;outline:1px solid #e3e6ec;border-radius:4px}
+.lock{filter:blur(4px);pointer-events:none;user-select:none;opacity:.6}
+.lockmsg{text-align:center;font-size:12px;color:#6b7482;margin-top:6px}
+.link{color:#6b4ee6;font-size:12px;cursor:pointer;text-decoration:underline;display:block;text-align:center;margin:6px 0}
+.foot2{position:absolute;left:0;right:0;bottom:0;background:#fff;padding:10px 12px 14px;display:flex;gap:10px;z-index:4;box-shadow:0 -2px 10px #0001}.foot2 .btn{flex:1}
+.cen{text-align:center;padding:40px 24px}.cen .ic{font-size:54px;line-height:1}.cen h3{margin:10px 0 4px}.cen p{color:#6b7482;margin:3px 0}
+.chipst{display:inline-block;background:#ece8ff;color:#5b3fd6;font-size:11px;border-radius:10px;padding:2px 10px;margin-top:6px;font-weight:600}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:#000c;color:#fff;font-size:12px;border-radius:8px;padding:8px 14px;z-index:20;max-width:80%;text-align:center}
+.banner{background:#fff4e5;color:#b45309;margin:0 12px 10px;border-radius:10px;padding:9px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.banner b{color:#d62f35;cursor:pointer;white-space:nowrap}
+.hd.wl{background:#fff;color:#1f2430;border-bottom:1px solid #eee}.hd.wl .logo{font-weight:800;font-size:16px}.hd.wl .logo em{font-style:normal;color:#f5a700}.svc{background:#f5b800;border:0;border-radius:16px;padding:5px 10px;font-weight:700;font-size:11.5px;cursor:pointer;font-family:inherit;color:#2a2100}
+.cash{padding:10px 12px;--acc:#ff4a4a}.cash.host{--acc:#f5b800}
+.amtrow{background:#f0f1f4;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center}.amtrow>b{font-size:24px}.amtrow i{font-style:normal;font-size:14px;cursor:pointer;color:#6b7482}.amtrow span{font-size:12px;color:#4b5565}
+.dt{font-weight:700;font-size:13.5px;margin:14px 0 6px;display:flex;gap:6px;align-items:center}.dt:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+.meth{background:linear-gradient(90deg,#1c5ba8,#2b7de9);color:#fff;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center}.meth button{background:#fff2;border:1px solid #fff;color:#fff;border-radius:18px;padding:5px 12px;font-family:inherit;cursor:pointer;font-size:12px}
+.payc{background:#f0f1f4;border-radius:12px;padding:12px;font-size:12px;text-align:center;color:#3b4350}.payc p{margin:6px 0}
+.red{color:#e5484d;font-size:12px;margin:0 0 6px}
+.ci{width:100%;border:0;border-radius:22px;background:#f0f1f4;padding:11px 14px;font-size:13.5px;font-family:inherit;color:#1f2430}
+.ci.row{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px}.ci.row input{flex:1;border:0;background:transparent;font-size:13.5px;font-family:inherit;color:#1f2430;min-width:0;padding:7px 0;outline:none}
+.ci.row button{border:0;border-radius:18px;background:var(--acc);color:#fff;font-weight:700;padding:8px 16px;font-family:inherit;cursor:pointer}.cash.host .ci.row button{color:#2a2100}.ci.row button[disabled]{background:#cfd3db;color:#fff}
+.rem{margin:0;padding-left:18px;font-size:12px;color:#3b4350}.rem li{margin:5px 0}
+.tabs3{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs3 button{font:inherit;font-size:14px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:10px 16px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs3 button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tp{min-width:0}
+.ftext{display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 14px;padding:0;list-style:none;counter-reset:st}
+.ftext li{counter-increment:st;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+.ftext li:before{content:counter(st);width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:700}
+.ftext li.bad:before{background:#c2410c;color:#fff}
+.ftext b{font-weight:700}
+.rulebox{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 0 18px;font-size:13.5px}
+.rulebox ul{margin:6px 0 0;padding-left:18px}.rulebox li{margin:3px 0}
+.qcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.qcard h3{margin:0 0 8px;font-size:15.5px}
+.qcard h4{margin:12px 0 4px;font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+.qcard p,.qcard li{font-size:13.5px}.qcard ul{margin:4px 0;padding-left:18px}.qcard li{margin:3px 0}
+.qcard table{min-width:0;font-size:13px}
+.recbox{background:var(--reuse-bg);border-radius:8px;padding:8px 12px;font-size:13.5px;margin-top:10px}
+.gl{display:flex;gap:6px;margin-bottom:8px}.gl button{border:1px solid #d5dbe4;background:#fff;border-radius:6px;padding:3px 10px;font-family:inherit;cursor:pointer;font-size:12px;color:#4b5565}.gl button.on{background:#222a36;color:#fff;border-color:#222a36}
+.gd{padding-left:18px;font-size:12.5px;color:#3b4350;margin:6px 0}.gd li{margin:7px 0}
+.msteps{text-align:left;margin:8px 22px}.ms{font-size:12.5px;color:#9aa1ad;margin:5px 0}.ms b{display:inline-block;width:18px;color:#c4c9d2}.ms.cur{color:#d62f35;font-weight:700}.ms.cur b{color:#d62f35}.ms.done{color:#1a9d52}.ms.done b{color:#1a9d52}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h3{margin:0 0 8px;font-size:13px;color:var(--muted);letter-spacing:.04em}
+.jumps{display:flex;flex-wrap:wrap;gap:6px}
+.jumps button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 9px;cursor:pointer}
+.jumps button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sim{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.sim select{font:inherit;font-size:13px;padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+.note h4{margin:0 0 6px;font-size:15px}.note ul{margin:6px 0 0;padding-left:18px;font-size:13px}.note li{margin:4px 0}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px;background:var(--surface)}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--wallet-bg);font-size:12px}
+ol.ask,ul.ask{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 16px 10px 32px;margin:0;font-size:13.5px}.ask li{margin:4px 0}
+.foot{color:var(--muted);font-size:12.5px;margin-top:18px}
+.cash2{padding:10px 12px}
+.amtrow2{background:#f0f1f4;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center}.amtrow2>b{font-size:24px}.amtrow2 i{font-style:normal;font-size:16px;cursor:pointer;color:#4b5565}.amtrow2 .tm{font-weight:700;font-size:14px}
+.pm{display:flex;gap:10px}.pmc{flex:1;border-radius:10px;padding:10px 6px;text-align:center;font-size:11.5px;cursor:pointer;border:1.5px solid transparent;color:#3b4350}.pmc b{display:block;font-size:13px;margin-bottom:2px;color:#1f2430}.pmc.paytm{background:linear-gradient(135deg,#d6f1ff,#bde5fb)}.pmc.phonepe{background:linear-gradient(135deg,#ece6ff,#d9ccff)}.pmc.on{border-color:#ff4a4a}
+.svcp{font-style:normal;background:#fff3;border:1px solid #fff8;border-radius:12px;padding:2px 8px}
+.stp{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 20px 4px}.stp span{width:26px;height:26px;border-radius:50%;background:#e3e6ec;color:#7a8394;display:grid;place-items:center;font-size:12px;font-weight:700}.stp span.on{background:#e3f6ea;color:#1a9d52}.stp span.cur{background:#fff;border:2px solid #1a9d52;color:#1a9d52}.stp i{flex:1;height:2px;background:#e3e6ec}.stp i.on{background:#1a9d52}
+.stpl{display:flex;justify-content:space-between;margin:0 14px 6px;font-size:11.5px;color:#4b5565}
+</style>
+<style>
+.btn.ylw{background:#f5b800;color:#2a2100}.btn.ylw.dis{background:#fbe7a6;color:#fff;cursor:not-allowed}.cbtn{flex:none!important;width:76px;background:#f3f4f6;color:#1f2430}.hd.wl{height:46px}.hd.wl .l{font-size:22px}.hd.wl .logo{font-size:17px}.cash.host .meth button{background:#fff2;border:1px solid #fff}.cash .ci{margin-top:0}.okl{margin:6px 0;color:#1a9d52;font-size:12px}
+.mask .odlg .warn{background:#fff4e5}
+.whd{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 12px;background:#fff;position:sticky;top:0;z-index:3;color:#1f2430}.whd .l{width:80px;font-size:22px;cursor:pointer}.whd .logo{font-weight:800;font-size:18px}.whd .logo em{font-style:normal;color:#f5a700}.whd .r{width:80px;text-align:right}.wsvc{background:#f5b800;border:0;border-radius:16px;padding:5px 10px;font-weight:700;font-size:11.5px;white-space:nowrap;color:#2a2100;cursor:pointer;font-family:inherit}
+.rbtn.rline{background:#fff;color:#f45a58;border:1px solid #f45a58}.aptag{font-size:9px;opacity:.85}
+.rdy{background:#fff;border-radius:16px;width:100%;padding:20px 18px 14px;text-align:center;color:#1f2430}.rdyok{width:46px;height:46px;border:3px solid #22b357;border-radius:50%;color:#22b357;font-size:24px;font-weight:800;display:grid;place-items:center;margin:0 auto 8px}.rdy h3{margin:0;font-size:16px}.rdys{margin:4px 0 14px;font-size:11.5px;color:#8a93a3}.rdyl{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8a93a3}.rdyl em{font-style:normal;background:#fff1e6;color:#e8590c;border-radius:4px;padding:1px 6px;font-size:11px}.rdyamt{text-align:left;font-size:26px;font-weight:700;margin:2px 0 8px}.rdyr{display:flex;justify-content:space-between;font-size:12.5px;color:#8a93a3;padding:6px 0}.rdyr b{color:#1f2430}.rdyr.line{border-top:1px solid #eef0f4;margin-top:4px;padding-top:10px}.rdygo{width:100%;border:0;border-radius:22px;background:linear-gradient(90deg,#f45a58,#ff7a76);color:#fff;font-weight:700;font-size:14px;padding:11px;margin-top:14px;cursor:pointer;font-family:inherit}.rdyno{margin-top:10px;font-size:12px;color:#8a93a3;cursor:pointer}
+.radar{width:96px;height:96px;border-radius:50%;margin:0 auto;background:radial-gradient(circle,#ffe3e3 0 30%,#fff1f1 31% 60%,#fff7f7 61%);position:relative;overflow:hidden}.radar i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#f45a5866,transparent 30%);animation:sp 1.6s linear infinite}@media(prefers-reduced-motion:reduce){.radar i{animation:none}}.gbar{height:8px;border-radius:4px;background:#eef0f4;margin:14px 20px 6px;overflow:hidden}.gbar i{display:block;height:100%;background:linear-gradient(90deg,#f45a58,#ff7a76)}
+.pbn{background:#fff4e5;color:#b45309;border:1px solid #fcd9a8;border-radius:8px;padding:10px;font-size:12px;line-height:1.6}
+.mcard{background:#fff;border-radius:14px;margin:14px 12px 12px;padding:20px 12px 18px;text-align:center}.mglow{width:190px;height:190px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:radial-gradient(circle,#fff3c4 0 45%,#fff8e1 46% 70%,#fffdf5 71%)}.mcoin{width:118px;height:118px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe082,#f5b800 70%);box-shadow:inset 0 0 0 6px #ffd54f;display:grid;place-content:center;color:#5c4300;animation:mpulse 1.6s ease-in-out infinite}.mcoin .mlogo{font-size:34px;font-weight:900;color:#fff3c4;line-height:1}.mcoin b{font-size:13px;margin-top:4px}@keyframes mpulse{50%{transform:scale(1.05)}}@media(prefers-reduced-motion:reduce){.mcoin{animation:none}}.mrange{margin:10px 0 6px;font-size:12px;color:#8a93a3}.msteps{display:inline-block;text-align:left;margin-top:6px}.mst{display:flex;align-items:center;gap:8px;font-size:13px;color:#c4c9d2;margin:9px 0}.mst i{width:20px;height:20px;border-radius:50%;border:2px solid #e3e6ec;display:grid;place-items:center;font-style:normal;font-size:11px}.mst.done{color:#1f2430}.mst.done i{border-color:#f5b800;background:#f5b800;color:#fff}.mst.cur{color:#1f2430}.mst.cur i{border-color:#f5b800;border-top-color:transparent;animation:sp 1s linear infinite}
+.apbox{margin-top:10px;background:#fff4e5;border:1px solid #fcd9a8;border-radius:10px;padding:10px;font-size:12px;color:#b45309}.apbtns{display:flex;gap:8px;margin-top:8px}.apbtns button{flex:1;border:1px solid #f5b800;background:#fff;color:#7a5600;border-radius:16px;padding:7px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}.apbtns button.on{background:#f5b800;color:#2a2100}
+.odcx{margin:10px 0 0;font-size:12px;color:#8a93a3}.odcx b{color:#e5484d;cursor:pointer;font-weight:600}
+.dpd .odb{padding-top:14px}.dpcd{background:#fff4f2;border-radius:10px;padding:10px 12px 12px;margin:0 0 10px}.dpcd span{display:flex;justify-content:center;gap:6px;font-size:12px;color:#8a1f17}.dpcd span em{display:none;font-style:normal;background:#e5484d;color:#fff;border-radius:8px;padding:0 6px;font-size:11px}.dpcd b{display:block;font-size:34px;font-weight:800;color:#e5484d;font-variant-numeric:tabular-nums;line-height:1.25;letter-spacing:1px}.dpbar{height:6px;border-radius:3px;background:#fde0dc;overflow:hidden;margin-top:6px}.dpbar i{display:block;height:100%;width:100%;background:#f45a58;transition:width 1s linear}.dpcd.urgent{background:#fde7e4}.dpcd.urgent span em{display:inline-block}.dpcd.urgent b{animation:dpp 1s ease-in-out infinite}@keyframes dpp{50%{opacity:.45}}.dptx{font-size:12.5px;color:#4b5565;text-align:left;margin:4px 0 8px;line-height:1.6}.dpinfo{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#6b7482;background:#f7f8fa;border-radius:8px;padding:7px 10px;margin-bottom:4px;text-align:left}.rkbar{background:#fff4f2;color:#8a1f17;font-size:12.5px;padding:8px 12px;text-align:center}.rkbar b{color:#e5484d;font-size:15px;font-variant-numeric:tabular-nums;margin:0 2px}.rkbar.urgent{background:#fde7e4}@media(prefers-reduced-motion:reduce){.dpcd.urgent b{animation:none}.dpbar i{transition:none}}
+.apup{border:1.5px dashed #d5d9e0;border-radius:12px;padding:22px;text-align:center;color:#6b7482;cursor:pointer;background:#fff;font-size:13px}.apup.on{border-color:#22b357;color:#1a9d52;background:#e3f4e9}.wcsb{background:#f3f4f6;border-radius:12px 12px 12px 4px;padding:9px 12px;font-size:12.5px;display:inline-block;color:#1f2430}
+#jumps{display:block}.jg{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;padding:9px 0;border-top:1px solid var(--line)}.jg:first-child{border-top:0;padding-top:2px}.jgh b{display:block;font-size:13px;color:var(--ink)}.jgh span{display:block;font-size:11.5px;color:var(--muted);line-height:1.45}.jgb{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-width:0}@media(max-width:560px){.jg{grid-template-columns:minmax(0,1fr)}}
+.phone{background:#f5f6f8}
+.view{padding-bottom:70px}
+.hd2{background:#fff;color:#1f2430;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:15px;font-weight:500;position:sticky;top:0;z-index:3}
+.hd2 .l{font-size:22px;min-width:64px;cursor:pointer;line-height:1}.hd2 .r{font-size:12px;min-width:64px;text-align:right;cursor:pointer;font-weight:400}
+.svc2{font-style:normal;background:#f35a5a;color:#fff;border-radius:11px;padding:3px 7px;font-size:10px}
+.bc{margin:6px 12px 10px;border-radius:14px;background:linear-gradient(135deg,#ff6f6f,#f04b4b);color:#fff;padding:10px 14px;height:96px;position:relative}
+.bc1{font-size:12px;display:flex;align-items:center;gap:6px}.wl{width:11px;height:11px;background:#ffd166;border-radius:2px;display:inline-block}
+.bc2{font-size:20px;font-weight:800;margin-top:6px}.bc2 span{font-size:14px;font-weight:400}.bc3{position:absolute;right:14px;bottom:8px;font-size:11px;letter-spacing:2px;opacity:.85}
+.tg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 12px}
+.ti{background:#fff;border-radius:8px;text-align:center;padding:10px 2px 7px;font-size:10px;position:relative;cursor:pointer;color:#4b5565;min-height:62px}
+.ti i{display:block;width:26px;height:26px;border-radius:50%;margin:0 auto 4px}
+.ti.on{background:linear-gradient(180deg,#ff7a76,#f45a58);color:#fff}
+.ti .bd{position:absolute;top:-2px;right:-2px;background:#f04b4b;color:#fff;font-size:8px;border-radius:0 8px 0 6px;padding:1px 4px;font-weight:600}
+.ti.on .bd{background:#fff;color:#f04b4b}
+.ti .nw{position:absolute;top:2px;left:2px;background:#2563eb;color:#fff;font-size:7.5px;font-style:normal;border-radius:3px;padding:0 3px}
+.nwt{display:inline-block;margin-left:6px;background:#2563eb;color:#fff;font-size:8.5px;border-radius:3px;padding:0 4px;vertical-align:middle}
+.row2b{display:flex;justify-content:space-between;background:#fff;border-radius:10px;margin:8px 12px;padding:11px 12px;font-size:12px}
+.card2{background:#fff;border-radius:12px;margin:8px 12px;padding:12px;font-size:12px}
+.ct2{font-weight:700;font-size:13.5px;margin-bottom:8px}
+.ag{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ac{border:1.5px solid #eceff4;background:#f7f8fa;border-radius:9px;padding:8px 6px;cursor:pointer;position:relative;text-align:left}
+.ac b{font-size:14px;display:block}.ac small{display:block;color:#e5484d;font-size:10px}.ac em{font-style:normal;font-size:9.5px;color:#8a93a3;display:block}
+.ac.on{border-color:#f04b4b;background:#fff1f1}.ac.off{opacity:.45;cursor:not-allowed}
+.few2{position:absolute;right:4px;top:4px;background:#fff1e6;color:#d9480f;font-size:8.5px;border-radius:3px;padding:0 3px}
+.exc{width:30px;height:30px;border-radius:50%;background:#f04b4b;color:#fff;font-size:18px;font-weight:800;display:inline-grid;place-items:center}
+.rbtn{background:linear-gradient(90deg,#f45a58,#ff7a76);color:#fff;border:0;border-radius:20px;padding:9px 0;width:100%;font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;margin-top:8px}
+.ct2 + .tips{margin-top:0}
+.cash3{padding:6px 12px}
+.amt3{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 4px}.amt3 b{font-size:22px;font-weight:600}.amt3 i{font-style:normal;font-size:16px;cursor:pointer}.tm3{font-size:13px;font-weight:500}
+.dt3{font-weight:500;font-size:13.5px;margin:12px 0 6px;color:#1f2430;display:flex;align-items:center}.dt3:before{content:"";width:6px;height:6px;border-radius:50%;background:#f04b4b;margin-right:6px;flex:none}
+.cash3 .pm{display:flex;gap:6px}.cash3 .payc{background:#fff;border:1px solid #ececf2}
+.toast2{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#444d;color:#fff;font-size:12px;border-radius:10px;padding:14px 18px;z-index:30;max-width:70%;text-align:center}.toast2 .tk{font-size:22px;line-height:1;margin-bottom:6px}
+.mask.clear{background:transparent}.ldbox{background:#444d;color:#fff;border-radius:10px;padding:16px 20px;text-align:center;font-size:12px}.spin2{width:28px;height:28px;border:3px solid #fff5;border-top-color:#fff;border-radius:50%;margin:0 auto 8px;animation:sp 1s linear infinite}
+.odlg{background:#fff;border-radius:12px;width:100%;overflow:hidden;text-align:center}.odh{background:#f45a58;color:#fff;font-weight:700;padding:11px;font-size:14px}.odb{padding:12px 14px 14px;font-size:12.5px;color:#4b5565}.odb p{margin:6px 0}.odno{display:flex;justify-content:space-between;text-align:left;font-size:12px;color:#1f2430}.odno i{font-style:normal;color:#e5484d}
+.obtn{display:block;width:100%;background:linear-gradient(90deg,#f45a58,#ff7a76);color:#fff;border:0;border-radius:8px;padding:9px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;font-family:inherit}.obtn small{display:block;font-weight:400;font-size:10.5px}.odlater{margin-top:10px;font-size:12px;color:#8a93a3;cursor:pointer}.obtn.line{background:#fff;color:#f45a58;border:1px solid #f45a58;font-size:13px}
+.bk2{border-radius:8px;color:#fff;padding:16px 14px;margin:8px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center}.bk2 span{font-size:11px;opacity:.9}
+.icx{width:54px;height:54px;border-radius:50%;color:#fff;font-size:30px;font-weight:700;display:grid;place-items:center;margin:0 auto 6px}
+.clk{width:56px;height:56px;border:5px solid #f5a623;border-radius:50%;margin:0 auto;position:relative}.clk:before{content:"";position:absolute;left:50%;top:9px;width:4px;height:20px;background:#f5a623;border-radius:2px;transform:translateX(-50%)}.clk:after{content:"";position:absolute;left:50%;top:26px;width:14px;height:4px;background:#f5a623;border-radius:2px}
+.rtabs{display:flex;gap:6px;padding:8px 12px;background:#fff;font-size:11px;overflow:hidden}.rtabs span{padding:6px 10px;border-radius:6px;white-space:nowrap;color:#4b5565}.rtabs .on{background:#f45a58;color:#fff}
+.rflt{display:flex;gap:8px;padding:8px 12px;background:#fff;font-size:12px}.rflt span{flex:1;background:#f5f6f8;border-radius:6px;padding:8px 10px;color:#4b5565}
+.rc{background:#fff;border-radius:12px;margin:8px 12px;padding:10px 12px;font-size:11.5px}.rc1{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.rc1 em{font-style:normal;background:#1a9d52;color:#fff;border-radius:5px;padding:3px 12px;font-weight:600}
+.rr{display:flex;justify-content:space-between;padding:5px 0}.rr span{color:#4b5565}.rr b{font-weight:600;color:#1f2430;font-size:11px}
+.stp{display:flex;align-items:center;justify-content:center;gap:0;margin:8px 70px 2px}.stp span{width:22px;height:22px;border-radius:50%;background:#e3e6ec;color:#7a8394;display:grid;place-items:center;font-size:11px;flex:none}.stp span.on{background:#1a9d52;color:#fff}.stp i{flex:1;height:2px;background:#e3e6ec}.stp i.on{background:#1a9d52}
+.stpl{display:flex;justify-content:space-between;margin:2px 52px 10px;font-size:11px;color:#4b5565}.stpl em{font-style:normal}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px;margin:0 0 20px}
+.gc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.gc h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:center}.gc h3 span.n{background:var(--ink);color:var(--bg);border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-size:12px;flex:none}
+.gimgs{display:flex;gap:10px;margin-bottom:10px}.gimg{flex:1;min-width:0;text-align:center}.gimg img{cursor:zoom-in;width:100%;max-width:200px;border:1px solid var(--line);border-radius:8px;display:block;margin:0 auto}.gimg small{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+.gimg.no{display:grid;place-items:center;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:12px;min-height:120px;padding:8px}
+.gc dl{margin:0;font-size:12.5px;display:grid;grid-template-columns:52px 1fr;gap:4px 8px}.gc dt{color:var(--muted);font-weight:700}.gc dd{margin:0;min-width:0}
+.gc .open{margin-top:8px;font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+#lb:not([hidden]){display:grid}
+.gh{font-size:16px;margin:22px 0 4px}
+.gc.ar{border-style:dashed}
+</style>
+<style>
+.pick{display:flex;justify-content:space-between;align-items:center;border:1px solid #e3e6ec;border-radius:8px;padding:10px;font-size:14px;background:#fff;cursor:pointer;color:#1f2430}.pick.ph{color:#8a93a3}
+.okl{color:#1a9d52;font-size:12px;margin:6px 0}.fld input.err{border-color:#e5484d}
+.sheet .bi{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid #f0f1f4;cursor:pointer}
+.evb{display:flex;flex-wrap:wrap;gap:6px}.evb button{font:inherit;font-size:12px;border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:5px 9px;cursor:pointer}
+.langsw button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rec small b{font-weight:700}
+</style>
+<style>.stbl{min-width:1100px}.stbl td{font-size:12.5px;line-height:1.5}.stbl td:first-child{white-space:nowrap}.stbl td:nth-child(4){white-space:nowrap;text-align:center}.ftext li span{min-width:0}</style>
+<style>.chg{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:4px;border:1px solid #d9480f;color:#d9480f;font-weight:600;white-space:nowrap}</style>
+<style>.board{position:relative;margin:0 auto}.bimg{position:absolute;width:170px;height:344px;border:1px solid #d5dbe4;border-radius:12px;box-sizing:border-box}.bcap{position:absolute;width:178px;font-size:12.5px;line-height:1.45;text-align:center;color:var(--ink,#1f2430)}.btt{position:absolute;left:24px;font-size:16px;font-weight:700;color:var(--ink,#1f2430)}</style><style>
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+h1.mt{font-size:20px;margin:0 0 6px}
+.mevt{width:100%;border-collapse:collapse;font-size:12px}.mevt th,.mevt td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+.mevt td span{color:var(--muted);font-size:11px}.mevt button{font:inherit;font-size:11.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:2px 7px;margin:1px;cursor:pointer}
+.rules{margin:0;padding-left:18px;font-size:12.5px;line-height:1.7}.rules li{margin-bottom:4px}
+</style></head><body>
+<div class="wrap">
+  <h1 class="mt">OTP 多笔在途单原型</h1>
+  <p class="lead">钱包允许同一会员在 OTP 通道同时有多笔进行中订单（例：3 笔）。页面样式同开发测试版；这里只演示多笔在途带来的变化，其余规则以开发测试说明为准。</p>
+  <div class="layout">
+    <div>
+      <div class="langsw" role="group" aria-label="语言 / Language"><span>手机画面语言</span><button data-lang="en">English</button><button data-lang="zh" class="on">中文</button></div>
+      <div class="phone"><div id="app"></div><div id="layer"></div></div>
+    </div>
+    <div>
+      <div class="panel"><h3>快速跳转</h3><div class="jumps" id="jumps"></div></div>
+      <div class="panel"><h3>当前订单（模拟钱包事件）</h3><div id="mev"></div></div>
+      <div class="panel"><h3>模拟钱包返回（收银台验证码）</h3><div class="jumps" id="sims"></div></div>
+      <div class="panel"><h3>多笔在途规则</h3><ol class="rules">
+        <li>OTP 通道同一会员同时最多 N 笔进行中订单，N 在 1–3 之间，跟钱包配置。待付款、支付时间已结束、自动确认中、断连待重连、申诉中都算；匹配中只是下单后几秒的过渡，期间也占一个名额。</li>
+        <li>充值页：有进行中订单时，充值金额下方逐笔列卡片（新的在前），每张带金额和订单号，待付款写「待支付 · 剩余 mm:ss」，按钮同单笔规则。下方「充值记录」只列已结束的订单，不重复显示进行中的。</li>
+        <li>没到上限：金额和「充值」照常可用，可以继续下单。</li>
+        <li>到上限：金额格置灰，提示「进行中订单已达上限，完成或取消一笔后可继续充值。」；「充值」仍可点，点了弹「订单未完成」窗，逐笔列出金额、订单号、状态；待付款的单按钮是「继续充值」并有「我已付款」，其他阶段按钮是「查看订单」；匹配中、待付款、支付时间已结束的单在按钮旁有「取消匹配 / 取消订单」。到上限时不显示实际上分明细。窗内超出可滚动。</li>
+        <li>上限被调低（如 3 笔在途时改成 1）：已在途的订单照常走完，不受影响；在途数降到新上限以下之前不能再下单，按到上限处理。下单时钱包返回在途已满，也按到上限处理，弹同一个窗。</li>
+        <li>任一笔结束（完成、失败、取消、没抢到）立即释放一个名额，弹窗自动关闭，金额恢复可选。</li>
+        <li>没抢到：只作废这一笔，其他订单不受影响。会员正在匹配页就显示「暂时没有匹配到订单」；不在匹配页只轻提示。</li>
+        <li>断连按付款手机号：用同一号码的进行中订单一起断，验证一次全部回到自动确认中，提示「链接成功，N 笔订单已恢复自动确认」。不同号码各算一组：顶部提示条写全部待验证笔数，弹窗只显示最早到期的一组，并提示「另有 x 笔订单（其他付款号码）也需重新验证」；验证完这组马上弹下一组。剩 3 分钟时再弹一次。会员正在另一笔的收银台付款时不弹窗，只显示顶部提示条，离开收银台后再弹。每笔剩余验证时间各自倒计时，到 0 只让那一笔失败。</li>
+        <li>倒计时到 0 的失败按单生效：只影响那一笔；会员正在那一笔的页面上才提示「订单已关闭，已付款请联系客服」并跳充值记录。</li>
+        <li>充值记录每一行按自己的阶段显示按钮和剩余时间；可申诉、申诉中的单各自显示申诉入口。</li>
+        <li>同一付款号码已在钱包验证过：后面的订单选同一付款方式、填同一号码点「发送」，直接显示「该手机号已验证，无需验证码」。</li>
+        <li>优惠券：同一张券只能用在一笔进行中订单上；后下的单用不上就按无券继续下单。</li>
+      </ol></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var LANG='zh';
+/* [英文, 中文]。中文版和 ArUpi 真实页面一致：中文外壳 + 部分英文内容 */
+var W={recharge:['Recharge','充值'],records:['Recharge Records','充值记录'],bal:['Balance','余额'],
+selAmt:['Recharge amount','充值金额'],
+rules:['Recharge rules','充值说明'],rl1:['Pay the exact amount shown on the payment page. A different amount cannot be credited.','请按收银台显示的金额付款，金额不对无法到账。'],rl2:['Do not pay the same order twice.','不要对同一订单重复付款。'],
+method:['Recharge method:','充值方式:'],rbtn:['Recharge','充值'],
+unpaid:['You have an unpaid order','你有一个未支付订单'],unpaidN:['Unpaid · {0} left','待支付 · 剩余 {0}'],goPay:['Go to pay','去支付'],
+otherM:['This method is unchanged and not part of this prototype.','这个充值方式没有变化，原型里不展开。'],slow:['Taking longer than usual...','比平时慢...'],
+od:['Order unfinished','订单未完成'],odNo:['Order No: ','订单号: '],odTx:['Your last order in the {0} channel is not finished. Please finish it first.','{0} 通道还有一笔订单未完成，请先完成'],odAmt:['Amount ','充值金额 '],odGo:['Continue','继续充值'],odClose:['Order closes in {0}','订单将在 {0} 后关闭'],ordClosed:['Order closed. If you have paid, contact customer service.','订单已关闭，已付款请联系客服'],odTpA:['If you have paid, tap \'I want to complaint\' and upload your payment screenshot. If you have not paid, you can cancel the order.','如已付款，请点「我要申诉」上传付款截图；没付款可以取消订单。'],odTpC:['If you have paid, contact customer service. If you have not paid, you can cancel the order.','如已付款，请联系客服核实；没付款可以取消订单。'],odView:['View order','查看订单'],odGoS:['I want to continue to complete this purchase','I want to continue to complete this purchase'],odUtr:['I have paid','我已付款'],odUtrS:['I have transferred money to this order','I have transferred money to this order'],
+svc:['Customer Service','联系客服'],copied:['Copied','已复制'],accN:['Account name','户名'],accNo:['Account number','账号'],paste:['Paste','粘贴'],pick:['Select','请选择'],selBank:['Select the wallet you used to pay','请选择您用于付款的钱包'],
+ph:['Phone','手机号'],cd:['Code','验证码'],cdPh:['Enter the 4–6 digit code','请输入 4–6 位验证码'],send:['Send','发送'],
+okl:['✓ This number is already verified. No code needed.','✓ 该手机号已验证，无需验证码。'],pin:['PIN','PIN'],
+rem:['Important reminder:','Important reminder:'],
+sub:['Submit','提交'],nU:['Submit (UTR missing)','提交 (UTR未输入)'],nB:['Submit (no payment method)','提交（未选择付款方式）'],nP:['Submit (no phone number)','提交（手机号未输入）'],nC:['Submit (no OTP)','提交（验证码未输入）'],
+sent:['Code sent','发送成功'],sfail:['SMS failed to send. Please try again.','短信发送失败，请重试'],wrong:['Wrong verification code','验证码不正确'],
+submitting:['Submitting...','提交中...'],done:['Done','完成'],
+kycL:['Your phone connection was lost. Please verify again as soon as possible so we can keep checking.','手机号连接已断开，请尽快重新验证，我们才能继续核对。'],
+rkT:['Verify again','重新验证'],rkOk:['Connected','链接成功'],bk2:['Back to recharge','返回充值页'],stC:['Confirming','确认中'],stG:['Matching','匹配中'],
+rAll:['All','全部'],rTime:['Select time','选择时间'],rTag:['Recharge','充值'],rAmt:['Amount','订单金额'],rType:['Type','类型'],rTm:['Time','时间'],rNo:['Order No.','订单号'],wPay:['Choose a payment method to pay','选择付款方式进行付款'],wChg:['Change','更换'],wSel:['Select a payment method','请选择付款方式'],wScan:['Scan the QR code with your phone','使用手机扫描二维码'],wUtr:['UTR (12-digit UPI reference number)','UTR（12 位 UPI 参考号）'],wUtrW:['Optional: entering the UTR helps us confirm faster.','选填：填写 UTR 可以帮助更快确认到账。'],wUtrPh:['Optional: 12-digit UTR / UPI Ref No. / UPI transaction ID','选填：12 位 UTR / UPI Ref No. / UPI 交易 ID'],wAcc:['Payment phone number','付款账号手机号'],wAccW:['Enter the mobile number registered on the {0} app you paid with.','请输入付款用的{0}注册手机号。'],wPhPh:['Enter 10-digit phone number','输入10位数字手机号码'],wRem:['Important reminder','重要提醒'],wR1:['1. Pay with the selected payment app, and pay exactly the amount shown. Otherwise the payment cannot be credited.','1. 请用所选的付款 App 付款，金额必须和上方一致，否则无法到账。'],wR2:['2. Verify your payment phone number with the OTP before submitting.','2. 提交前要用验证码验证付款手机号。'],wCode:['Enter the 4–6 digit code','请输入 4–6 位验证码'],bkHint:['You can also pay with a UPI app: choose "To bank account" and enter the account number and IFSC.','可用 UPI App 选择「转到银行账户」，填写账号和 IFSC 付款。'],wBankPay:['Transfer to this bank account','转账到下面的银行账户'],rdCancel:['Cancel order','取消订单'],ccT:['Cancel order','取消订单'],cxBtn:['Cancel','取消'],cxT2:['Cancel transaction','取消交易'],cxS2:['If you have already transferred money, do not cancel this transaction','如果您已经向对方转账成功 请勿取消交易'],ccR4:['UPI payment error','UPI payment error'],ccOther:['Or enter another reason (up to 60 characters)','或填写其他原因（最多 60 字）'],ccR1:['Want to use another payment method','Want to use another payment method'],ccR2:['Bank system is under maintenance','Bank system is under maintenance'],ccR3:['I don\'t want to continue trading','I don\'t want to continue trading'],ccPaid:['I have paid','我已经付款了'],ccNeed:['Please fill in the cancellation reason','请填写取消原因'],ccYes:['Confirm cancel','确认取消'],cxT:['Order cancelled','订单已取消'],rView:['View','查看'],rCs:['Customer Service','联系客服'],rAp:['Paid already? Appeal','已付款？我要申诉'],
+evNoteOk:['[Demo] Wallet callback: success. See Recharge Records.','［示意］钱包回调成功，结果见充值记录'],evNoteF:['[Demo] Wallet callback: failed. See Recharge Records.','［示意］钱包回调失败，结果见充值记录'],rRemark:['Remark','备注'],grT:['Matching','匹配中'],grRange:['Amount range ','金额范围 '],grFailT:['No order matched this time','暂时没有匹配到订单'],grFailS:['There is no order in this amount range right now.','当前金额范围内没有可匹配的订单。'],grRetry:['Match again','继续匹配'],grCard:['Matching an order for you','正在为您匹配订单'],rmC:['Submitted. Checking your payment, do not pay again.','已提交，正在核对付款，请勿重复付款'],grCancel:['Cancel matching','取消匹配'],grCancelT:['Matching cancelled','已取消匹配'],sfSys:['The system is busy. Please submit again.','系统繁忙，请重新提交。'],
+grChg:['Change amount','更换金额'],selCh:['Select channel','选择通道'],sumAct:['Actual credit','实际上分'],sumAmt:['Recharge amount','充值金额'],sumBon:['Bonus','彩金'],grFailF:['No order for {0} right now','暂时没有匹配到 {0} 的订单'],grRecS:['Try a nearby amount range below.','可以试试下面相近的金额范围，马上重新匹配'],grRecB:['Match this range','用这个范围匹配'],grRecTip:['After choosing a range, pay the matched amount shown on the payment page.','选择范围后，实际付款金额以匹配结果为准，会在收银台显示。'],grRetryF:['Try {0} again','再试一次 {0}'],grNone:['No order available right now. Please try again later.','暂时没有可匹配的订单，请稍后再试'],grAmt:['Amount ','充值金额 '],noAmt:['No amount available right now. Please try again later.','暂时没有可充值的金额，请稍后再试'],
+ms1:['Amount locked','锁定充值金额'],ms2:['Searching available orders','正在搜索可用订单'],ms3:['Matching the best order','匹配最佳订单'],arupiT:['The ArUpi flow is unchanged (not part of this prototype).','ArUpi 流程不变，原型里不展开。'],bankL:['Bank','银行'],
+odCxG:['Want to stop matching? Tap ','我想取消这次匹配。点击 '],odCxP:['Want to cancel this order? Tap ','我想取消这一笔订单。点击 '],
+rsP:['To Be Paid','待支付'],rsO:['Complete','已完成'],rsF:['Failed','充值失败'],bCs:['Customer Service','联系客服'],bKyc:['OTP reconnect','OTP重连'],bAp:['I want to complaint','我要申诉'],bApD:['Complaint Details','申诉详情'],
+phBad:['Incorrect phone number format','手机号格式不正确'],cWrong:['Incorrect code. Check it or send a new code.','验证码不正确，请核对或重新发送'],cPhChg:['Phone number changed. Send the code again.','手机号已修改，请重新发送验证码'],uDup:['This UTR has already been used. Check it or clear it before submitting.','这个 UTR 已被其他订单使用，请核对或清空后再提交'],kOff:['Phone connection expired. Send a new code to verify again.','手机号连接已失效，请重新发送验证码完成验证'],nUd:['Submit (UTR already used)','提交（UTR 已被使用）'],nUf:['Submit (UTR format incorrect)','提交（UTR 格式不正确）'],okSub2:['Submitted. Confirming your payment, do not pay again.','提交成功，正在确认到账，请勿重复付款'],
+dpT:['Verify your payment phone again','请重新验证付款手机号'],apWho:['Appeal only if you have already paid but could not finish verification or submission at checkout.','只有已经付款、但没能在收银台完成验证或提交的才需要申诉。'],wSqC:['Pay with {0} only — scan the QR code with {0} on another device. Payments from other apps cannot be credited (paying from a saved QR image is limited to ₹2,000).','请只用 {0} 付款：用另一台设备上的 {0} 扫码。用其他 App 付款无法到账（用本机相册里的二维码付款限额 ₹2,000）。'],wOpen:['Open {0} on this phone','在本机打开 {0}'],wSqB:['Pay with {0} only: scan with {0} on another device, or copy the UPI ID below and transfer ₹{1} to it in {0} on this phone. Payments from other apps cannot be credited.','请只用 {0} 付款：有另一台设备就用 {0} 扫码；只有这部手机，复制下方 UPI ID，在 {0} 里向它转账 ₹{1}。用其他 App 付款无法到账。'],wSqN:['Choose a payment method first, then pay with that app only.','请先选择付款方式，再只用所选的付款 App 付款。'],arRule:['AR Pay transaction rules','AR Pay 交易规则'],arView:['Check','查看'],dpAcc:['Payment account','付款账号'],dpS2:['Verify to confirm your payment. The order fails when time runs out.','验证后自动确认到账，超时订单将失败'],dpBan:['Verify your payment phone within {0}','请在 {0} 内重新验证付款手机号'],rkH2:['Verify {0} again','重新验证 {0}'],rkS3:['The code is sent to the phone number below. Enter it and tap Verify.','验证码会发到下面的手机号，收到后输入并点「验证」。'],rkGo:['Verify','验证'],wAccG:['Enter the mobile number registered on the payment app you paid with.','请输入付款 App 的注册手机号。'],nX:['Submit (no PIN)','提交（PIN 未输入）'],nXu:['Submit (no UPI ID)','提交（UPI ID 未输入）'],apLk:['Paid but cannot verify? Appeal','已付款但验证不了？我要申诉'],upiPh:['UPI ID of the payment app','付款 App 的 UPI ID'],wWake:['Wake up support','支持唤醒'],grNoT:['No match','没匹配到'],rmW2:['Time left {0}','剩余 {0}'],odLeft:['Payment time left','剩余支付时间'],apInfo:['Order','订单信息'],apType:['Appeal type','申诉类型'],apTp1:['OTP not sent','验证码发送失败'],apTp2:['OTP verification failed','验证码校验失败'],sumVip:['VIP Rewards','VIP 奖励'],chT:['Deposit channel','充值通道'],chSmart:['Smart pick','智能分配'],chAuto:['Auto-assigned','自动分配'],qGift:['Bonus + ₹ {0}','Bonus + ₹ {0}'],dpCd:['Time left to verify','剩余验证时间'],rkBar:['Verify again within {0}, or the order will fail','请在 {0} 内完成重新验证，超时订单将失败'],rmDp:['Verify again within {0}','请在 {0} 内重新验证'],dpGo:['Verify again now','立即重新验证'],dpLater:['Later','稍后'],lobby:['Home','首页'],lbTip:['This stands for any other page the member opens.','这里代表会员打开的其他页面'],
+stR2:['Payment time is over','支付时间已结束'],rmQ:['Order closes in {0}. If you have paid, contact customer service.','订单将在 {0} 后关闭。如已付款，请联系客服核实'],rmQa:['Order closes in {0}. If you have paid, tap \'I want to complaint\' before it closes.','订单将在 {0} 后关闭。如已付款，请在关闭前点「我要申诉」'],toS2:['You can no longer pay or submit this order.','这笔订单已不能再付款和提交。'],
+tAuto:['The wallet is confirming automatically. This record updates when the money arrives. Do not pay again.','钱包正在自动确认，到账后记录会自动更新，请勿重复付款'],stAp:['Appeal under review','申诉处理中'],apT:['Appeal this order','申诉这笔订单'],apRsT:['Appeal reason','申诉原因'],apRsPh:['Describe what happened (up to 500 characters)','请说明情况（最多 500 字），例如：已付款但收不到验证码'],apRsDemo:['Paid but the code never arrived','已付款但一直收不到验证码'],apVdT:['Video (optional, 1 file, up to 50 MB)','视频（选填，1 个，不超过 50MB）'],apVdAdd:['Upload video','上传视频'],apImgT:['Payment screenshots (1–5, must show amount and UTR; JPG/PNG, up to 5 MB each)','付款截图（1–5 张，需能看到金额和 UTR；JPG/PNG，单张不超过 5MB）'],apImgAdd:['Upload image','上传图片'],apImgOk:['Uploaded','已上传'],apNote:['Notes','说明'],apNoteS:['Your appeal is sent to the wallet for review. This record updates when the result comes back.','申诉提交后由钱包审核，处理完成后充值记录会自动更新。'],apDT:['Appeal details','申诉详情'],apSub:['Submit appeal','提交申诉'],apNeed:['Enter a reason and upload at least 1 payment screenshot','请填写申诉原因并上传至少 1 张付款截图'],apOk:['Appeal submitted. The wallet is reviewing it.','申诉已提交，钱包审核中'],apIng:['Appeal submitted','申诉已提交'],apIngS:['The wallet is reviewing it. This record updates when the result comes back.','钱包审核中，处理完成后充值记录会自动更新。'],apSubAt:['Submitted','提交时间'],wcsT:['ARWallet customer service','ARWallet 客服'],wcsS:['Prototype: opens the wallet customer service chat','示意：打开钱包客服对话'],wcsHi:['Hello, how can I help you?','您好，请问有什么可以帮您？'],wcsClose:['Close','关闭'],ifT:['Orders in progress: {0}','进行中订单 {0} 笔'],dpOther:['{0} more orders on another payment number also need verifying. You will be reminded after this one.','另有 {0} 笔订单（其他付款号码）也需重新验证，完成这组后会继续提醒。'],ifLeft:['{0} more allowed','还可同时发起 {0} 笔'],ifFull:['Limit reached','已达上限'],ifTip:['Orders in progress have reached the limit. Finish or cancel one to recharge again.','进行中订单已达上限，完成或取消一笔后可继续充值。'],odTxN:['The {1} channel has reached its limit of orders in progress. Please finish one first.','{1} 通道进行中订单已满，请先完成一笔再充值。'],dpN:['{0} orders to verify again','{0} 笔订单待重新验证'],dpBanN:['{0} orders: verify your payment phone within {1}','有 {0} 笔订单需重新验证付款手机号，请在 {1} 内完成'],rkN:['{0} orders use this number and are waiting to be verified again ({1}). One verification restores all of them.','这个号码下有 {0} 笔订单待重新验证（{1}），验证一次全部恢复。'],rkOkN:['Connected. {0} orders are confirming again.','链接成功，{0} 笔订单已恢复自动确认']
+};
+var LANG_UP11='+11%';var TILES=[{id:'arpay',n:'ARPay',c:'#f5b800',b:'+1000%'},{id:'lusdt',n:'LocalUSDT',c:'#26a17b'},{id:'lbank',n:'LocalBank',c:'#1a56db'},{id:'rocket',n:'ROCKET',c:'#d1d5db',b:LANG_UP11},{id:'jazz',n:'JAZZCASH',c:'#ef4444',b:LANG_UP11},{id:'usdt',n:'USDT',c:'#16a34a',b:'+19%'},{id:'arupi',n:'ArUpiPay',c:'#f97316',b:'+49%'},{id:'lupi',n:'LocalUPI',c:'#fb923c'},{id:'otp',n:'OTP',c:'#7c3aed',b:'+4%',pct:4,otp:1,nw:1},{id:'fa5',n:'fa 5 充值大类',c:'#10b981',b:'+15%'},{id:'trx7',n:'trx7',c:'#e5e7eb'}];
+/* 演示值：FIXED = 运营在后台快捷金额配置里配的金额；WSEG = 钱包金额段接口返回（随订单池变化） */
+var FIXED=[100,110,200,300,500,800,1000,1500,2000,3000,5000,10000];
+var WSEG=[[100,250],[150,300],[180,400],[300,600],[150,300],[500,1000],[1200,2000]];
+/* 演示值：OTP 通道和各自的钱包金额段（V3 后台「自动权重」关闭时会员要选通道） */
+var CHS=[{id:'c1',n:'OTP',seg:WSEG}];
+function showCh(){return SIM.aw==='off'}
+function wseg(){if(showCh()){var id=S.ch||CHS[0].id;return CHS.filter(function(c){return c.id===id})[0].seg}return WSEG}
+function segs(){var seen={},o=[];wseg().forEach(function(r){var k=r[0]+'-'+r[1];if(!seen[k]){seen[k]=1;o.push(r)}});return o.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]})}
+function fixedShown(){var g=segs();return FIXED.filter(function(a){return g.some(function(r){return a>=r[0]&&a<=r[1]})})}
+function recSegs(a){var d=function(r){return a>=r[0]&&a<=r[1]?0:Math.min(Math.abs(a-r[0]),Math.abs(a-r[1]))};return segs().sort(function(x,y){return d(x)-d(y)||(x[1]-x[0])-(y[1]-y[0])}).slice(0,3)}
+function rg(){var v=S.range;if(!v)return null;if(v.charAt(0)==='f'){var a=+v.slice(1);return {id:v,min:a,max:a,fix:a}}var p=v.slice(1).split('-');return {id:v,min:+p[0],max:+p[1]}}
+function rtx(r){return r.fix?fmt(r.fix):fmt(r.min)+' – '+fmt(r.max)}
+/* 演示：wk=该付款方式支持本机唤醒（真实以钱包返回为准） */var BANKS=[{n:'Phonepe',c:'linear-gradient(90deg,#1f4fd8,#2f6df0)',on:'8570900603',wk:1},{n:'Paytm',c:'linear-gradient(90deg,#38bdf8,#7dd3fc)',on:'9876501234',wk:1},{n:'FreeCharge',c:'linear-gradient(90deg,#f97316,#fb923c)'},{n:'MoneyView',c:'linear-gradient(90deg,#6d28d9,#7c3aed)',x:'pin'},{n:'Airtel',c:'linear-gradient(90deg,#e11d2e,#f43f5e)',u:1},{n:'Slice',c:'linear-gradient(90deg,#4f46e5,#6366f1)',x:'pin'},{n:'Supermoney',c:'linear-gradient(90deg,#1e40af,#2563eb)'}];
+var S;
+var $=function(i){return document.getElementById(i)};
+function t(k){var e=W[k];return e?e[LANG==='zh'?1:0]:k}
+function fmt(n){return '₹'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function mmss(s){s=Math.max(0,s);return ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+(s%60)).slice(-2)}
+function tab(){return TILES.filter(function(x){return x.id===S.tab})[0]}
+/* 演示：模拟钱包的各种返回 */var SIM={match:'ok',total:'15',otp:'ok',submit:'ok',aw:'on',gift:'off'};function sim(k){return SIM[k]||''}
+function blank(){return {upi:'',utr:'',bank:-1,phone:'',code:'',otpOk:false,sent:false,sf:0,vf:0,sendLeft:0,extra:'',codeErr:false,phMsg:'',cdMsg:'',okMsg:'',sentTo:'',phChanged:false,utrDup:false,onl:false}}
+function reset(){clearJobs();S={screen:'recharge',tab:'otp',amt:0,order:null,form:blank(),orders:[],N:(S&&S.N)||3,overlay:null,sheet:false,toast:'',toastOk:true,result:null,failWhy:'',paid:0,slow:false,jk:'',
+ records:[['200','LocalUPI','2026-11-12 18:13:19','o','RC20261112181319892001a'],['500','LocalBank','2026-11-11 20:40:02','f','RC20261111204002892001a']]}}
+var timers=[];function later(f,ms){timers.push(setTimeout(f,ms))}function clearJobs(){timers.forEach(clearTimeout);timers=[]}
+function now(){var d=new Date();function z(n){return ('0'+n).slice(-2)}return '2026-11-13 '+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())}
+function recOf(no){var r=null;S.records.forEach(function(x){if(x[4]===no)r=x});return r}
+function promote(no){var r=recOf(no);if(!r||(S.order&&S.order.no===no))return;var o=S.order;if(o&&o.phase!=='done'){var ro=recOf(o.no);if(ro)ro[5]='demo'}
+ var tb=TILES.filter(function(x){return x.n===r[1]})[0]||tab(),k=r[3],n={no:r[4],amt:+r[0],sec:600,phase:'pay',kyc:'ok',pct:tb.pct||4,tab:r[1]};
+ if(k==='q'){n.phase='timeout';n.sec=0;n.ttl=540}else if(k==='c'){n.phase='confirm';n.ttl=900}else if(k==='d'){n.phase='confirm';n.kyc='drop';n.ttl=582;n.ttl0=600}else if(k==='e'){n.phase='appeal'}
+ S.order=n;r[5]='';S.form=blank();if(k!=='w'&&k!=='q')fill();S.overlay=null}
+function setRec(no,st){S.records.forEach(function(r){if(r[4]===no)r[3]=st})}
+function toast(m,ok){S.toast=m;S.toastOk=ok!==false;draw();setTimeout(function(){if(S.toast===m){S.toast='';draw()}},1900)}
+function E(no){for(var i=0;i<S.orders.length;i++)if(S.orders[i].o.no===no)return S.orders[i]}
+function focus(no){var e=E(no);if(e){S.order=e.o;S.form=e.f}return e}
+function alive(){return S.orders.filter(function(e){return e.o.phase!=='done'}).sort(function(a,b){return b.o.seq-a.o.seq})}
+function active(){return alive().length>=S.N}
+function withE(e,fn){var so=S.order,sf=S.form;S.order=e.o;S.form=e.f;try{return fn()}finally{S.order=so;S.form=sf}}
+/* 同号断连：按付款手机号分组，最早到期的在前 */
+function dropEs(){var d=alive().filter(function(e){return e.o.phase==='confirm'&&e.o.kyc==='drop'}).sort(function(a,b){ttlOf(a.o);ttlOf(b.o);return a.o.ttl-b.o.ttl});if(!d.length)return d;var ph=d[0].f.phone;return d.filter(function(e){return e.f.phone===ph})}
+function maskPh(p){return p.replace(/^(\d{2})\d+(\d{4})$/,'$1****$2')}
+function allDrops(){return alive().filter(function(e){return e.o.phase==='confirm'&&e.o.kyc==='drop'})}
+var SEQ=0;
+/* 演示：BANKS[i].on 是该付款方式下已在线的号码，对应付款方式列表接口返回的「是否已验证」 */
+function online(){var f=S.form;var b=f.bank>=0?BANKS[f.bank]:null;return !!(b&&b.on&&b.on===f.phone)||!!(b&&alive().some(function(e){return e.f!==f&&e.f.otpOk&&e.f.bank===f.bank&&e.f.phone===f.phone}))}
+function missing(){var f=S.form;if(f.utr&&f.utr.length!==12)return 'nU';if(f.utrDup)return 'nUd';if(f.bank<0)return 'nB';if(f.phone.length<8)return 'nP';if(!f.onl&&(!f.sent||f.phChanged||f.code.length<4))return 'nC';var b=BANKS[f.bank];if(b.x&&!f.extra&&!f.onl)return 'nX';if(b.u&&!f.upi.trim()&&!f.onl)return 'nXu';return ''}
+function submitLabel(){var m=missing();return m==='nUd'?t('nUd'):m==='nU'?t('nUf'):m?t(m):t('sub')}
+function redraw(id){draw();var n=$(id);if(n){n.focus();try{n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}}
+/* 演示：模拟钱包返回允许申诉（showOtpAppealButton=1）。真实以钱包返回为准，前端不计数 */
+function apOpen(){var f=S.form;return f.sf>=2||f.vf>=2}
+function rep(s,a){return s.replace('{0}',a)}
+
+/* ---- 页面 ---- */
+function hd(title,back,right,pill){return '<div class="hd2"><span class="l" data-a="'+(back||'noop')+'">'+(back?'‹':'')+'</span><span>'+title+'</span><span class="r" data-a="'+(right||'noop')+'">'+(pill?'<i class="svc2">'+t('svc')+'</i>':right==='rec'?t('records'):'')+'</span></div>'}
+function unpaidCard(){var o=S.order;if(!o||o.phase==='done')return '';var tx,btn='';if(o.phase==='grab'){tx=t('grCard');btn='<button class="rbtn" data-a="grabView" data-v="'+o.no+'">'+t('rView')+'</button>'}else if(o.phase==='pay'){tx=rep(t('unpaidN'),'<b data-tm style="color:#e5484d">'+mmss(o.sec)+'</b>');btn='<button class="rbtn" data-a="recPay" data-v="'+o.no+'">'+t('goPay')+'</button>'}else if(o.phase==='appeal'){tx='<b>'+t('stAp')+'</b>';btn='<button class="rbtn" data-a="recApD" data-v="'+o.no+'">'+t('bApD')+'</button>'}else if(o.phase==='confirm'&&o.kyc==='drop'){ttlOf(o);tx='<b>'+t('dpT')+'</b><br><b style="color:#e5484d">'+rep(t('rkBar'),'<span data-ttl>'+mmss(o.ttl)+'</span>')+'</b>';btn='<button class="rbtn" data-a="rkOpen" data-v="'+o.no+'">'+t('bKyc')+'</button>'}else if(o.phase==='confirm'){tx='<b>'+t('stC')+'</b> · '+t('rmC')}else{ttlOf(o);tx='<b>'+t('stR2')+'</b> · '+rep(t('odClose'),'<span data-ttl style="color:#e5484d">'+mmss(o.ttl)+'</span>');btn=(apOpen()?'<button class="rbtn" data-a="recAppeal" data-v="'+o.no+'">'+t('bAp')+'</button>':'')+'<button class="rbtn'+(apOpen()?' rline':'')+'" data-a="cs">'+t('bCs')+'</button>'}return '<div class="card2" style="text-align:center"><div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#8a93a3;margin-bottom:4px"><b style="color:#1f2430;font-size:14px">'+(o.phase==='grab'&&o.rg?rtx(o.rg):fmt(o.amt)+'.00')+'</b><span>'+o.no+'</span></div><div class="exc">!</div><div style="margin:6px 0 10px">'+tx+'</div>'+btn+'</div>'}
+/* 演示值：快捷金额赠送（运营在快捷金额配置里配，默认 0 不显示）、VIP 奖励比例 */
+function qGift(a){return SIM.gift==='on'?Math.round(a*0.02*100)/100:0}var VIP_PCT=5;
+function kfmt(a){return a>=1000&&a%1000===0?(a/1000)+'K':String(a)}
+function m2(n){return '₹'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+/* 实际上分明细（同 ArUpi）：彩金 = 金额 × 大类比例，演示不含快捷金额赠送（上线时运营配 0） */
+function sumBox(tb){var r=rg();if(!r||!r.fix)return '';var a=r.fix,b=a*tb.pct/100+qGift(a),v=a*VIP_PCT/100;function row(k,val,c){return '<div style="display:flex;justify-content:space-between;color:#6b7482;margin-top:4px"><span>'+t(k)+'</span><span'+(c?' style="color:#1a9d52"':'')+'>'+val+'</span></div>'}return '<div style="margin-top:10px;border:1px solid #f1d4d4;border-radius:8px;padding:8px 10px;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b>'+t('sumAct')+'</b><b style="color:#1a9d52">'+m2(a+b+v)+'</b></div>'+row('sumAmt','<b style="color:#1f2430">'+m2(a)+'</b>')+row('sumBon','+'+m2(b),1)+row('sumVip','+'+m2(v),1)+'</div>'}
+function inflightBlock(al,full){if(!al.length)return '';return al.map(function(e){return withE(e,unpaidCard)}).join('')}
+function rechargeView(){
+ var tb=tab(),al=alive(),full=al.length>=S.N;var h=hd(t('recharge'),'toLobby','rec');
+ h+='<div class="bc"><div class="bc1"><i class="wl"></i>'+t('bal')+'</div><div class="bc2">₹'+(35677879.26+S.paid).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' <span>⟳</span></div><div class="bc3">**** ****</div></div>';
+ h+='<div class="tg">'+TILES.map(function(x){return '<div class="ti'+(x.id===S.tab?' on':'')+'" data-a="tab" data-v="'+x.id+'">'+(x.nw?'<em class="nw">NEW</em>':'')+(x.b?'<b class="bd">'+x.b+'</b>':'')+'<i style="background:'+x.c+'"></i>'+x.n+'</div>'}).join('')+'</div>';
+ if(tb.id==='arpay')h+='<div class="row2b"><span>'+t('arRule')+'</span><span>'+t('arView')+' ›</span></div>';
+ if(tb.otp){
+  if(!showCh())h+='<div class="card2" style="display:flex;align-items:center;justify-content:space-between;background:#fff5f5;border:1px solid #f6c9c9"><div><div style="font-size:11px;color:#8a93a3">'+t('chT')+'</div><b>'+t('chSmart')+'</b></div><span style="font-size:11.5px;color:#e5484d;background:#fde4e4;border-radius:10px;padding:3px 8px">✓ '+t('chAuto')+'</span></div>';
+  if(showCh())h+='<div class="card2"><div class="ct2">'+t('selCh')+'</div><div class="ag" style="grid-template-columns:repeat(2,1fr);gap:6px">'+CHS.map(function(c){return '<div class="ac'+((S.ch||CHS[0].id)===c.id?' on':'')+'" style="padding:10px 8px;position:relative" data-a="ch" data-v="'+c.id+'"><b style="font-size:13px">'+c.n+'</b><b class="bd" style="position:absolute;top:0;right:0">'+tb.b+'</b></div>'}).join('')+'</div></div>';
+  var fx=fixedShown();h+='<div class="card2"><div class="ct2">'+t('selAmt')+'</div>'+(full?'<p style="margin:0 0 8px;padding:8px 10px;background:#fff7e6;color:#9a5b00;border-radius:8px;font-size:12px;line-height:1.5">'+rep(t('ifTip'),S.N)+'</p>':'')+(fx.length?'<div class="ag" style="grid-template-columns:repeat(4,1fr);gap:6px'+(full?';opacity:.45;pointer-events:none':'')+'">'+fx.map(function(a){return '<div class="ac'+(S.range==='f'+a?' on':'')+'" style="text-align:center;padding:10px 2px" data-a="rng" data-v="f'+a+'"><b style="font-size:13px">₹ '+kfmt(a)+'</b>'+(qGift(a)?'<small style="display:block;font-size:10px;color:#e5484d">'+rep(t('qGift'),qGift(a))+'</small>':'')+'</div>'}).join('')+'</div>'+(full?'':sumBox(tb)):'<p style="color:#8a93a3;margin:6px 0 0">'+t('noAmt')+'</p>')+'</div>';
+ }else h+='<div class="card2"><div class="ct2">'+t('selAmt')+'</div><p style="color:#8a93a3;margin:6px 0 0">'+t('otherM')+'</p></div>';
+ h+=inflightBlock(al,full);if(tb.otp){var keep=S.records;S.records=keep.filter(function(r){return /^OTP/.test(r[1])&&r[3]!=='g'&&!(E(r[4])&&E(r[4]).o.phase!=='done')}).slice(0,3);var rv=recordsView();S.records=keep;var ri=rv.indexOf('<div class="rc">');if(ri>-1)h+='<div class="card2" style="padding-bottom:4px"><div class="ct2">'+t('records')+'</div>'+rv.slice(ri)+'</div>'}
+ h+='<div class="card2"><div class="ct2">'+t('rules')+'</div><ul class="tips"><li>'+t('rl1')+'</li><li>'+t('rl2')+'</li></ul></div>';
+ var ok=(tb.otp&&(S.range||full))||tb.id==='arupi';
+ h+='<div class="bar"><div><p>'+t('method')+'</p><h2>'+tb.n+'</h2></div><button class="btn'+(ok?'':' dis')+'" data-a="'+(ok?'go':'noop')+'">'+t('rbtn')+'</button></div>';
+ return h}
+function cashierView(){
+ var o=S.order,f=S.form,isUpi=o.ptype!=='bank',b=f.bank>=0?BANKS[f.bank]:null;
+ var h=hd(o.tab,'toHome','cs',true)+'<div class="cash host">';
+ h+='<div class="amtrow"><b>₹ '+o.amt+' <i data-a="copy">⧉</i></b><span>'+t('odLeft')+' <b data-tm style="font-size:18px;font-weight:700;color:'+(o.sec<=180?'#e5484d':'#1f2430')+'">'+mmss(o.sec)+'</b></span></div>';
+ h+='<div class="dt">'+t('wPay')+'</div><div class="meth"><b style="font-style:italic">'+(b?b.n:t('wSel'))+'</b><button type="button" data-a="bankOpen">'+(b?'⊡ '+t('wChg'):t('pick'))+'</button></div>';
+ /* 演示：本机拉起付款 App 的按钮，能不能做待钱包确认 */
+ if(isUpi)h+='<div class="dt">'+t('wScan')+'</div>'+'<div class="payc"><div class="qr"></div><p>'+(b?t('wSqB').replace(/\{0\}/g,b.n).replace('{1}',o.amt):t('wSqN'))+'</p><div style="text-align:left;margin-top:8px"><div class="payee"><span>UPI ID</span><b>demopayee@ybl <i data-a="copy">⧉</i></b></div><div class="payee"><span>'+t('accN')+'</span><b>Demo Payee</b></div></div></div>';
+ else h+='<div class="dt">'+t('wBankPay')+'</div><div class="payc" style="text-align:left"><div class="payee"><span>'+t('accN')+'</span><b>Demo Payee</b></div><div class="payee"><span>'+t('accNo')+'</span><b>501000123456 <i data-a="copy">⧉</i></b></div><div class="payee"><span>'+t('bankL')+'</span><b>HDFC Bank</b></div><div class="payee"><span>IFSC</span><b>HDFC0001234 <i data-a="copy">⧉</i></b></div><p style="font-size:12px;color:#6b7482;margin:8px 0 0">'+t('bkHint')+'</p></div>';
+ h+='<div class="dt">'+t('wAcc')+'</div><p style="margin:0 0 6px;font-size:12px;color:#8a93a3">'+(b?rep(t('wAccW'),' '+b.n+' '):t('wAccG'))+'</p>';
+ h+='<div class="ci row"><input id="ph" inputmode="numeric" maxlength="10" placeholder="'+t('wPhPh')+'" value="'+f.phone+'" aria-label="phone">'+(f.onl?'':'<button type="button" data-a="send" data-send'+(f.sendLeft>0?' disabled':'')+'>'+(f.sendLeft>0?f.sendLeft+'S':t('send'))+'</button>')+'</div>';
+ if(f.onl)h+='<div class="okl">'+t('okl')+'</div>';
+ if(f.phMsg)h+='<p class="red" style="margin:6px 0 0">'+t(f.phMsg)+(f.phMsg==='sfail'?(apOpen()?' <a data-a="recAppeal" style="color:#e5484d;font-weight:600;cursor:pointer;display:inline-block;margin-left:10px;text-decoration:underline">'+t('rAp')+' ›</a>':''):'')+'</p>';
+ if(b&&b.x==='pin'&&!f.onl)h+='<div class="ci row" style="margin-top:8px"><input id="cex" inputmode="numeric" maxlength="6" placeholder="PIN" value="'+f.extra+'"></div>';/* 演示：钱包付款方式列表需新增「要不要 UPI ID」标识，这里假设 Airtel 要 */if(b&&b.u&&!f.onl)h+='<div class="ci row" style="margin-top:8px"><input id="cupi" maxlength="60" placeholder="'+t('upiPh')+'" value="'+f.upi+'"></div>';
+
+ if(f.sent&&!f.onl)h+='<div class="dt" style="margin-top:10px">'+t('cd')+'</div><div class="ci row"><input id="cd" class="'+(f.codeErr?'err':'')+'" inputmode="numeric" maxlength="6" placeholder="'+t('wCode')+'" value="'+f.code+'" aria-label="code"></div>'+(f.cdMsg?'<p class="red" style="margin:6px 0 0">'+t(f.cdMsg)+(apOpen()?' <a data-a="recAppeal" style="color:#e5484d;font-weight:600;cursor:pointer;display:inline-block;margin-left:10px;text-decoration:underline">'+t('rAp')+' ›</a>':'')+'</p>':'');
+
+ if(apOpen()&&!f.cdMsg&&f.phMsg!=='sfail')h+='<p style="margin:6px 0 0"><a data-a="recAppeal" style="color:#e5484d;font-weight:600;cursor:pointer;text-decoration:underline">'+t('rAp')+' ›</a></p>';h+='<div class="dt">'+t('wUtr')+'</div><p style="margin:0 0 6px;font-size:12px;color:#8a93a3">'+t('wUtrW')+'</p><input class="ci" id="cutr" inputmode="numeric" maxlength="12" placeholder="'+t('wUtrPh')+'" value="'+f.utr+'" aria-label="UTR">';
+ if(f.utrDup)h+='<p class="red" style="margin:6px 0 0">'+t('uDup')+'</p>';
+ h+='<div class="dt">'+t('wRem')+'</div><ol class="rem" style="list-style:none;padding-left:2px"><li>'+t('wR1')+'</li><li>'+t('wR2')+'</li></ol></div>';
+ var m=missing();
+ h+='<div class="foot2"><button class="btn grey" style="flex:0 0 30%" data-a="cashCancel">'+t('cxBtn')+'</button><button class="btn ylw'+(m?' dis':'')+'" id="subbtn" data-a="submit">'+submitLabel()+'</button></div>';
+ return h}
+function timeoutView(){var o=S.order;ttlOf(o);return hd('OTP','toHome',null,true)+'<div class="cen"><div class="clk"></div><h3 style="font-weight:500">'+t('stR2')+'</h3><p>'+o.no+' · '+fmt(o.amt)+'</p><p style="margin-top:12px;color:#1f2430">'+t('toS2')+'</p><p style="color:#e5484d">'+rep(t(apOpen()?'rmQa':'rmQ'),'<b data-ttl>'+mmss(o.ttl)+'</b>')+'</p><br>'+(apOpen()?'<button class="btn grey" style="width:100%" data-a="recAppeal">'+t('bAp')+'</button><br><br>':'')+'<button class="btn" style="width:100%" data-a="cs">'+t('rCs')+'</button><p class="odcx" style="margin-top:16px">'+t('odCxP')+'<b data-a="cashCancel">'+t('rdCancel')+'</b></p></div>'}
+function reconnectView(){var o=S.order,f=S.form,bk=BANKS[f.bank<0?0:f.bank];var h=hd(t('rkT'),'cfBack',null,true);
+ if(o&&o.kyc==='drop'){ttlOf(o);h+='<div class="rkbar" data-ttlwrap>'+rep(t('rkBar'),'<b data-ttl>'+mmss(o.ttl)+'</b>')+'</div>'}
+ h+='<div style="padding:12px 16px 4px"><h3 style="margin:0 0 6px;font-size:18px;font-weight:600">'+rep(t('rkH2'),bk.n)+'</h3><p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#6b7482">'+t('rkS3')+'</p>'+(function(){var g=dropEs().filter(function(e){return e.f.phone===f.phone});return g.length>1?'<p style="margin:0 0 12px;font-size:12.5px;line-height:1.6;color:#1f2430">'+t('rkN').replace('{0}',g.length).replace('{1}',g.map(function(e){return fmt(e.o.amt)}).join('、'))+'</p>':''})();
+ h+='<div class="fld"><label>'+t('ph')+'</label><input value="'+f.phone.replace(/^(\d{2})\d+(\d{4})$/,'$1****$2')+'" readonly></div>';
+ if(f.otpOk)h+='<div class="okl">'+t('okl')+'</div>';
+ else h+='<div class="fld"><label>'+t('cd')+'</label><div class="sendrow"><input id="cd" class="'+(f.codeErr?'err':'')+'" inputmode="numeric" maxlength="6" placeholder="'+t('cdPh')+'" value="'+f.code+'"><button data-a="send" data-send'+(f.sendLeft>0?' disabled':'')+'>'+(f.sendLeft>0?f.sendLeft+'S':t('send'))+'</button></div></div>';
+ h+='</div><div class="foot2"><button class="btn" style="width:100%" data-a="rkLink">'+t('rkGo')+'</button></div>';return h}
+function recordsView(){var h=hd(t('records'),'toHome');
+ h+='<div class="rtabs"><span class="on">▦ '+t('rAll')+'</span><span>ARPay</span><span>LocalUSDT</span><span>VISA</span></div><div class="rflt"><span>'+t('rAll')+' ▾</span><span>'+t('rTime')+' ▾</span></div>';
+ h+=S.records.filter(function(r){return r[3]!=='g'}).map(function(r){var e0=E(r[4]),so=S.order,sf=S.form;if(e0&&e0.o.phase!=='done'){S.order=e0.o;S.form=e0.f}
+  var cur=S.order&&r[4]===S.order.no,demo=!cur&&r[5]==='demo',k=r[3];
+  if(cur&&k==='w'&&!S.form.otpOk&&apOpen())k='a';
+  var st={w:'rsP',c:'rsP',q:'rsP',d:'rsP',a:'rsP',e:'rsP',o:'rsO'}[k]||'rsF',col={rsP:'#e08a00',rsO:'#1a9d52',rsF:'#e5484d'}[st];
+  function B(a,txt,line){return '<button class="rbtn'+(line?' rline':'')+'" data-a="'+a+'" data-v="'+r[4]+'" data-k="'+a+'">'+txt+'</button>'}
+  var btn='',rm='';
+  if(cur||demo||((k==='p'||k==='f')&&/^OTP/.test(r[1]))){
+   if(k==='w'){btn=B('recPay',t('goPay'));if(cur)rm=rep(t('rmW2'),'<span data-tm>'+mmss(S.order.sec)+'</span>')}
+   else if(k==='c')rm=t('rmC');
+   else if(k==='q'){btn=(cur&&apOpen()?B('recAppeal',t('bAp')):'')+B('cs',t('bCs'),1);if(cur){ttlOf(S.order);rm=rep(t(apOpen()?'rmQa':'rmQ'),'<span data-ttl>'+mmss(S.order.ttl)+'</span>')}else rm=rep(t('rmQ'),'09:00')}
+   else if(k==='d'){btn=B('rkOpen',t('bKyc'),1);if(!cur)rm=rep(t('rmDp'),'09:42');if(cur){ttlOf(S.order);rm=rep(t('rmDp'),'<span data-ttl>'+mmss(S.order.ttl)+'</span>')}}
+   else if(k==='a'){btn=B('recPay',t('goPay'))+B('recAppeal',t('bAp'),1);if(!cur)rm=rep(t('rmW2'),'12:30');if(cur)rm=rep(t('rmW2'),'<span data-tm>'+mmss(S.order.sec)+'</span>')}
+   else if(k==='e')btn=B('recApD',t('bApD'));
+   else if((k==='p'||k==='f')&&/^OTP/.test(r[1]))btn=B('cs',t('bCs'),1);}
+  var out='<div class="rc"><div class="rc1"><em>'+t('rTag')+'</em><span style="color:'+col+'">'+t(st)+'</span></div><div class="rr"><span>'+t('rAmt')+'</span><b style="color:#e5484d">₹'+r[0]+'.00</b></div><div class="rr"><span>'+t('rType')+'</span><b>'+r[1]+'</b></div><div class="rr"><span>'+t('rTm')+'</span><b>'+r[2]+'</b></div>'+(rm?'<div class="rr"><span>'+t('rRemark')+'</span><b style="color:#e5484d;font-weight:500;text-align:right;max-width:70%">'+rm+'</b></div>':'')+'<div class="rr"><span>'+t('rNo')+'</span><b>'+r[4]+' ⧉</b></div>'+btn+'</div>';S.order=so;S.form=sf;return out}).join('');return h}
+function grabView(){var g=S.grab,o=S.order,r=S.grabRange||rg();var h=hd(g==='fail'?t('grNoT'):t('grT'),'toHome',null,true);
+ if(g==='fail'&&r.fix){var rc=recSegs(r.fix);h+='<div class="cen" style="padding-bottom:6px"><div class="icx" style="background:#9aa1ad">!</div><h3 style="font-weight:500">'+t('grFailF').replace('{0}',fmt(r.fix))+'</h3><p>'+(rc.length?t('grRecS'):t('grNone'))+'</p></div><div style="padding:0 16px">'+rc.map(function(x,i){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:10px 12px;background:#fff;border:1px solid '+(i?'#eceff4':'#f3a7a7')+';border-radius:9px"><b>'+fmt(x[0])+' – '+fmt(x[1])+'</b><button class="btn'+(i?' line':'')+'" style="width:auto;flex:none;height:auto;min-height:0;margin:0;padding:7px 14px;font-size:12px;line-height:1.3;border-radius:16px" data-a="grabRec" data-v="'+x[0]+'-'+x[1]+'">'+t('grRecB')+'</button></div>'}).join('')+(rc.length?'<p style="color:#8a93a3;font-size:12px;margin:2px 0 14px">'+t('grRecTip')+'</p>':'')+'<button class="btn'+(rc.length?' line':'')+'" style="width:100%" data-a="grabRetry">'+t('grRetryF').replace('{0}',fmt(r.fix))+'</button><br><br><button class="btn line" style="width:100%" data-a="grabChg">'+t('grChg')+'</button></div>';return h}
+ if(g==='fail'){h+='<div class="cen"><div class="icx" style="background:#9aa1ad">!</div><h3 style="font-weight:500">'+t('grFailT')+'</h3><p>'+t('grFailS')+'</p><p>'+t('grRange')+fmt(r.min)+' – '+fmt(r.max)+'</p><br><button class="btn" style="width:100%" data-a="grabChg">'+t('grChg')+'</button><br><br><button class="btn line" style="width:100%" data-a="grabRetry">'+t('grRetry')+'</button></div>';return h}
+ var rd=o?o.round:0,tt=o?o.total:10,s3=rd>=tt-3;h+='<div class="mcard"><div class="mglow"><div class="mcoin"><span class="mlogo">A</span><b>'+t('grT')+'</b></div></div><p class="mrange">'+(r.fix?t('grAmt'):t('grRange'))+rtx(r)+'</p><div class="msteps"><div class="mst done"><i>✓</i>'+t('ms1')+'</div><div class="mst '+(s3?'done':'cur')+'"><i>'+(s3?'✓':'')+'</i>'+t('ms2')+'</div><div class="mst '+(s3?'cur':'')+'"><i></i>'+t('ms3')+'</div></div></div><div style="padding:0 12px"><button class="btn grey" style="width:100%;border-radius:10px" data-a="grabCancel">'+t('grCancel')+'</button></div>';return h}
+function lobbyView(){var h='<div class="hd2"><span class="l"></span><span>'+t('lobby')+'</span><span class="r" data-a="toHome">'+t('recharge')+'</span></div>';
+ h+='<div class="bc"><div class="bc1"><i class="wl"></i>'+t('bal')+'</div><div class="bc2">₹'+(35677879.26+S.paid).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</div><div class="bc3">**** ****</div></div>';
+ h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px">'+['Wingo','Aviator','Teen Patti','Andar Bahar','Dragon Tiger','Mines'].map(function(g,i){return '<div style="height:80px;border-radius:12px;color:#fff;font-weight:700;display:flex;align-items:flex-end;padding:10px;background:'+['#7c3aed','#dc2626','#0f766e','#1d4ed8','#b45309','#334155'][i]+'">'+g+'</div>'}).join('')+'</div><p style="text-align:center;color:#8a93a3;font-size:11.5px">'+t('lbTip')+'</p>';return h}
+function appealView(){var r=recOf(S.apNo)||['0','OTP'];var h=hd(S.screen==='apDetail'?t('apDT'):t('apT'),'rec',null,true)+'<div class="cash host">';
+ h+='<p style="margin:0 0 10px;padding:8px 10px;background:#fff5f5;border-radius:8px;font-size:12px;color:#b42318;line-height:1.5">'+t('apWho')+'</p><div class="dt">'+t('apInfo')+'</div><div class="payc" style="text-align:left"><div class="payee"><span>'+t('rNo')+'</span><b>'+S.apNo+'</b></div><div class="payee"><span>'+t('rAmt')+'</span><b>₹'+r[0]+'.00</b></div></div>';
+ h+='<div class="dt">'+t('apRsT')+'</div><textarea class="ci" id="aprs" rows="3" maxlength="500" style="height:auto;padding:8px;resize:vertical" placeholder="'+t('apRsPh')+'" aria-label="'+t('apRsT')+'">'+(S.apRs||'')+'</textarea>';
+ h+='<div class="dt">'+t('apImgT')+'</div><div class="apup'+(S.apImg?' on':'')+'" data-a="apImg">'+(S.apImg?'✓ '+t('apImgOk'):'+ '+t('apImgAdd'))+'</div>';h+='<div class="dt">'+t('apVdT')+'</div><div class="apup'+(S.apVd?' on':'')+'" data-a="apVd">'+(S.apVd?'✓ '+t('apImgOk'):'+ '+t('apVdAdd'))+'</div>';
+ h+='<div class="dt">'+t('apNote')+'</div><p style="font-size:12px;color:#6b7482;margin:0">'+t('apNoteS')+'</p></div><div class="foot2"><button class="btn" data-a="apSubmit">'+t('apSub')+'</button></div>';return h}
+function esc0(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function apDetailView(){var r=recOf(S.apNo)||['0','OTP'];var h=hd(S.screen==='apDetail'?t('apDT'):t('apT'),'rec',null,true)+'<div class="cash host">';
+ h+='<div class="cen" style="padding:18px 10px 6px"><div class="clk"></div><h3 style="font-weight:500">'+t('apIng')+'</h3><p>'+S.apNo+' · ₹'+r[0]+'.00</p><p style="margin-top:8px">'+t('apIngS')+'</p></div>';
+ h+='<div class="payc" style="text-align:left;margin-top:8px"><div class="payee"><span>'+t('apSubAt')+'</span><b>2026-11-13 18:55</b></div><div class="payee"><span>'+t('apRsT')+'</span><b style="white-space:normal;text-align:right">'+esc0((S.apDone&&S.apDone[S.apNo])||t('apRsDemo'))+'</b></div><div class="payee"><span>'+t('apImgT')+'</span><b>'+t('apImgOk')+'</b></div><div class="payee"><span>'+t('apVdT')+'</span><b>'+(S.apVdDone&&S.apVdDone[S.apNo]?t('apImgOk'):'—')+'</b></div></div></div>';return h}
+var VIEWS={appeal:appealView,apDetail:apDetailView,lobby:lobbyView,grab:grabView,recharge:rechargeView,cashier:cashierView,timeout:timeoutView,reconnect:reconnectView,records:recordsView};
+function overlayHTML(){
+ if(S.overlay==='wcs')return '<div class="mask" data-a="wcsClose"><div class="sheet" data-a="noop"><h3 style="margin:0 0 2px;font-size:15px">'+t('wcsT')+'</h3><div style="height:10px"></div><div class="wcsb">'+t('wcsHi')+'</div><button class="btn grey" style="width:100%;margin-top:16px" data-a="wcsClose">'+t('wcsClose')+'</button></div></div>';
+ if(S.overlay==='dropAlert'){var ds=dropEs();if(!ds.length)return '';var od=ds[0].o,fd=ds[0].f;ttlOf(od);return '<div class="mask"><div class="odlg dpd" style="max-width:310px;margin:0 auto"><div class="odh">'+t('dpT')+'</div><div class="odb" style="padding:14px 16px 16px">'+(ds.length>1?'<p style="margin:0;font-weight:600;color:#1f2430">'+rep(t('dpN'),ds.length)+'</p>':'<div class="odno" style="color:#8a93a3">'+t('odNo')+od.no+' <i data-a="copy" style="cursor:pointer">⧉</i></div>')+'<p style="margin:10px 0 12px;line-height:1.5">'+t('dpS2')+'</p><div style="background:#fff5f5;border-radius:8px;padding:10px">'+ds.map(function(e){return '<div style="color:#1f2430">'+t('odAmt')+'<b style="font-size:'+(ds.length>1?'17':'20')+'px;color:#e5484d">'+fmt(e.o.amt)+'.00</b></div>'}).join('')+'<div style="margin-top:4px;color:#6b7482">'+t('dpCd')+' <b style="color:#e5484d">'+mmss(od.ttl)+'</b></div></div><p style="margin:8px 0 0;font-size:12px;color:#8a93a3">'+t('dpAcc')+' '+BANKS[fd.bank<0?0:fd.bank].n+' · '+maskPh(fd.phone)+'</p>'+(allDrops().length>ds.length?'<p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#e08a00">'+rep(t('dpOther'),allDrops().length-ds.length)+'</p>':'')+'<button class="obtn" style="margin-top:14px" data-a="dropGo">'+t('dpGo')+'</button><div class="odlater" style="margin-top:12px" data-a="dropLater">'+t('dpLater')+'</div></div></div></div>'}
+ if(S.overlay==='submitting')return '<div class="mask clear"><div class="ldbox"><div class="spin2"></div><p>'+t('submitting')+'</p></div></div>';
+ if(S.overlay==='blocked'){var al=alive();return '<div class="mask" data-a="blkClose"><div class="odlg" data-a="noop" style="max-width:310px;margin:0 auto;max-height:660px;display:flex;flex-direction:column"><div class="odh" style="flex:none">'+t('od')+'</div><div class="odb" style="padding:14px 16px 16px;overflow-y:auto"><p style="margin:0;line-height:1.5">'+t('odTxN').replace('{0}',S.N).replace('{1}',tab().n)+'</p>'+al.map(function(e){var o=e.o;ttlOf(o);var amt=o.phase==='grab'&&o.rg?rtx(o.rg):fmt(o.amt)+'.00';var st=o.phase==='pay'?t('odLeft')+' <b style="color:#e5484d">'+mmss(o.sec)+'</b>':o.phase==='timeout'?t('stR2')+' · '+rep(t('odClose'),'<b style="color:#e5484d">'+mmss(o.ttl)+'</b>'):(o.phase==='confirm'&&o.kyc==='drop')?t('dpT'):{grab:t('stG'),confirm:t('stC'),appeal:t('stAp')}[o.phase];var cx=(o.phase==='grab'||o.phase==='pay'||o.phase==='timeout')?'<span data-a="blkCancel" data-v="'+o.no+'" style="color:#8a93a3;font-size:12px;cursor:pointer;text-decoration:underline">'+t(o.phase==='grab'?'grCancel':'rdCancel')+'</span>':'';return '<div style="background:#fff5f5;border-radius:8px;padding:10px;margin-top:10px;text-align:left"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:18px;color:#e5484d">'+amt+'</b><span style="display:flex;align-items:center;gap:10px;flex:none">'+cx+'<button class="obtn'+(o.phase==='pay'?'':' line')+'" style="width:auto;margin:0;padding:6px 14px;font-size:12.5px;flex:none" data-a="blkGo" data-v="'+o.no+'">'+t(o.phase==='pay'?'odGo':'odView')+'</button></span></div><div class="odno" style="color:#8a93a3;margin-top:4px;justify-content:flex-start;gap:6px">'+t('odNo')+o.no+' <i data-a="copy" style="cursor:pointer">⧉</i></div><div style="margin-top:4px;color:'+(o.phase==='pay'?'#6b7482':'#e08a00')+'">'+st+'</div>'+(o.phase==='pay'?'<p class="odcx" style="margin:6px 0 0;text-align:left"><b data-a="blkUtr" data-v="'+o.no+'">'+t('odUtr')+' ›</b></p>':'')+'</div>'}).join('')+'<div class="odlater" style="margin-top:12px" data-a="blkClose">'+t('dpLater')+'</div></div></div></div>'}
+ 
+ if(S.overlay==='cxConfirm')return '<div class="mask"><div class="odlg"><div class="odh">'+t('cxT2')+'</div><div class="odb"><p style="color:#6b7482;font-size:13px;text-align:center">'+t('cxS2')+'</p><div style="display:flex;gap:10px;margin-top:12px"><button class="obtn line" style="margin:0" data-a="cxGo">'+t('ccYes')+'</button><button class="obtn" style="margin:0" data-a="ccNo">'+t('ccPaid')+'</button></div></div></div></div>';
+ if(S.overlay==='cfcancel')return '<div class="mask" style="align-items:flex-end;padding:0"><div class="sheet" style="position:static;width:100%"><h3 style="margin:0 0 10px;font-size:14px;text-align:center;font-weight:500;position:relative">'+t('ccT')+'<span data-a="ccClose" style="position:absolute;right:0;top:-2px;font-size:18px;color:#8a93a3;cursor:pointer">×</span></h3>'+['ccR1','ccR2','ccR3','ccR4'].map(function(k,i){return '<label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px"><input type="radio" name="ccr" data-ccr="'+i+'"'+(S.ccr===i?' checked':'')+'> '+t(k)+'</label>'}).join('')+'<textarea class="ci" id="cct" rows="3" maxlength="60" style="height:auto;padding:8px;margin-top:6px;width:100%;box-sizing:border-box" placeholder="'+t('ccOther')+'">'+esc0(S.cct||'')+'</textarea><button class="btn" style="width:100%;margin-top:12px" data-a="ccYes">'+t('ccYes')+'</button></div></div>';
+ if(S.sheet)return '<div class="mask" style="align-items:flex-end;padding:0" data-a="bankClose"><div class="sheet" style="position:static;width:100%;max-height:560px;overflow:auto"><h3 style="margin:0 0 8px;font-size:14px">'+t('selBank')+'</h3>'+BANKS.map(function(b,i){return '<div class="bk2" style="background:'+b.c+'" data-a="bankPick" data-v="'+i+'"><b>'+b.n+'</b><span></span></div>'}).join('')+'</div></div>';
+ return ''}
+function draw(){
+ if(S.dropPend&&!dropEs().length)S.dropPend=false;if(S.dropPend&&!S.overlay&&S.screen!=='cashier'&&S.screen!=='reconnect'){S.overlay='dropAlert';S.dropPend=false;S.sheet=false}
+ if(S.overlay==='dropAlert'&&!dropEs().length)S.overlay=null;if(S.overlay==='blocked'&&!active())S.overlay=null;
+ S.lastScr=S.screen;
+ var v=VIEWS[S.screen]();
+ var fi=Math.max(v.lastIndexOf('<div class="foot2"'),v.lastIndexOf('<div class="bar"'));
+ var body=fi>-1?v.slice(0,fi):v,foot=fi>-1?v.slice(fi):'';
+ /* 断连待重连：除重连页外，页面顶部固定提示条，点了进重连页 */
+ var ds=dropEs();if(ds.length&&S.screen!=='reconnect'){ttlOf(ds[0].o);var bt='<b data-bt>'+mmss(ds[0].o.ttl)+'</b>';body='<div data-a="dropGo" style="position:sticky;top:0;z-index:5;background:#e5484d;color:#fff;font-size:12.5px;padding:8px 12px;cursor:pointer">'+(allDrops().length>1?t('dpBanN').replace('{0}',allDrops().length).replace('{1}',bt):rep(t('dpBan'),bt))+' ›</div>'+body}
+ var pv=$('app').querySelector('.view'),sTop=pv&&S.scrKeep===S.screen?pv.scrollTop:0;$('app').innerHTML='<div class="view">'+body+'</div>'+foot;var nv=$('app').querySelector('.view');if(nv&&sTop)nv.scrollTop=sTop;S.scrKeep=S.screen;
+ $('layer').innerHTML=overlayHTML()+(S.toast?'<div class="toast2">'+(S.toastOk?'<div class="tk">✓</div>':'')+S.toast+'</div>':'');
+ drawMev();
+ document.querySelectorAll('#jumps button').forEach(function(b){b.className=b.getAttribute('data-j')===S.jk?'on':''});
+ if(S.screen!=='recharge'&&S.screen!=='records')updTtl();
+}
+/* 演示值：支付超时 = 收银台剩余 + 600 秒，只为让页面有倒计时可看；真实时长由钱包配置 */
+function ttlOf(o){if(o.ttl==null)o.ttl=(o.sec||0)+600;return o.ttl}
+function updTtl(){var o=S.order;if(!o||o.ttl==null)return;document.querySelectorAll('[data-ttl]').forEach(function(e){e.textContent=mmss(o.ttl)});document.querySelectorAll('[data-ttlwrap]').forEach(function(e){e.classList.toggle('urgent',o.ttl<=180)});document.querySelectorAll('[data-ttlbar]').forEach(function(e){e.style.width=Math.max(0,Math.min(100,o.ttl0?o.ttl/o.ttl0*100:100))+'%'})}
+function updTimes(){var o=S.order;if(!o)return;document.querySelectorAll('[data-tm]').forEach(function(e){e.textContent=mmss(o.sec);if(e.closest('.amtrow'))e.style.color=o.sec<=180?'#e5484d':'#1f2430'})}
+function updSend(){var f=S.form;document.querySelectorAll('[data-send]').forEach(function(e){e.disabled=f.sendLeft>0;e.textContent=f.sendLeft>0?f.sendLeft+'S':t('send')})}
+function updSub(){var b=$('subbtn');if(!b)return;var m=missing();b.className='btn'+(m?' dis':'');b.textContent=submitLabel()}
+function mkOrder(sec,ph){var tb=tab();SEQ++;var no='RC20261208'+(100+SEQ)+'001a';/* 演示值：真实取钱包返回的支付剩余秒数 */var total=(+sim('total')||15)*60;
+ S.order={no:no,amt:S.amt,sec:sec||total,phase:ph||'pay',kyc:'ok',pct:tb.pct,tab:tb.n,seq:SEQ};S.form=blank();S.orders.push({o:S.order,f:S.form});S.records.unshift([''+S.amt,tb.n,now(),'w',no])}
+function go(){if(active()){S.overlay='blocked';draw();return}if(!tab().otp){toast(t('arupiT'),false);return}startGrab()}
+function startGrab(){var r=rg();S.grabRange=r;S.amt=0;mkOrder(1,'grab');var o=S.order;o.rg=r;o.amt=0;if(S.nextNm){o.nm=true;S.nextNm=false}o.round=0;o.total=10;S.records[0][3]='g';S.records[0][7]=r.fix?''+r.fix:r.min+' – ₹'+r.max;S.grab='run';S.screen='grab';S.overlay=null;draw();var m=sim('match');var hit=m==='ok'?3:m==='slow'?8:0;
+ /* 演示：模拟钱包回调。真实由钱包回调「抢到」或「没抢到」决定，前端不数轮次 */
+ function step(){if(o.phase!=='grab')return;o.round++;
+  if(hit&&!o.nm&&o.round>=hit){o.amt=r.fix||r.min+52;o.phase='pay';o.sec=(+sim('total')||15)*60;S.records.forEach(function(x){if(x[4]===o.no){x[0]=''+o.amt;x[3]='w';x[7]=''}});if(S.order===o&&S.screen==='grab'){S.grab=null;S.screen='cashier'}draw();return}
+  if((o.nm&&o.round>=3)||o.round>=o.total){var here=S.order===o&&S.screen==='grab';o.phase='done';S.records=S.records.filter(function(x){return x[4]!==o.no});S.orders=S.orders.filter(function(e){return e.o!==o});if(S.order===o)S.order=null;if(here)S.grab='fail';draw();if(!here)toast(t('grFailT'),false);return}
+  draw();later(step,1000)}
+ later(step,1000)}
+function sendCode(){var f=S.form;if(f.sendLeft>0||f.onl)return false;
+ if((S.screen==='cashier'||(S.screen==='reconnect'&&S.order&&S.order.phase==='timeout'))&&!/^\d{8,10}$/.test(f.phone)){f.phMsg='phBad';return false}
+ f.phMsg='';
+ /* 演示：点「发送」时前端先带手机号调付款方式列表接口，所选付款方式返回「已验证」就不调发送验证码接口 */
+ if(S.screen==='cashier'&&online()){f.onl=true;f.sent=false;f.code='';f.cdMsg='';f.codeErr=false;return false}
+  if(sim('otp')==='sendfail'){f.sf++;f.phMsg='sfail';return false}
+ f.sendLeft=60;f.sent=true;f.sentTo=f.phone;f.phChanged=false;f.code='';f.codeErr=false;f.cdMsg='';toast(t('sent'));return true}
+function submit(){var o=S.order,f=S.form;if(!o||o.phase!=='pay')return;if(missing())return;
+ S.overlay='submitting';draw();
+ later(function(){S.overlay=null;
+  if(!o||o.phase!=='pay'){draw();return}
+  /* 演示：提交时我方先调钱包校验验证码，通过后再提交 UTR */
+  if(!f.onl&&sim('otp')==='wrong'){f.vf++;f.codeErr=true;f.cdMsg='cWrong';draw();var cn=$('cd');if(cn)cn.scrollIntoView({block:'center'});return}
+  var r=sim('submit');
+  if(r==='utrdup'){f.utrDup=true;draw();return}
+  if(r==='kycoff'){f.otpOk=false;f.okMsg='';f.sent=false;f.code='';f.sendLeft=0;f.cdMsg='';f.phMsg='kOff';draw();return}
+  if(r==='syserr'){draw();toast(t('sfSys'),false);return}
+  o.phase='confirm';o.kyc='ok';setRec(o.no,'c');S.screen='records';draw();toast(t('okSub2'))},1200)}
+function rkLink(){var o=S.order,f=S.form;if(!f.otpOk&&f.code.length<4){toast(t('cdPh'),false);return}if(!f.otpOk&&sim('otp')==='wrong'){f.codeErr=true;toast(t('wrong'),false);return}
+ var g=dropEs().filter(function(e){return e.f.phone===f.phone});if(!g.length)g=[{o:o,f:f}];g.forEach(function(e){e.o.kyc='ok';e.f.otpOk=true;setRec(e.o.no,'c')});S.screen='records';if(dropEs().length)S.overlay='dropAlert';draw();toast(g.length>1?rep(t('rkOkN'),g.length):t('rkOk'))}
+function evSuccess(){var o=S.order;if(!o||o.phase!=='confirm'){toast('—',false);return}o.phase='done';o.res='ok';setRec(o.no,'o');S.paid+=o.amt;draw()}
+
+function failE(e,why,auto){var o=e.o;if(o.phase==='done')return;var here=S.screen==='appeal'?S.apNo===o.no:S.order===o;o.phase='done';o.res=why;setRec(o.no,why==='exp'?'p':'f');S.records.forEach(function(x){if(x[4]===o.no)x[6]=why});var onPg=here&&['timeout','reconnect','cashier','appeal'].indexOf(S.screen)>-1;if(onPg)S.screen='records';if(here&&['cxConfirm','cfcancel','submitting'].indexOf(S.overlay)>-1)S.overlay=null;if(here)S.sheet=false;draw();if(onPg)toast(t('ordClosed'),false)}
+function evFail(why,auto){var e=S.order&&E(S.order.no);if(e)failE(e,why,auto)}
+function okE(e){var o=e.o;if(o.phase!=='confirm'&&o.phase!=='appeal')return;o.phase='done';o.res='ok';setRec(o.no,'o');S.paid+=o.amt;draw()}
+function grabbedE(e){var o=e.o;if(o.phase!=='grab')return;var r=o.rg||{};o.amt=r.fix||r.min+52;o.phase='pay';o.sec=(+sim('total')||15)*60;S.records.forEach(function(x){if(x[4]===o.no){x[0]=''+o.amt;x[3]='w';x[7]=''}});if(S.order===o&&S.screen==='grab'){S.grab=null;S.screen='cashier'}draw()}
+function dropE(e){var ph=e.f.phone;var g=alive().filter(function(x){return x.o.phase==='confirm'&&x.o.kyc!=='drop'&&x.f.phone===ph});if(g.indexOf(e)<0)g.push(e);g.forEach(function(x){var o=x.o;o.kyc='drop';setRec(o.no,'d');ttlOf(o);o.ttl=Math.min(o.ttl,600);o.ttl0=o.ttl;x.f.otpOk=false;x.f.code='';x.f.sendLeft=0});if(S.screen==='cashier')S.dropPend=true;else if(S.screen!=='reconnect'){S.overlay='dropAlert';S.sheet=false}draw()}
+
+function evDrop(){var o=S.order;if(!o||o.phase!=='confirm'){toast('—',false);return}o.kyc='drop';setRec(o.no,'d');ttlOf(o);if(o.ttl<=0){/* 演示：支付超时已过时断连，钱包直接回调失败 */evFail('kyc');return}o.ttl=Math.min(o.ttl,600);o.ttl0=o.ttl;var f=S.form;f.otpOk=false;f.code='';f.sendLeft=0;if(S.screen!=='reconnect'){S.overlay='dropAlert';S.sheet=false}draw()}
+function cancelOrder(){var o=S.order;if(!o)return;o.phase='done';setRec(o.no,'x');S.order=null;S.overlay=null;S.sheet=false;S.screen='recharge';S.amt=0;draw();toast(t('cxT'))}
+function ev10(){var o=S.order;if(!o||o.phase!=='pay'){toast('—',false);return}o.sec=10;updTimes()}
+function base(){var n=S?S.N:3;reset();S.N=n;SEQ=0;S.tab='otp';S.amt=152;S.range='f200'}
+var JGROUPS=[['在途笔数上限','跟钱包配置，1–3 笔',[['n1','1 笔'],['n2','2 笔'],['n3','3 笔']]],['场景','左边手机可以直接点；也可以在「当前订单」里模拟钱包事件',[['m0','没有进行中订单'],['m1','1 笔待付款（还能下单）'],['m2','2 笔：待付款 + 确认中'],['m3','3 笔到上限'],['m3b','到上限后点「充值」（弹窗）'],['m4','2 笔同号断连（合并弹窗）'],['m5','到上限，5 秒后一笔关闭、释放名额'],['m6','2 笔在途时再下一笔，没抢到'],['m7','3 笔里一笔可申诉、一笔申诉中'],['m8','不同付款号码各自断连'],['m9','3 笔在途时上限调成 1'],['m10','第 2 笔用已验证过的同一号码']]]];
+var JUMPS=[];JGROUPS.forEach(function(g){g[2].forEach(function(j){JUMPS.push(j)})});
+function fill(){var f=S.form;f.utr='457889562314';f.bank=0;f.phone='8570900603';f.sent=true;f.sentTo=f.phone;f.code='46421'}
+function addO(ph,amt,opt){S.amt=amt;mkOrder();var o=S.order;fill();var f=S.form;f.phone='8570900603';f.sentTo=f.phone;
+ if(ph==='timeout'){o.phase='timeout';o.sec=0;o.ttl=(opt&&opt.ttl)||540;setRec(o.no,'q')}
+ else if(ph==='confirm'){o.phase='confirm';setRec(o.no,'c')}
+ else if(ph==='pay'){S.form=f;f.utr='';f.sent=false;f.code='';f.bank=-1;f.phone=''}
+ return E(o.no)}
+function jump(k){if(/^n\d$/.test(k)){S.N=+k.slice(1);if(S.overlay==='blocked'&&!active())S.overlay=null;S.jk=k;draw();return}
+ base();S.jk=k;
+ if(k==='m1')addO('pay',500);
+ else if(k==='m2'){addO('confirm',1000);addO('pay',500)}
+ else if(k==='m3'||k==='m3b'||k==='m5'){S.N=3;addO('confirm',1000);addO('pay',500);addO('timeout',200,{ttl:k==='m5'?5:300});if(k==='m3b')S.overlay='blocked'}
+ else if(k==='m6'){S.N=3;addO('confirm',1000);addO('pay',500);S.order=null;S.form=blank();S.screen='recharge';S.amt=152;S.nextNm=true;draw();startGrab();return}
+ else if(k==='m7'){S.N=3;addO('confirm',1000);var p7=addO('timeout',500,{ttl:420});p7.f.sf=2;var a7=addO('confirm',200);a7.o.phase='appeal';setRec(a7.o.no,'e')}
+ else if(k==='m8'){S.N=3;var b1=addO('confirm',1000),b2=addO('confirm',500);b2.f.phone='9123456789';b2.f.sentTo=b2.f.phone;b2.f.bank=(b1.f.bank+1)%BANKS.length;S.screen='recharge';S.order=null;dropE(b1);b2.o.ttl=420;dropE(b2);b2.o.ttl=Math.min(b2.o.ttl,420);S.overlay='dropAlert';draw();return}
+ else if(k==='m9'){S.N=3;addO('confirm',1000);addO('pay',500);addO('timeout',200,{ttl:300});S.N=1}
+ else if(k==='m10'){S.N=3;var c1=addO('confirm',1000),c2=addO('pay',500);c2.f.bank=c1.f.bank;c2.f.phone=c1.f.phone;S.order=c2.o;S.form=c2.f;S.screen='cashier';draw();return}
+ else if(k==='m4'){addO('pay',200);var a1=addO('confirm',1000),a2=addO('confirm',500);S.screen='recharge';S.order=null;dropE(a1);return}
+ S.order=null;S.form=blank();S.screen='recharge';S.amt=152;draw()}
+function noteKey(){return S.screen}
+var STG={grab:'匹配中',pay:'待付款',timeout:'支付时间已结束',confirm:'自动确认中',drop:'断连待重连',appeal:'申诉中'};
+function drawMev(){var el=$('mev');if(!el)return;var al=alive();if(!al.length){el.innerHTML='<p style="margin:0;font-size:12px;color:var(--muted)">没有进行中订单。在手机里选金额点「充值」下单，或用上面的场景。</p>';return}
+ el.innerHTML='<table class="mevt"><tr><th>订单</th><th>阶段</th><th>模拟钱包事件</th></tr>'+al.map(function(e){var o=e.o,ph=o.phase==='confirm'&&o.kyc==='drop'?'drop':o.phase,b=[];
+  if(ph==='grab')b.push(['grab','抢到'],['nm','没抢到']);if(ph==='pay')b.push(['sub','提交成功'],['fast','收银台快进到 5 秒']);if(ph==='timeout')b.push(['fast','关闭倒计时快进到 5 秒']);
+  if(ph==='confirm')b.push(['ok','回调成功'],['drop','付款手机号断连']);if(ph==='drop')b.push(['fast','重连倒计时快进到 5 秒']);if(ph==='appeal')b.push(['ok','回调成功']);b.push(['fail','回调失败']);
+  return '<tr><td>'+(o.phase==='grab'&&o.rg?rtx(o.rg):fmt(o.amt))+'<br><span>'+o.no+'</span></td><td>'+STG[ph]+'</td><td>'+b.map(function(x){return '<button data-mev="'+o.no+'|'+x[0]+'">'+x[1]+'</button>'}).join('')+'</td></tr>'}).join('')+'</table>'}
+function mev(no,k){var e=E(no);if(!e)return;var o=e.o;
+ if(k==='grab')grabbedE(e);else if(k==='nm'){o.nm=true;o.round=Math.max(o.round,3)}else if(k==='sub'){o.phase='confirm';o.kyc='ok';setRec(o.no,'c');if(S.order===o&&S.screen==='cashier')S.screen='records';draw()}
+ else if(k==='ok')okE(e);else if(k==='fail')failE(e,'f');else if(k==='drop')dropE(e);
+ else if(k==='fast'){if(o.phase==='pay')o.sec=5;else o.ttl=5;draw()}}
+/* 说明：本脚本只用于原型演示，不是开发和测试依据。计时、轮次、申诉次数、金额和示例数据都是演示值；真实系统里订单状态只由钱包回调和反查决定。业务规则以页面「④ 开发测试说明」为准。 */
+var NOTES={};
+function act(a,v){switch(a){
+ case 'tab':if(v!=='otp')return;S.tab=v;S.amt=0;S.range=null;break;
+ case 'rng':S.range=v;break;
+ case 'ch':S.ch=v;if(S.range&&fixedShown().indexOf(+S.range.slice(1))<0)S.range=null;break;
+ case 'grabRec':S.range='r'+v;startGrab();return;
+ case 'grabView':if(v){var eg=focus(v);if(eg){S.grab='run';S.grabRange=eg.o.rg}}S.screen='grab';break;
+ case 'grabCancel':var go2=S.order;if(go2&&go2.phase==='grab'){go2.phase='done';S.records=S.records.filter(function(x){return x[4]!==go2.no});S.order=null}S.grab=null;S.screen='recharge';draw();toast(t('grCancelT'));return;
+ case 'grabRetry':startGrab();return;
+ case 'grabChg':S.grab=null;S.range=null;S.screen='recharge';break;
+ case 'go':go();return;
+ case 'toHome':S.screen='recharge';break;
+ case 'rec':S.screen='records';break;
+ case 'recPay':if(v&&!focus(v))promote(v);S.screen='cashier';break;
+ case 'rkOpen':if(v&&!focus(v))promote(v);S.overlay=null;S.screen='reconnect';S.form.otpOk=false;S.form.code='';break;
+ case 'dropGo':var dg=dropEs();if(dg.length)focus(dg[0].o.no);S.overlay=null;S.screen='reconnect';S.form.otpOk=false;S.form.code='';break;
+ case 'dropLater':S.overlay=null;break;
+ case 'toLobby':S.screen='lobby';break;
+ case 'cfBack':S.screen='records';break;
+ case 'bankOpen':S.sheet=true;break;
+ case 'bankClose':S.sheet=false;break;
+ case 'bankPick':var b=BANKS[+v];var ff=S.form;ff.bank=+v;ff.extra='';ff.upi='';ff.sent=false;ff.code='';ff.sendLeft=0;ff.codeErr=false;ff.cdMsg='';ff.phChanged=false;ff.okMsg='';ff.sf=0;ff.vf=0;S.sheet=false;ff.otpOk=false;ff.onl=false;break;
+ case 'send':var sentOk=sendCode();updSend();draw();if(sentOk&&(S.screen==='cashier'||S.screen==='reconnect')){var cn=$('cd');if(cn){cn.scrollIntoView({block:'center'});cn.focus()}}return;
+ case 'submit':submit();return;
+ case 'paste':S.form.utr='457889562314';break;
+ case 'rkLink':rkLink();return;
+ case 'blkClose':S.overlay=null;break;
+ case 'blkCancel':if(v)focus(v);if(S.order&&S.order.phase==='grab'){S.overlay=null;act('grabCancel');return}S.overlay='cxConfirm';break;
+ case 'blkUtr':S.overlay=null;if(v)focus(v);S.screen='cashier';draw();setTimeout(function(){var n=$('ph');if(n){n.scrollIntoView({block:'center'});n.focus()}},30);return;
+ case 'ccClose':S.overlay=null;break;
+ case 'ccNo':S.overlay=null;if(S.order&&S.order.phase==='timeout'){S.screen='timeout';break}S.screen='cashier';draw();setTimeout(function(){var n=$('ph');if(n){n.scrollIntoView({block:'center'});n.focus()}},30);return;
+ case 'ccYes':if(!(S.ccr>-1)&&!(S.cct||'').trim()){toast(t('ccNeed'),false);return}cancelOrder();return;
+ case 'cashCancel':S.overlay='cxConfirm';break;
+ case 'cxGo':S.ccr=-1;S.cct='';S.overlay='cfcancel';break;
+ case 'blkGo':S.overlay=null;if(v)focus(v);var o=S.order;if(o.phase==='grab'){S.grab='run';S.grabRange=o.rg}S.screen=o.phase==='pay'?'cashier':o.phase==='timeout'?'timeout':o.phase==='grab'?'grab':(o.kyc==='drop'?'reconnect':'records');break;
+ case 'cs':S.overlay='wcs';break;
+ case 'wcsClose':S.overlay=null;break;
+ case 'autoTip':toast(t('tAuto'));return;
+ case 'apImg':S.apImg=true;break;
+ case 'apVd':S.apVd=true;break;
+ case 'apSubmit':if(!S.apRs||!S.apRs.trim()||!S.apImg){toast(t('apNeed'),false);return}setRec(S.apNo,'e');S.apDone=S.apDone||{};S.apDone[S.apNo]=S.apRs.trim();S.apVdDone=S.apVdDone||{};S.apVdDone[S.apNo]=!!S.apVd;var ea=E(S.apNo);if(ea&&ea.o.phase!=='done')ea.o.phase='appeal';S.screen='records';draw();toast(t('apOk'));return;
+ case 'recApD':if(v)focus(v);S.apNo=v||(S.order&&S.order.no);S.overlay=null;S.screen='apDetail';break;
+ case 'recAppeal':if(v)focus(v);S.apNo=v||(S.order&&S.order.no);S.apRs='';S.apImg=false;S.apVd=false;S.overlay=null;S.screen='appeal';break;
+ case 'copy':toast(t('copied'));return;
+ case 'noop':return}
+ draw()}
+document.addEventListener('click',function(e){var el=e.target.closest('[data-a]');if(!el)return;if(!$('app').contains(el)&&!$('layer').contains(el))return;act(el.getAttribute('data-a'),el.getAttribute('data-v'))});
+document.addEventListener('input',function(e){var el=e.target,f=S.form;if(!$('app').contains(el))return;
+ if(el.id==='cutr'){f.utr=el.value.replace(/\D/g,'').slice(0,12);el.value=f.utr;if(f.utrDup){f.utrDup=false;redraw('cutr')}else updSub()}
+ else if(el.id==='ph'){f.phone=el.value.replace(/\D/g,'').slice(0,10);el.value=f.phone;
+  if(f.otpOk){f.otpOk=false;f.okMsg='';f.sent=false;f.code='';f.sendLeft=0;f.phMsg='';f.cdMsg='';f.phChanged=false;redraw('ph')}
+  else if(f.sent){var chg=f.phone!==f.sentTo;if(chg!==f.phChanged){f.phChanged=chg;if(chg)f.sendLeft=0;f.cdMsg=chg?'cPhChg':'';f.codeErr=false;redraw('ph')}else updSub()}
+  else if(f.phMsg){f.phMsg='';redraw('ph')}else if(f.onl){f.onl=false;redraw('ph')}else updSub()}
+ else if(el.id==='cd'){f.code=el.value.replace(/\D/g,'').slice(0,6);el.value=f.code;
+  if(f.cdMsg&&!f.phChanged){f.cdMsg='';f.codeErr=false;redraw('cd')}
+  else{f.codeErr=false;el.className='';updSub()}}
+ else if(el.id==='cex'){f.extra=el.value;updSub()}else if(el.id==='cupi'){f.upi=el.value;updSub()}
+ else if(el.id==='putr'){f.utr=el.value.replace(/\D/g,'').slice(0,12);el.value=f.utr}
+ else if(el.id==='pph'){f.phone=el.value.replace(/\D/g,'').slice(0,10);el.value=f.phone;if(f.phMsg){f.phMsg='';redraw('pph')}}
+ else if(el.id==='aprs'){S.apRs=el.value}});
+/* 取消原因：选原因清空输入框，输入内容取消已选原因（同 ArUpi） */
+$('layer').addEventListener('change',function(e){var el=e.target;if(el.hasAttribute&&el.hasAttribute('data-ccr')){S.ccr=+el.getAttribute('data-ccr');S.cct='';var ta=$('cct');if(ta)ta.value=''}});
+$('layer').addEventListener('input',function(e){var el=e.target;if(el.id==='cct'){S.cct=el.value.slice(0,60);if(S.cct){S.ccr=-1;document.querySelectorAll('[data-ccr]').forEach(function(r){r.checked=false})}}});
+document.querySelectorAll('[data-lang]').forEach(function(b){b.addEventListener('click',function(){LANG=b.getAttribute('data-lang');document.querySelectorAll('[data-lang]').forEach(function(x){x.className=x===b?'on':''});draw()})});
+document.querySelectorAll('[data-tab]').forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-tab');document.querySelectorAll('[data-tab]').forEach(function(x){var on=x===b;x.setAttribute('aria-selected',on?'true':'false');var p=$('p-'+x.getAttribute('data-tab'));if(p)p.hidden=!on})})});
+$('jumps').innerHTML=JGROUPS.map(function(g){return '<div class="jg"><div class="jgh"><b>'+g[0]+'</b><span>'+g[1]+'</span></div><div class="jgb">'+g[2].map(function(j){return '<button data-j="'+j[0]+'">'+j[1]+'</button>'}).join('')+'</div></div>'}).join('');
+$('jumps').addEventListener('click',function(e){var b=e.target.closest('[data-j]');if(b)jump(b.getAttribute('data-j'))});
+function drawSims(){$('sims').innerHTML=[['ok','正常'],['wrong','验证码不正确'],['sendfail','验证码发送失败']].map(function(x){return '<button data-sim="'+x[0]+'" class="'+((SIM.otp||'ok')===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('');var gg=$('simg');if(gg)gg.innerHTML=[['off','未配置（默认）'],['on','已配置（演示 2%）']].map(function(x){return '<button data-gift="'+x[0]+'" class="'+(SIM.gift===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('');var w=$('simw');if(w)w.innerHTML=[['on','开：不显示通道'],['off','关：显示通道']].map(function(x){return '<button data-aw="'+x[0]+'" class="'+(SIM.aw===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')}
+if($('simg'))$('simg').addEventListener('click',function(e){var b=e.target.closest('[data-gift]');if(b){SIM.gift=b.getAttribute('data-gift');drawSims();draw()}});
+if($('simw'))$('simw').addEventListener('click',function(e){var b=e.target.closest('[data-aw]');if(b){SIM.aw=b.getAttribute('data-aw');if(SIM.aw==='on')S.ch=null;else S.ch=S.ch||'c1';if(S.range&&fixedShown().indexOf(+S.range.slice(1))<0)S.range=null;drawSims();draw()}});
+drawSims();$('sims').addEventListener('click',function(e){var b=e.target.closest('[data-sim]');if(b){SIM.otp=b.getAttribute('data-sim');drawSims()}});
+document.querySelectorAll('[data-open-state]').forEach(function(b){b.addEventListener('click',function(){document.querySelector('[data-tab=proto]').click();jump(b.getAttribute('data-open-state'));var p=document.querySelector('.phone');if(p&&p.scrollIntoView)p.scrollIntoView({block:'center'})})});
+/* 演示：所有进行中订单各自倒计时；到 0 按订单生效 */
+setInterval(function(){
+ S.orders.slice().forEach(function(e){var o=e.o,f=e.f;if(f.sendLeft>0)f.sendLeft--;
+  if(o.phase==='pay'){o.sec--;if(o.sec<=0){o.sec=0;if(o.same){failE(e,'exp',true);return}o.phase='timeout';setRec(o.no,'q');if(S.order===o&&S.screen==='cashier'){S.screen='timeout';S.sheet=false;if(['cxConfirm','cfcancel','submitting'].indexOf(S.overlay)>-1)S.overlay=null}draw()}}
+  if(o.phase==='pay'||o.phase==='confirm'||o.phase==='timeout'){ttlOf(o);if(o.ttl>0)o.ttl--;
+   if(o.phase==='timeout'&&o.ttl<=0)failE(e,'exp',true);
+   else if(o.phase==='confirm'&&o.kyc==='drop'&&o.ttl<=0)failE(e,'kyc',true)}});
+ if(S.screen!=='reconnect'&&allDrops().some(function(e){return e.o.ttl===180})){if(S.screen==='cashier')S.dropPend=true;else if(!S.overlay)S.overlay='dropAlert'}
+ if(S.screen==='recharge'||S.screen==='records'||S.overlay==='blocked'||S.overlay==='dropAlert')draw();
+ else{updTimes();updTtl();updSend();var d=dropEs();if(d.length)document.querySelectorAll('[data-bt]').forEach(function(x){x.textContent=mmss(d[0].o.ttl)});drawMev()}
+},1000);
+document.addEventListener('click',function(e){var b=e.target.closest('[data-mev]');if(!b)return;var v=b.getAttribute('data-mev'),i=v.lastIndexOf('|');mev(v.slice(0,i),v.slice(i+1))});
+/* 只供原型自检用 */
+window.__m={S:function(){return S},jump:jump,act:act,mev:mev,E:E};window.__proto={S:function(){return S},jump:jump,act:act,draw:draw,set:function(k,v){S[k]=v;draw()},simSet:function(k,v){SIM[k]=v},ev:{ev10:ev10,evOk:evSuccess,evDrop:evDrop,evExp:function(){evFail('exp')},evKyc:function(){evFail('kyc')}}};
+reset();draw();
+})();
+
+</script>
+</body></html>
