@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>代理介绍监控</title>
+<style>
+:root{--p:#2468ac;--p2:#3a7cc0;--pl:#eaf2fb;--bd:#e0e0e6;--tx:#333639;--tx2:#767c82;--ok:#18a058;--err:#d03050;--warn:#f0a020}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.6 v-sans,system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f7f9;color:var(--tx)}
+.lay{display:flex;min-height:100vh}
+.side{width:210px;flex:none;background:#fff;border-right:1px solid #efeff5;padding:10px 0}
+.logo{height:50px;display:flex;align-items:center;gap:8px;padding:0 18px;font-weight:700;color:var(--p);font-size:16px}
+.logo i{width:26px;height:26px;border-radius:6px;background:var(--p);display:inline-block}
+.mg{padding:8px 18px;color:var(--tx2);font-size:13.5px;display:flex;justify-content:space-between}
+.mi{padding:9px 18px 9px 38px;font-size:13.5px;color:var(--tx);cursor:default;position:relative}
+.mi.on{background:var(--pl);color:var(--p);font-weight:500}
+.mi.on::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:var(--p)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hd{height:56px;background:#fff;border-bottom:1px solid #efeff5;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:13px;color:var(--tx2)}
+.hd b{color:var(--tx)}
+.tabs-bar{background:#fff;padding:6px 16px;border-bottom:1px solid #efeff5}
+.tabs-bar span{display:inline-block;padding:3px 12px;border:1px solid var(--p);color:var(--p);border-radius:3px;font-size:12.5px;background:var(--pl)}
+.ct{padding:16px 16px 90px}
+.card{background:#fff;border-radius:3px;padding:16px;margin-bottom:12px}
+.nw{position:relative;display:inline-block}
+.nw::after{content:"NEW";position:absolute;top:-9px;right:-30px;background:#ff4d4f;color:#fff;font:700 9px/14px Arial,sans-serif;padding:0 4px;border-radius:7px;box-shadow:0 1px 3px rgba(255,77,79,.45);pointer-events:none}
+.sf{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
+.fi{display:flex;align-items:center;gap:10px}
+.fi>label{color:var(--tx);white-space:nowrap}
+.in{height:34px;border:1px solid var(--bd);border-radius:3px;padding:0 10px;font:inherit;font-size:14px;color:var(--tx);background:#fff;width:200px}
+select.in{width:170px}
+.in:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 2px rgba(36,104,172,.15)}
+.btn{height:34px;padding:0 16px;border-radius:3px;font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--bd);background:#fff;color:var(--tx);white-space:nowrap}
+.btn:hover{border-color:var(--p);color:var(--p)}
+.btn.pri{background:var(--p);border-color:var(--p);color:#fff}
+.btn.pri:hover{background:var(--p2);color:#fff}
+.alertbar{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:3px;background:#fdf0f2;border:1px solid #f5c2cc;color:#a1243c;margin-bottom:12px;font-size:13.5px;flex-wrap:wrap}
+.alertbar a{color:var(--p);cursor:pointer;text-decoration:underline}
+.alertbar.ok{background:#edf8f2;border-color:#bfe6cf;color:#1d7a46}
+.tbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tbar .sp{flex:1}
+.hint{font-size:12.5px;color:var(--tx2)}
+.tw{overflow-x:auto;border:1px solid #efeff5;border-radius:3px}
+table.nt{border-collapse:collapse;width:100%;min-width:1100px;font-size:13.5px}
+.nt th{background:#fafafc;font-weight:500;color:var(--tx);padding:11px 10px;border-bottom:1px solid #efeff5;text-align:center;white-space:nowrap}
+.nt td{padding:10px;border-bottom:1px solid #efeff5;text-align:center;white-space:nowrap;color:var(--tx)}
+.nt tbody tr:hover td{background:#f7f9fc}
+.nt td.l{text-align:left}
+.nt .empty td{color:#999;height:90px}
+.dm{font-family:Consolas,Menlo,monospace;font-size:13px}
+.tag{display:inline-block;padding:0 8px;border-radius:3px;font-size:12px;line-height:22px;border:1px solid transparent}
+.t-use,.t-ok{color:#18a058;background:#e7f5ee;border-color:#b6e0c9}
+.t-spare{color:var(--p);background:var(--pl);border-color:#bcd3ec}
+.t-off{color:#8a8f96;background:#f3f3f5;border-color:#e0e0e6}
+.t-bad{color:var(--err);background:#fbe9ed;border-color:#f2bdc9}
+.lnk{color:var(--p);cursor:pointer}
+.lnk:hover{text-decoration:underline}
+.lnk.go{color:var(--ok)}
+.lnk+.lnk{margin-left:12px}
+.cnt{color:var(--p);text-decoration:underline;cursor:pointer}
+.exp{color:var(--err)}
+.pg{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:var(--tx2)}
+.pg span.n{display:inline-block;min-width:28px;height:28px;line-height:26px;text-align:center;border:1px solid var(--p);color:var(--p);border-radius:3px}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none}
+.mdl{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:4px;width:620px;max-width:94vw;max-height:88vh;display:none;flex-direction:column;z-index:201;box-shadow:0 6px 28px rgba(0,0,0,.2)}
+.mdl.wide{width:900px}
+.mh{padding:16px 22px 10px;display:flex;justify-content:space-between;align-items:center;flex:none}
+.mh b{font-size:16px;font-weight:500}.mh .x{cursor:pointer;color:#999;font-size:18px;line-height:1}
+.mb{padding:8px 22px 6px;overflow:auto;min-height:0}
+.mf{padding:12px 22px 18px;text-align:right;flex:none}
+.mf .btn{margin-left:10px}
+.fr{display:flex;align-items:flex-start;margin-bottom:16px}
+.fr .k{flex:0 0 120px;text-align:right;padding:6px 12px 0 0;color:var(--tx)}
+.fr .k i{color:var(--err);font-style:normal;margin-right:3px}
+.fr .v{flex:1;min-width:0}
+.fr .v .in{width:100%}
+.fr .v .in.s{width:140px}
+.fr .v textarea.in{height:64px;padding:6px 10px;resize:vertical}
+.fr .h{display:block;color:var(--tx2);font-size:12.5px;margin-top:4px}
+.fr .err{display:block;color:var(--err);font-size:12.5px;margin-top:4px}
+.fr .u{margin-left:8px;color:var(--tx2)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;padding-top:3px}
+.pill{padding:4px 14px;border:1px solid var(--bd);border-radius:3px;cursor:pointer;font-size:13px;user-select:none;background:#fff}
+.pill.on{border-color:var(--p);color:#fff;background:var(--p)}
+.dlg{z-index:220;width:520px}
+.dlg .mh b::before{content:"⚠";color:var(--warn);margin-right:8px}
+.cfm{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.cfm th,.cfm td{border:1px solid #efeff5;padding:7px 9px;text-align:left}
+.cfm th{background:#fafafc;font-weight:500;width:110px}
+.cfm .chg{color:var(--err)}
+.sync td .ok{color:var(--ok)}.sync td .bad{color:var(--err)}
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.15);padding:9px 16px;border-radius:3px;z-index:400;font-size:13.5px;display:none}
+.toast::before{content:"✔";color:var(--ok);margin-right:8px}
+.toast.warn::before{content:"!";color:#fff;background:var(--warn);border-radius:50%;display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;font-weight:700;font-size:11px}
+
+/* ===== 原型演示（非产品内容） ===== */
+.demobtn{position:fixed;left:16px;bottom:18px;background:#fff;color:#6C4FE0;border:2px dashed #9b8cf0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer;z-index:60;box-shadow:0 2px 10px rgba(108,79,224,.18);font-size:13px}
+.dmk{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:150;display:none}
+.demo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:1200px;max-width:96vw;max-height:92vh;background:#fff;border:2px dashed #9b8cf0;border-radius:8px;z-index:151;display:none;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.25);font-size:13px}
+.demo .dh{padding:11px 16px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;flex:none}
+.demo .dh b{font-size:14px}
+.demo .pt{display:inline-block;font-size:11px;color:#6C4FE0;background:#f1edff;border:1px solid #d9d0fb;border-radius:3px;padding:0 6px;margin-right:8px;font-weight:600}
+.demo .x{cursor:pointer;color:#999;font-size:20px;line-height:1}
+.demo .db{padding:12px 16px 16px;overflow:auto;min-height:0}
+.dgrid{display:grid;grid-template-columns:270px 1fr 340px;gap:14px}
+.box{border:1px solid #ebebf2;border-radius:6px;padding:10px 12px;min-width:0}
+.box h4{font-size:12.5px;color:#4b3aa8;margin-bottom:8px}
+.sc{display:flex;flex-direction:column;gap:6px}
+.scb{text-align:left;border:1px solid #e3dcfb;background:#faf9ff;border-radius:4px;padding:6px 9px;font:inherit;font-size:12px;cursor:pointer;color:#333;line-height:1.5}
+.scb:hover{border-color:#b9acf3}
+.scb.on{border-color:#6C4FE0;background:#ece6ff;box-shadow:inset 3px 0 0 #6C4FE0}
+.scb small{display:block;color:#888}
+.chips{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid #e6e8eb;border-radius:5px;padding:6px 9px;font-size:12px}
+.chip .dm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.chip .src{font-size:11px;color:#98a2b0}
+.chip.use{border-color:#52c41a;background:#f6ffed}
+.chip.dead{border-color:#ffccc7;background:#fff1f0}
+.chip.dead .dm{text-decoration:line-through;color:#cf1322}
+.res{font-size:12.5px;margin-bottom:8px;padding:7px 10px;border-radius:4px;line-height:1.6}
+.res.ok{background:#f6ffed;border:1px solid #b7eb8f;color:#237804}
+.res.no{background:#fff7e6;border:1px solid #ffd591;color:#ad4e00}
+.res.err{background:#fff1f0;border:1px solid #ffccc7;color:#a8071a}
+.lg{border:1px solid #ebebf2;border-radius:5px;max-height:240px;overflow:auto;font-size:12px}
+.lg div{padding:5px 10px;border-bottom:1px dashed #eee;line-height:1.6}
+.lg div:last-child{border-bottom:0}
+.lg .t{color:#999;margin-right:6px}
+.lg .bad{color:#cf1322}.lg .good{color:#237804}.lg .sys{color:#6C4FE0}
+.phone{border:1px solid #e6e8eb;border-radius:14px;background:#1f1f2b;padding:10px;margin-bottom:10px}
+.screen{background:#fff;border-radius:8px;height:100px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#666;text-align:center;padding:10px}
+.toastm{background:rgba(0,0,0,.78);color:#fff;border-radius:6px;padding:8px 12px;font-size:12px;max-width:90%}
+.tg{border-radius:8px;overflow:hidden;border:1px solid #d5dde5}
+.tg-hd{height:44px;background:#517da2;color:#fff;display:flex;align-items:center;gap:8px;padding:0 10px}
+.tg-hd .av{width:30px;height:30px;border-radius:50%;background:#7ac1e4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.tg-hd .nm{font-size:13px;font-weight:600;line-height:1.2}.tg-hd .st{font-size:11px;opacity:.75}
+.tg-bd{background:#cfdcc5 linear-gradient(160deg,#d6e2c4,#b9cfb0);padding:10px;min-height:160px}
+.bub{background:#fff;border-radius:8px;padding:7px 9px;box-shadow:0 1px 1px rgba(0,0,0,.12);margin-bottom:8px}
+.bub pre{font:11.5px/1.5 Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;white-space:pre-wrap;word-break:break-all;color:#1f2d3a}
+.bub .tm{text-align:right;font-size:10.5px;color:#8aa;margin-top:2px}
+.tg-empty{color:#5e7356;font-size:12px;text-align:center;padding-top:50px}
+
+/* ===== 需求说明抽屉（V3 用蓝色） ===== */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:120;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column;font-size:13px}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid var(--p);display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.dhead b{font-size:14px}.dhead .x{cursor:pointer;color:#aaa;font-size:20px;line-height:1}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:var(--p);color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:60;box-shadow:-2px 0 8px rgba(36,104,172,.3)}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid var(--p);color:#222;line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#eef4fb;border:1px solid #d3e2f3;padding:8px 10px;text-align:center;font-weight:600;color:#1d4f82;white-space:nowrap}
+.prd table.t td{border:1px solid #e6ebf1;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f3f8fd,#e7f0fa);border:1px solid #c9dcf0;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:var(--p);font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#16365a;background:#fff;border:1px solid #d3e2f3;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#1d4f82}
+.prd .br.key{background:#f3f8fd;border-left:4px solid var(--p)}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:var(--p);color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd .br table.t{margin:8px 0 2px}
+.prd ol.dev{padding-left:0;list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;font-size:12.5px;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:var(--p);color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+@media (max-width:1100px){.dgrid{grid-template-columns:1fr}.side{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.sw{display:inline-block;width:38px;height:20px;border-radius:10px;background:#c9cdd4;position:relative;cursor:pointer;vertical-align:middle;transition:.15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--ok)}.sw.on::after{left:20px}
+.chk{display:inline-flex;align-items:center;gap:6px;margin-right:16px;cursor:pointer;user-select:none}
+.chk i{width:15px;height:15px;border:1px solid var(--bd);border-radius:3px;display:inline-block;background:#fff;position:relative}
+.chk.on i{background:var(--p);border-color:var(--p)}
+.chk.on i::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+</style>
+</head>
+<body>
+<div class="lay">
+  <aside class="side">
+    <div class="logo"><i></i>V3 中台</div>
+    <div class="mg">会员管理 <span>›</span></div>
+    <div class="mg">财务管理 <span>›</span></div>
+    <div class="mg" style="color:var(--p)">风控管理 <span>⌄</span></div>
+    <div class="mi on"><span class="nw">代理介绍监控</span></div>
+    <div class="mg">报表管理 <span>›</span></div>
+    <div class="mg">系统管理 <span>›</span></div>
+  </aside>
+
+  <div class="main">
+    <div class="hd"><div>风控管理 / <b>代理介绍监控</b></div><div>admin ▾</div></div>
+    <div class="tabs-bar"><span>代理介绍监控 ✕</span></div>
+    <div class="ct">
+      <div class="card">
+        <div class="sf">
+          <div class="fi"><label>商户</label><input class="in" id="qName" placeholder="商户名称或站点编号" autocomplete="off"></div>
+          <div class="fi"><label>状态</label><select class="in" id="qState"><option value="">全部</option><option value="1">已启用</option><option value="0">未启用</option></select></div>
+          <button class="btn pri" id="btnQ">查询</button>
+          <button class="btn" id="btnR">重置</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tbar"><button class="btn pri" id="btnAdd">新增</button><span class="hint">到播报时间，系统统计该商户的代理介绍情况，发到对应的 Telegram 群。</span></div>
+        <div class="tw">
+          <table class="nt" style="min-width:1150px">
+            <thead><tr><th>商户</th><th>国家</th><th>状态</th><th>播报时间（当地）</th><th>监控周期</th><th>排名人数</th><th>名单每档最多列</th><th>Telegram 群 ID</th><th>最近播报</th><th>操作</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+        <div class="pg">共 <span id="tot">0</span> 条 <span class="n">1</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑弹窗 -->
+<div class="mask" id="mask"></div>
+<div class="mdl" id="mdl">
+  <div class="mh"><b id="mTitle">编辑代理介绍监控</b><span class="x" id="mx">✕</span></div>
+  <div class="mb">
+    <div class="fr"><div class="k"><i>*</i>商户</div><div class="v"><div id="fName" style="padding-top:6px"></div><select class="in" id="fSel" style="display:none"></select><span class="h" id="fSelH" style="display:none">只能选还没配置过的商户</span></div></div>
+    <div class="fr"><div class="k">启用</div><div class="v" style="padding-top:5px"><span class="sw" id="fSw"></span></div></div>
+    <div class="fr"><div class="k"><i>*</i>播报时间</div><div class="v"><select class="in s" id="fTime"></select><span class="u">每天一次，按商户所在国家的当地时间</span></div></div>
+    <div class="fr"><div class="k"><i>*</i>监控周期</div><div class="v" style="padding-top:5px" id="fCyc"></div></div>
+    <div class="fr"><div class="k"><i>*</i>排名人数</div><div class="v"><input class="in s" id="fTop" type="number" min="1" max="50"><span class="u">每个周期列前几名，1~50</span></div></div>
+    <div class="fr"><div class="k"><i>*</i>名单每档最多列</div><div class="v"><input class="in s" id="fMax" type="number" min="1" max="100"><span class="u">个，超出的显示「另有 X 个未列出」</span></div></div>
+    <div class="fr"><div class="k"><i>*</i>Telegram 群 ID</div><div class="v"><input class="in" id="fChat" placeholder="如 -5526179270，或公开群的 @用户名" autocomplete="off"><span class="err" id="fErr" style="display:none"></span><span class="h">使用中台统一的机器人，需先把机器人拉进该群并给发言权限</span></div></div>
+  </div>
+  <div class="mf"><button class="btn" id="mc">取消</button><button class="btn pri" id="ms">保存</button></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 原型演示 -->
+<div class="demobtn" id="demoBtn">▶ 群消息预览（原型演示）</div>
+<div class="dmk" id="dmk"></div>
+<div class="demo" id="demo" style="width:900px">
+  <div class="dh"><div><span class="pt">原型演示</span><b>Telegram 群里收到的消息</b></div><span class="x" id="dx">✕</span></div>
+  <div class="db">
+    <div style="display:grid;grid-template-columns:230px 1fr;gap:14px">
+      <div class="box"><h4>选择场景</h4><div class="sc" id="sc"></div></div>
+      <div class="box"><h4>群聊效果</h4>
+        <div class="tg"><div class="tg-hd"><div class="av">AR</div><div><div class="nm">缅甸维护群</div><div class="st">机器人 · 每天 10:00 播报</div></div></div>
+        <div class="tg-bd" id="tgbd"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 需求说明 -->
+<div class="handle" id="handleDoc">需求说明</div>
+<div class="dmask" id="dmask"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><b>需求说明 · 代理介绍监控（Telegram 自动播报）</b><span class="x" id="closeDoc">✕</span></div>
+  <div class="dbody prd">
+
+    <div class="h1">一、改造页面</div>
+    <div class="note">📌 本说明书只写业务规则本身，样子和交互直接看原型。</div>
+    <table class="t">
+      <tr><th style="width:150px">页面</th><th>改动点</th></tr>
+      <tr><td>中台 · 风控管理 · 代理介绍监控（新增）</td><td>新增 / 编辑 / 删除商户配置：商户、是否启用、播报时间、监控周期、排名人数、名单每档最多列几个、Telegram 群 ID。</td></tr>
+      <tr><td>Telegram 群消息（新增）</td><td>到播报时间自动发出两部分内容：长期没有介绍新下级的代理名单；近 7 / 15 / 30 天介绍新下级的排名。</td></tr>
+    </table>
+
+    <div class="h1">二、功能描述与业务规则</div>
+    <div class="keybox"><div class="kt">🎯 核心结论</div>
+      <div class="kf">每天按商户当地时间播报一次，把「长期没介绍新下级的代理」和「近期介绍排名」自动发到该商户自己的 Telegram 群，运营不用再拉数据。</div>
+      <div class="kf">「没介绍」看距上次介绍过了多久，按 7 / 15 / 30 天分三档，每个代理只出现在最严重的一档；排名按新增下级人数，并显示其中有充值的人数。</div>
+    </div>
+
+    <div class="br key"><span class="bn">1</span><b>统计哪些代理</b><span class="kb">核心</span><br>历史上至少介绍过 1 个下级的代理，且代理本身状态正常。从来没有介绍过下级的会员不算代理，不进名单。</div>
+    <div class="br"><span class="bn">2</span><b>什么算「介绍了新会员」</b><br>以该代理为上级的会员，注册时间落在统计时间内，就算一个新增下级；不要求充值。</div>
+    <div class="br key"><span class="bn">3</span><b>无介绍名单（三档互斥）</b><span class="kb">核心</span><br>按「距离上次介绍新下级的时间」划分，每个代理只进一档：
+      <table class="t"><tr><th>档位</th><th>距上次介绍</th></tr>
+      <tr><td style="text-align:center">7 天无介绍</td><td>7～14 天</td></tr>
+      <tr><td style="text-align:center">15 天无介绍</td><td>15～29 天</td></tr>
+      <tr><td style="text-align:center">30 天无介绍</td><td>30 天及以上</td></tr></table>
+      距上次介绍不足 7 天的代理不进任何名单。名单每行显示：代理ID、上次介绍日期、距今天数；按距今天数从大到小排。</div>
+    <div class="br key"><span class="bn">4</span><b>介绍排名</b><span class="kb">核心</span><br>近 7 天、近 15 天、近 30 天各一份，按新增下级人数从多到少排，人数相同按代理ID从小到大。每行显示：名次、代理ID、新增人数、其中有充值的人数。没有新增的代理不上榜。</div>
+    <div class="br"><span class="bn">5</span><b>有充值的人数</b><br>新增下级中，累计充值次数 ≥ 1 的会员数（不限定充值发生在哪天）。</div>
+    <div class="br"><span class="bn">6</span><b>近 N 天的算法</b><br>从播报时刻往前推 N × 24 小时；只播报在「监控周期」里勾选的周期，未勾选的周期，对应的名单档和排名都不出现。</div>
+    <div class="br"><span class="bn">7</span><b>播报时间与次数</b><br>每个商户每天只在设定的当地时间播报一次；同一天不重复发送。播报时间按商户所在国家的时区。</div>
+    <div class="br key"><span class="bn">8</span><b>消息格式</b><span class="kb">核心</span><br>固定中文；一次播报 = 开头 + 若干部分，部分之间空一行，不加序号。顺序：先无介绍名单（30 天档 → 15 天档 → 7 天档），再介绍排名（近 7 天 → 15 天 → 30 天）；未勾选的周期整段不出现。
+      <table class="t"><tr><th style="width:110px">部分</th><th>格式</th></tr>
+      <tr><td style="text-align:center">开头</td><td>第一行：【国家 站点编号 商户名｜代理介绍监控】月-日 时:分（当地）；第二行：代理总数 N。</td></tr>
+      <tr><td style="text-align:center">无介绍档</td><td>标题：N 天无介绍（距上次 A～B 天）共 X 个；30 天档写「距上次 30 天及以上」。每行：代理ID ｜ 上次 月-日 ｜ N 天。</td></tr>
+      <tr><td style="text-align:center">排名</td><td>标题：近 N 天介绍排名。每行：名次. 代理ID ｜ 新增 X 人 ｜ 有充值 Y 人。</td></tr>
+      <tr><td style="text-align:center">没有数据</td><td>无介绍档没有代理：N 天无介绍：无；排名没有人上榜：近 N 天介绍排名：无。</td></tr>
+      <tr><td style="text-align:center">超出上限</td><td>名单列满「名单每档最多列」个后，最后加一行：另有 X 个未列出。</td></tr></table>
+      只显示代理ID，不显示昵称、手机号等个人信息；人数、天数用千分位数字。消息太长拆成多条时按「一行」为单位拆，标题不能单独落在一条的末尾，后面的条不重复开头。读数失败时只发开头第一行，下面一行写「数据读取失败，今日未能统计」。</div>
+    <div class="br"><span class="bn">9</span><b>配置规则</b><br>新增时从还没配置过的商户里选一个，一个商户只能有一条配置；删除后该商户不再播报，可以重新新增。启用时，播报时间、监控周期（至少勾一个）、排名人数（1~50）、名单每档最多列（1~100）、群 ID 都必填；未启用的商户不播报。群 ID 可填数字 ID 或公开群的 @用户名。</div>
+
+    <div class="h1">三、限制条件</div>
+    <table class="t">
+      <tr><th style="width:150px">项</th><th>说明</th></tr>
+      <tr><td>数据范围</td><td>只含该商户自己的代理和会员，不跨商户汇总。</td></tr>
+      <tr><td>数据时效</td><td>按播报那一刻的数据统计，发出后不更新。</td></tr>
+      <tr><td>读数失败</td><td>某商户当天读数失败时，只影响该商户，不影响其他商户。</td></tr>
+      <tr><td>发送失败</td><td>明确发送失败时重试一次，仍失败则当天不再补发；发送结果不明（超时）时不重发。</td></tr>
+      <tr><td>不包含</td><td>不提供数据接口，不提供代理名单导出，不对代理做任何自动处理（只通知）。</td></tr>
+    </table>
+
+    <div class="h1">四、开发注意事项</div>
+    <ol class="dev">
+      <li>全部是新增：一个新的定时任务 + 中台一个新配置页，不改现有页面、流程和数据表（统计用的是各商户现有的会员数据）。</li>
+      <li>定时、按国家时区判断播报时间、当天只发一次、失败重试、机器人密钥不进日志，这些照「在线人数播报」的现有做法。</li>
+      <li>各商户分别统计，一个商户超时或出错不影响其他商户；统计要避免一次性扫全表，先拿缅甸站的真实数据量试跑耗时，必要时补索引、各站错开执行。</li>
+      <li>V1 里没有上级的会员，上级存的是本人ID，统计时要排除，不能当成「自己介绍自己」。</li>
+      <li>「有充值」要用和会员列表充值次数一致的口径，上线前拿同一个会员对一遍。</li>
+      <li>代理「状态正常」按现有会员状态判断；被冻结、封禁的代理不统计。</li>
+      <li>Telegram 单条消息有字数上限，名单长时按「一行代理」为单位拆成多条发送，不能把一行截断。</li>
+      <li>群 ID 按商户单独保存；机器人沿用中台统一的那一个，上线前要把机器人拉进缅甸维护群并给发言权限。</li>
+      <li>上线顺序：先只开缅甸 ar044，观察一周消息量和运营反馈，再给其他商户开。</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const rows=[
+ {id:1044,code:'ar044',name:'6lottery',cty:'缅甸',on:1,time:'10:00',cyc:[7,15,30],top:10,max:30,chat:'-5526179270',last:'12-08 10:00'}
+];
+const pool=[
+ {id:1001,code:'ar001',name:'ARwin',cty:'印度'},{id:1002,code:'ar002',name:'Arbet',cty:'印度'},
+ {id:1003,code:'ar003',name:'91club',cty:'巴基斯坦'},{id:1004,code:'ar004',name:'Lotto88',cty:'孟加拉'}
+];
+let cur=null,editSw=0,editCyc=[];
+function render(){
+  const n=$('qName').value.trim().toLowerCase(),s=$('qState').value;
+  const list=rows.filter(r=>(!n||(r.code+r.name+r.cty).toLowerCase().includes(n))&&(s===''||String(r.on)===s));
+  $('tot').textContent=list.length;
+  $('tb').innerHTML=list.length?list.map(r=>`<tr>
+    <td>${r.code} ${r.name}</td><td>${r.cty}</td>
+    <td><span class="tag ${r.on?'t-ok':'t-off'}">${r.on?'已启用':'未启用'}</span></td>
+    <td>${r.time}</td><td>${r.cyc.length?r.cyc.join(' / ')+' 天':'-'}</td><td>${r.top}</td><td>${r.max}</td>
+    <td class="dm">${r.chat||'-'}</td><td>${r.last}</td>
+    <td><span class="lnk" onclick="openEdit(${r.id})">编辑</span><span class="lnk" style="color:var(--err)" onclick="delRow(${r.id})">删除</span></td></tr>`).join(''):'<tr class="empty"><td colspan="10">暂无数据</td></tr>';
+}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
+function drawCyc(){$('fCyc').innerHTML=[7,15,30].map(d=>`<span class="chk ${editCyc.includes(d)?'on':''}" data-d="${d}"><i></i>${d} 天</span>`).join('');
+  $('fCyc').querySelectorAll('.chk').forEach(e=>e.onclick=()=>{const d=+e.dataset.d;editCyc=editCyc.includes(d)?editCyc.filter(x=>x!==d):[...editCyc,d].sort((a,b)=>a-b);drawCyc()})}
+let adding=false;
+function fill(){
+  $('fTime').value=cur.time;$('fTop').value=cur.top;$('fMax').value=cur.max;$('fChat').value=cur.chat;
+  editCyc=[...cur.cyc];drawCyc();$('fErr').style.display='none';
+  $('mask').style.display='block';$('mdl').style.display='flex';
+}
+function openAdd(){
+  const used=rows.map(r=>r.id),left=pool.filter(p=>!used.includes(p.id));
+  if(!left.length){toast('所有商户都已配置');return}
+  adding=true;$('mTitle').textContent='新增代理介绍监控';
+  $('fName').style.display='none';$('fSel').style.display='';$('fSelH').style.display='';
+  $('fSel').innerHTML=left.map(p=>`<option value="${p.id}">${p.code} ${p.name}（${p.cty}）</option>`).join('');
+  cur={on:1,time:'10:00',cyc:[7,15,30],top:10,max:30,chat:''};editSw=1;$('fSw').className='sw on';fill();
+}
+function delRow(id){
+  const r=rows.find(x=>x.id===id);
+  if(confirm('确认删除 '+r.code+' '+r.name+' 的代理介绍监控配置？删除后该商户不再播报。')){rows.splice(rows.findIndex(x=>x.id===id),1);render();toast('删除成功')}
+}
+function openEdit(id){
+  adding=false;$('mTitle').textContent='编辑代理介绍监控';
+  $('fName').style.display='';$('fSel').style.display='none';$('fSelH').style.display='none';
+  cur=rows.find(r=>r.id===id);
+  $('fName').textContent=cur.code+' '+cur.name+'（'+cur.cty+'）';
+  editSw=cur.on;$('fSw').className='sw'+(editSw?' on':'');
+  $('fSw').className='sw'+(editSw?' on':'');fill();
+}
+function closeEdit(){$('mask').style.display='none';$('mdl').style.display='none'}
+$('fSw').onclick=()=>{editSw=editSw?0:1;$('fSw').className='sw'+(editSw?' on':'')};
+$('fTime').innerHTML=Array.from({length:24},(_,i)=>{const t=String(i).padStart(2,'0')+':00';return `<option>${t}</option>`}).join('');
+$('mx').onclick=$('mc').onclick=$('mask').onclick=closeEdit;
+$('ms').onclick=()=>{
+  const top=+$('fTop').value,max=+$('fMax').value,chat=$('fChat').value.trim();let err='';
+  if(editSw){
+    if(!editCyc.length)err='监控周期至少勾选一个';
+    else if(!(top>=1&&top<=50))err='排名人数请填 1~50';
+    else if(!(max>=1&&max<=100))err='名单每档最多列请填 1~100';
+    else if(!chat)err='请填写 Telegram 群 ID';
+    else if(!(/^-?\d+$/.test(chat)||/^@\w{4,}$/.test(chat)))err='群 ID 格式不对，填数字 ID 或 @用户名';
+  }
+  if(err){$('fErr').textContent=err;$('fErr').style.display='block';return}
+  const data={on:editSw,time:$('fTime').value,cyc:editCyc,top,max:max,chat};
+  if(adding){const p=pool.find(x=>x.id===+$('fSel').value);rows.push({...p,...data,last:'-'})}else Object.assign(cur,data);
+  closeEdit();render();toast(adding?'新增成功':'保存成功');
+};
+$('btnAdd').onclick=openAdd;$('btnQ').onclick=render;$('btnR').onclick=()=>{$('qName').value='';$('qState').value='';render()};
+render();
+
+/* 群消息预览 */
+const head='【缅甸 ar044 6lottery｜代理介绍监控】12-08 10:00（当地）\n代理总数 1,286';
+const SC=[
+ {n:'正常播报',s:'三档名单 + 三份排名',m:[head+`
+
+30 天无介绍（距上次 30 天及以上）共 9 个
+10023 ｜ 上次 10-20 ｜ 49 天
+10087 ｜ 上次 10-27 ｜ 42 天
+10112 ｜ 上次 11-03 ｜ 35 天
+……
+
+15 天无介绍（距上次 15～29 天）共 14 个
+10341 ｜ 上次 11-12 ｜ 26 天
+10298 ｜ 上次 11-16 ｜ 22 天
+……
+
+7 天无介绍（距上次 7～14 天）共 31 个
+10456 ｜ 上次 11-25 ｜ 13 天
+10477 ｜ 上次 11-27 ｜ 11 天
+……`,`近 7 天介绍排名
+1. 10005 ｜ 新增 38 人 ｜ 有充值 21 人
+2. 10011 ｜ 新增 30 人 ｜ 有充值 18 人
+3. 10019 ｜ 新增 27 人 ｜ 有充值 9 人
+……
+
+近 15 天介绍排名
+1. 10005 ｜ 新增 71 人 ｜ 有充值 40 人
+2. 10011 ｜ 新增 62 人 ｜ 有充值 35 人
+……
+
+近 30 天介绍排名
+1. 10005 ｜ 新增 140 人 ｜ 有充值 77 人
+……`]},
+ {n:'名单超出上限',s:'每档最多列 30 个',m:[head+`
+
+30 天无介绍（距上次 30 天及以上）共 52 个
+10023 ｜ 上次 10-20 ｜ 49 天
+……
+另有 22 个未列出`,`15 天无介绍（距上次 15～29 天）共 14 个
+……`]},
+ {n:'某档没有代理',s:'该档显示「无」',m:[head+`
+
+30 天无介绍：无
+
+15 天无介绍：无
+
+7 天无介绍（距上次 7～14 天）共 3 个
+10456 ｜ 上次 11-25 ｜ 13 天
+……`]},
+ {n:'只勾 7 天周期',s:'其余周期不出现',m:[head+`
+
+7 天无介绍（距上次 7～14 天）共 31 个
+……
+
+近 7 天介绍排名
+1. 10005 ｜ 新增 38 人 ｜ 有充值 21 人
+……`]},
+ {n:'读数失败',s:'该商户当天数据读不到',m:[head.split('\n')[0]+'\n数据读取失败，今日未能统计']}
+];
+$('sc').innerHTML=SC.map((x,i)=>`<button class="scb" data-i="${i}">${x.n}<small>${x.s}</small></button>`).join('');
+function show(i){document.querySelectorAll('.scb').forEach(b=>b.classList.toggle('on',+b.dataset.i===i));
+  $('tgbd').innerHTML=SC[i].m.map(t=>`<div class="bub"><pre>${t.replace(/</g,'&lt;')}</pre><div class="tm">10:00</div></div>`).join('')}
+document.querySelectorAll('.scb').forEach(b=>b.onclick=()=>show(+b.dataset.i));show(0);
+const od=()=>{$('demo').style.display='flex';$('dmk').style.display='block'},cd=()=>{$('demo').style.display='none';$('dmk').style.display='none'};
+$('demoBtn').onclick=od;$('dx').onclick=cd;$('dmk').onclick=cd;
+
+const openDoc=()=>{$('drawer').classList.add('on');$('dmask').classList.add('on')};
+const closeDoc=()=>{$('drawer').classList.remove('on');$('dmask').classList.remove('on')};
+$('handleDoc').onclick=openDoc;$('closeDoc').onclick=closeDoc;$('dmask').onclick=closeDoc;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDoc();closeEdit();cd()}});
+</script>
+</body>
+</html>
