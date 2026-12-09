@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>补单统计报表新增实际充值订单数与补单成功比例</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.5 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;background:#f5f7f9;color:#333639}
+
+/* ===== 顶栏（照工单后台） ===== */
+.topbar{height:48px;background:#fff;border-bottom:1px solid #efeff5;display:flex;align-items:center;padding:0 16px;gap:28px;font-size:14px;color:#333639}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;color:#333}
+.logo i{width:24px;height:24px;border-radius:50%;background:#18a058;display:inline-block;position:relative}
+.logo i::after{content:"";position:absolute;left:7px;top:7px;width:10px;height:10px;border-radius:50%;background:#fff}
+.tdate{color:#666;font-size:13px}
+.menu{display:flex;gap:30px;margin-left:16px}
+.menu span{display:flex;align-items:center;gap:6px;cursor:pointer;color:#333639;white-space:nowrap}
+.menu span.on{color:#2080f0;font-weight:500}
+.menu .ic{display:inline-block;width:16px;height:16px;border:1.5px solid currentColor;border-radius:3px;opacity:.75}
+.tright{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:13px;white-space:nowrap}
+.sw{display:inline-flex;align-items:center;gap:8px}
+.sw i{width:38px;height:20px;border-radius:10px;background:#dbdbdf;position:relative;display:inline-block}
+.sw i::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.red{color:#d03050}
+.bell{position:relative;width:18px;height:18px;border:1.5px solid #666;border-radius:9px 9px 3px 3px;display:inline-block}
+.bell::after{content:"0";position:absolute;top:-8px;right:-8px;background:#d03050;color:#fff;font-size:10px;line-height:14px;min-width:14px;text-align:center;border-radius:7px;padding:0 3px}
+.avatar{width:28px;height:28px;border-radius:50%;background:#18a058;display:inline-block}
+
+/* ===== 页签栏（照工单后台） ===== */
+.tabs{height:44px;background:#fff;border-bottom:1px solid #efeff5;display:flex;align-items:center;padding:0 12px;gap:8px}
+.tab{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #e0e0e6;border-radius:3px;background:#fff;font-size:13px;color:#333639;cursor:pointer}
+.tab.on{background:#2080f0;border-color:#2080f0;color:#fff}
+.tab .x{font-size:12px;opacity:.75}
+
+/* ===== 内容区 ===== */
+.wrap{padding:12px 44px 60px 12px}
+.card{background:#fff;border-radius:3px;padding:20px 24px}
+.card + .card{margin-top:12px}
+.ctitle{font-size:18px;font-weight:600;color:#1f2225;margin-bottom:18px}
+.form{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.fi{display:flex;align-items:center;gap:10px}
+.fi label{font-size:14px;color:#333639;white-space:nowrap}
+.fc{height:34px;border:1px solid #e0e0e6;border-radius:3px;background:#fff;padding:0 12px;font:inherit;font-size:14px;color:#333639;display:inline-flex;align-items:center;gap:10px;min-width:0}
+.fc.sel{width:188px;justify-content:space-between}
+.fc.sel::after{content:"";border:5px solid transparent;border-top-color:#c2c2c2;margin-top:5px}
+.fc.inp{width:188px;color:#c2c2c2}
+.fc.rng{width:368px;justify-content:space-between;color:#333639;white-space:nowrap}
+.fc.rng .ar{color:#c2c2c2;padding:0 8px}
+.fc.rng .cal{width:14px;height:13px;border:1.5px solid #c2c2c2;border-top-width:3px;border-radius:2px;display:inline-block}
+.btns{display:flex;gap:12px;margin-left:auto}
+.btn{height:34px;padding:0 14px;border-radius:3px;border:1px solid #e0e0e6;background:#fff;font:inherit;font-size:14px;color:#333639;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:#2080f0;border-color:#2080f0;color:#fff}
+.btn:hover{opacity:.88}
+
+/* ===== 表格（照 BasicTable：居中、带边框） ===== */
+.tbl{overflow-x:auto;padding-top:10px}
+table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:2170px;font-size:14px;font-variant-numeric:tabular-nums}
+.rt th,.rt td{border-right:1px solid #efeff5;border-bottom:1px solid #efeff5;padding:0 12px;text-align:center;white-space:nowrap;height:42px}
+.rt th{background:#fafafc;font-weight:500;color:#1f2225;position:relative}
+.rt thead th:first-child{border-top-left-radius:3px}
+.rt th:first-child,.rt td:first-child{border-left:1px solid #efeff5}
+.rt thead th{border-top:1px solid #efeff5}
+.rt tbody tr:hover td{background:#f3f3f5}
+
+/* NEW 角标（统一规格：只挂角标，不加背景色） */
+.nw::after{content:"NEW";position:absolute;top:-9px;right:6px;background:#ff4d4f;color:#fff;font:700 9px/14px Arial,sans-serif;padding:0 4px;border-radius:7px;box-shadow:0 1px 3px rgba(255,77,79,.45);pointer-events:none;z-index:3;letter-spacing:.3px}
+
+/* 表头问号提示 */
+.tip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border:1px solid #999;border-radius:50%;font-size:10px;line-height:1;color:#999;margin-left:4px;position:relative;cursor:help;vertical-align:1px}
+.tip .tipbox{display:none;position:absolute;top:22px;left:50%;transform:translateX(-50%);width:220px;white-space:normal;text-align:left;background:#fff;color:#333639;border-radius:3px;padding:8px 12px;font-size:13px;font-weight:400;line-height:1.6;box-shadow:0 3px 12px rgba(0,0,0,.18);z-index:20}
+.tip:hover .tipbox{display:block}
+/* 分页（照 Naive 分页） */
+.pager{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:16px 0 0;font-size:14px;color:#333639}
+.pager .pb{min-width:28px;height:28px;padding:0 4px;border:1px solid #e0e0e6;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#fff}
+.pager .pb.cur{border-color:#2080f0;color:#2080f0}
+.pager .pb.dis{color:#c2c2c2;cursor:not-allowed}
+.pager .ps{height:28px;border:1px solid #e0e0e6;border-radius:3px;padding:0 10px;display:inline-flex;align-items:center;gap:8px}
+.pager .ps::after{content:"";border:4px solid transparent;border-top-color:#c2c2c2;margin-top:4px}
+
+/* toast */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#fff;border-radius:3px;padding:10px 16px;box-shadow:0 3px 12px rgba(0,0,0,.14);z-index:300;font-size:14px;display:none;color:#333639}
+.toast::before{content:"✓";color:#18a058;font-weight:700;margin-right:8px}
+
+/* ===== 原型演示区 ===== */
+.demo{margin-top:12px;background:#fff;border:2px dashed #7fb4f5;border-radius:6px;padding:14px 16px 16px}
+.demo .dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.demo .dh b{font-size:14px}
+.demo .pt{display:inline-block;font-size:11px;color:#2080f0;background:#e8f2fe;border:1px solid #bcdcfb;border-radius:3px;padding:0 6px;font-weight:600}
+.demo .ds{font-size:12.5px;color:#888;margin-bottom:10px}
+.demo .tw{overflow-x:auto}
+.demo table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+.demo th{background:#fafafc;border:1px solid #efeff5;padding:7px 10px;white-space:nowrap;font-weight:500;text-align:center}
+.demo td{border:1px solid #efeff5;padding:7px 10px;vertical-align:middle;text-align:left}
+.demo td.c{text-align:center;white-space:nowrap}
+.tg{display:inline-block;padding:0 7px;border-radius:3px;font-size:12px;line-height:20px;white-space:nowrap}
+.tg.y{background:#e8f7ef;color:#18a058;border:1px solid #b7e5cc}
+.tg.n{background:#f5f5f7;color:#999;border:1px solid #e3e3e8}
+
+/* ===== 需求说明抽屉 ===== */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:120;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid #2080f0;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.dhead b{font-size:14px}.dhead .x{cursor:pointer;color:#aaa;font-size:20px;line-height:1}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:#2080f0;color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:60;box-shadow:-2px 0 8px rgba(32,128,240,.3)}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid #2080f0;color:#222;line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd p,.prd li{font-size:13px;line-height:1.85;color:#333}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#eef5fd;border:1px solid #cfe3fa;padding:8px 10px;text-align:center;font-weight:600;color:#1a5fa8;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f3f8ff,#e9f2fe);border:1px solid #c6ddf7;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:#2080f0;font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#1d3c63;background:#fff;border:1px solid #cfe3fa;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#1a5fa8}
+.prd .br.key{background:#f3f8ff;border-left:4px solid #2080f0}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:#2080f0;color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd .br table.t{margin:8px 0 2px}
+.prd ol.dev{padding-left:0;list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;font-size:12.5px;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:#2080f0;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+@media (max-width:900px){.menu,.tdate,.tright .sw{display:none}.wrap{padding:12px 16px 50px}.btns{margin-left:0}.fc.rng{width:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><i></i>AR</div>
+  <div class="tdate" id="today"></div>
+  <div class="menu">
+    <span><i class="ic"></i>PWA管理</span>
+    <span class="on"><i class="ic"></i>工单管理</span>
+    <span><i class="ic"></i>KYC模块</span>
+    <span><i class="ic"></i>内容管理</span>
+    <span><i class="ic"></i>系统设置</span>
+  </div>
+  <div class="tright">
+    <span class="sw"><i></i>自动刷新</span>
+    <span>系统处理中: <span class="red">1427</span></span>
+    <span>待处理: <span class="red">157</span></span>
+    <span class="bell"></span>
+    <span class="avatar"></span>
+  </div>
+</div>
+<div class="tabs">
+  <span class="tab">Welcome <span class="x">✕</span></span>
+  <span class="tab">工单列表 <span class="x">✕</span></span>
+  <span class="tab">工单配置 <span class="x">✕</span></span>
+  <span class="tab">补单记录 <span class="x">✕</span></span>
+  <span class="tab on">补单统计报表 <span class="x">✕</span></span>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <div class="ctitle">补单统计报表</div>
+    <div class="form">
+      <div class="fi"><label>商户</label><span class="fc sel">演示商户</span></div>
+      <div class="fi"><label>三方名称</label><span class="fc inp">三方名称</span></div>
+      <div class="fi"><label>日期范围</label><span class="fc rng"><span>2026-12-08 00:00:00</span><span class="ar">→</span><span>2026-12-08 23:59:59</span><span class="cal"></span></span></div>
+      <div class="btns">
+        <button class="btn pri" type="button" id="btnSearch">查询</button>
+        <button class="btn" type="button" id="btnReset">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tbl">
+      <table class="rt">
+        <thead><tr>
+          <th style="width:150px">三方名称</th>
+          <th style="width:120px">三方通道ID</th>
+          <th style="width:180px">商户名称</th>
+          <th style="width:150px">存款未到账工单数量</th>
+          <th style="width:150px">存款未到账工单金额</th>
+          <th style="width:150px">提交查询数量</th>
+          <th style="width:150px">查询成功数量</th>
+          <th style="width:110px">补单成功数</th>
+          <th style="width:110px">补单失败数</th>
+          <th style="width:110px">首补成功率</th>
+          <th style="width:110px">二补成功率</th>
+          <th style="width:110px">三补成功率</th>
+          <th style="width:110px">总提交成功率</th>
+          <th style="width:110px">实际成功率</th>
+          <th style="width:170px" class="nw">实际充值订单数<span class="tip">?<span class="tipbox">按充值订单号去重后的订单数：同一笔订单被重复提了多张工单，只算 1 笔，所以可能小于「存款未到账工单数量」</span></span></th>
+          <th style="width:170px" class="nw">补单成功订单数<span class="tip">?<span class="tipbox">按充值订单去重统计：同一笔充值订单不论提了几张工单、补了几次，只算 1 笔</span></span></th>
+          <th style="width:150px" class="nw">总补单成功比例</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span class="pb dis">‹</span><span class="pb cur">1</span><span class="pb dis">›</span>
+      <span class="ps">10 / 页</span>
+    </div>
+  </div>
+
+  <div class="demo">
+    <div class="dh"><span class="pt">原型演示</span><b>红色 NEW 角标是本次新增的三列，其余列不变；金额、笔数为演示数据</b></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="handle" id="handleDoc">需求说明</div>
+<div class="dmask" id="dmask"></div>
+
+<!-- ================= 需求说明抽屉 ================= -->
+<div class="drawer" id="drawer">
+  <div class="dhead"><b>补单统计报表 · 新增实际充值订单数与补单成功比例 · 需求说明</b><span class="x" id="closeDoc">✕</span></div>
+  <div class="dbody prd">
+
+    <div class="h1">一、改造页面</div>
+    <div class="note">📌 本说明书只写业务规则本身，样子和交互直接看原型，带红色 NEW 角标的是新增。</div>
+    <table class="t">
+      <tr><th style="width:250px">页面</th><th>改动点</th></tr>
+      <tr><td>工单管理 → 补单统计报表</td><td>列表最右侧依次新增「实际充值订单数」「补单成功订单数」「总补单成功比例」三列；「实际充值订单数」「补单成功订单数」列名旁都带「?」，鼠标移上去分别提示"按充值订单号去重"的含义</td></tr>
+    </table>
+
+    <div class="h1">二、功能描述与业务规则</div>
+    <div class="keybox">
+      <div class="kt">🎯 核心结论</div>
+      <div class="kf">按充值订单看结果：同一笔充值订单不论提了几张工单、补了几次，都只算一笔</div>
+      <div class="kf">总补单成功比例 = 补单成功订单数 ÷ 实际充值订单数，最大 100%，能直接看出这批订单最终到账了多少、还剩多少没到账</div>
+      <div class="kf">三列和同一行的工单数量是同一批数据，筛选条件一起生效</div>
+    </div>
+
+    <div class="br key"><span class="bn">01</span><b>实际充值订单数</b><span class="kb">核心</span>：该行存款未到账工单对应的充值订单号去重后的数量。同一笔订单被会员重复提了多张工单，只算 1 笔，所以它小于等于「存款未到账工单数量」。</div>
+
+    <div class="br key"><span class="bn">02</span><b>补单成功订单数</b><span class="kb">核心</span>：该行充值订单中，由系统自动处理完成（自动补单查到到账，或三方回调到账）的订单数，同样按订单去重。一笔订单只要有一张工单是系统自动处理完成的，就算这笔订单到账。
+      <table class="t">
+        <tr><th style="width:230px">订单情况</th><th>是否计入补单成功订单数</th></tr>
+        <tr><td>补单查询 1 次就到账</td><td>计 1 笔</td></tr>
+        <tr><td>补单 3 次，第 3 次才到账</td><td>计 1 笔，不是 3 笔</td></tr>
+        <tr><td>补单 3 次都没到账，转人工后客服手动处理到账</td><td>不计</td></tr>
+        <tr><td>会员对同一订单提了 2 张工单，其中 1 张已到账</td><td>计 1 笔</td></tr>
+        <tr><td>补单未到账，仍在处理中或已超时</td><td>不计</td></tr>
+      </table>
+    </div>
+
+    <div class="br key"><span class="bn">03</span><b>总补单成功比例</b><span class="kb">核心</span>：补单成功订单数 ÷ 实际充值订单数，保留 2 位小数，加「%」显示，如 82.61 %；实际充值订单数为 0 时显示 0.00 %。</div>
+
+    <div class="br"><span class="bn">04</span><b>只算系统自动到账</b>：客服手动处理完成的订单不计入补单成功订单数，但仍计入实际充值订单数，所以会拉低总补单成功比例。系统自动到账里不区分是补单查询促成的还是三方回调到账的，两种都算补单成功。</div>
+
+    <div class="br"><span class="bn">05</span><b>数字会变化</b>：订单后续到账了，再次查询同一日期范围时，补单成功订单数和总补单成功比例会随之增加。</div>
+
+    <div class="h1">三、限制条件</div>
+    <table class="t">
+      <tr><th style="width:120px">项</th><th>说明</th></tr>
+      <tr><td>范围</td><td>只统计存款未到账类工单；筛选条件、分组方式和现有各列一致</td></tr>
+      <tr><td>适用页面</td><td>只加在补单统计报表，补单记录页不加</td></tr>
+    </table>
+
+    <div class="h1">四、开发注意事项</div>
+    <ol class="dev">
+      <li>三列和现有各列用同一批工单（同样的商户、通道、日期范围和自动补单类型过滤），在现有的那一次统计里一起算出来，不要另起一套查询。</li>
+      <li>按充值订单号去重，不是按工单去重。到账以工单上的「彩票平台已到账」状态为准，并且工单是由系统自动处理完成的；客服手动处理完成的工单不计。同一订单下多张工单时取「任一符合即算到账」。</li>
+      <li>现有的「补单成功数」「实际成功率」是按补单请求次数累计的，一笔订单补多次会被多次计入，不能拿来当订单数用，本次这两列不改。</li>
+      <li>三列的列名三种语言文案都要加；这个报表没有导出，不用动导出。</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+function pad(n){return n<10?'0'+n:''+n;}
+var d=new Date();
+$('today').textContent=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+
+/* 前十一列取自 2026-12-08 演示商户 线上页面；实际充值订单数、补单成功订单数为演示数据 */
+var rows=[
+  ['三方通道A',10001,46,95790,123,123,123,0,'8.70','4.35','82.61','100.00',46,38],
+  ['三方通道B',10002,68,912466,172,172,5,167,'13.24','1.47','76.47','2.91',66,9],
+  ['三方通道C',10003,232,450653,530,530,24,506,'19.40','1.29','67.67','4.53',226,41],
+  ['三方通道D',10004,57,37991,40,40,5,35,'14.04','1.75','17.54','12.50',57,8],
+  ['三方通道E',10005,158,400287,331,331,31,300,'17.09','8.86','56.33','9.37',152,36],
+  ['三方通道F',10006,112,588207,313,313,0,313,'7.14','0.00','87.50','0.00',112,14],
+  ['三方通道G',10007,45,133815,124,124,2,122,'11.11','0.00','86.67','1.61',44,6],
+  ['三方通道H',10008,323,607171,323,323,18,305,'99.69','0.00','0.00','5.57',310,301],
+  ['三方通道I',10009,20,29363,24,24,24,0,'90.00','0.00','10.00','100.00',20,19],
+  ['三方通道J',10010,11,56650,11,11,0,11,'100.00','0.00','0.00','0.00',11,11],
+  ['三方通道K',10011,45,900258,111,111,0,111,'22.22','0.00','68.89','0.00',45,11],
+  ['三方通道L',10012,33,36750,32,32,7,25,'96.97','0.00','0.00','21.88',33,12]
+];
+function fmt(n){return n.toLocaleString('en-US');}
+function pct(a,b){return b===0?'0.00 %':(a/b*100).toFixed(2)+' %';}
+$('tb').innerHTML=rows.map(function(r){
+  return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>演示商户</td><td>'+fmt(r[2])+'</td><td>'+fmt(r[3])+'.00</td><td>'+fmt(r[4])+'</td><td>'+fmt(r[5])+'</td><td>'+fmt(r[6])+'</td><td>'+fmt(r[7])+'</td><td>'+r[8]+' %</td><td>'+r[9]+' %</td><td>'+r[10]+' %</td><td>'+r[11]+' %</td><td>'+pct(r[5],r[2])+'</td><td>'+fmt(r[12])+'</td><td>'+fmt(r[13])+'</td><td>'+pct(r[13],r[12])+'</td></tr>';
+}).join('');
+
+var tm=null;
+function toast(msg){var t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(tm);tm=setTimeout(function(){t.style.display='none';},2000);}
+$('btnSearch').onclick=function(){toast('查询成功');};
+$('btnReset').onclick=function(){toast('已重置');};
+
+function openDoc(){$('drawer').classList.add('on');$('dmask').classList.add('on');}
+function closeDoc(){$('drawer').classList.remove('on');$('dmask').classList.remove('on');}
+$('handleDoc').onclick=openDoc;$('closeDoc').onclick=closeDoc;$('dmask').onclick=closeDoc;
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDoc();});
+})();
+</script>
+</body>
+</html>
