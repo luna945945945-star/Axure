@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>USDT 地址总绑定数 + 单类型绑定数</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f2f3f7;color:#333;min-height:100vh}
+
+/* 顶部切换 */
+.topbar{display:flex;align-items:center;gap:10px;padding:14px 28px 0}
+.topbar .tt{font-size:15px;font-weight:700;color:#222;margin-right:14px}
+.tabs{display:flex;gap:6px}
+.tabs button{font:inherit;font-size:13px;border:1px solid #d3caf5;background:#fff;color:#4b3aa8;border-radius:6px;padding:6px 16px;cursor:pointer}
+.tabs button.on{background:#6C4FE0;color:#fff;border-color:#6C4FE0}
+.cfgNow{margin-left:auto;margin-right:60px;font-size:12.5px;color:#666;background:#fff;border:1px solid #e6e1fb;border-radius:6px;padding:5px 12px}
+.cfgNow b{color:#6C4FE0;font-size:14px;margin:0 2px}
+.view{display:none}.view.on{display:block}
+
+/* ============ 老后台 参数配置（照 uat ParameterConfig.cshtml + 截图） ============ */
+.admin{margin:14px 60px 40px 28px;background:#fff;border-radius:4px;display:flex;min-height:640px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-family:"Microsoft YaHei","微软雅黑",Arial,sans-serif;color:#464a53}
+.side{width:192px;border-right:1px solid #eee;padding:8px 0;flex:0 0 auto;font-size:13px}
+.side .grp{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;color:#6C4FE0;font-weight:600}
+.side .grp i{font-style:normal;color:#999;font-size:11px}
+.side a{display:block;padding:8px 16px 8px 26px;color:#555;text-decoration:none;font-size:13px}
+.side a.cur{color:#6C4FE0;background:#f4f1ff}
+.side a.sub{color:#6C4FE0}
+.main{flex:1;padding:6px 0 30px;min-width:0}
+.prevRow{color:#999;font-size:12px;padding:4px 18px 8px;border-bottom:1px solid #f0f0f0}
+.secTitle{display:flex;align-items:center;gap:8px;padding:12px 10px 10px;border-bottom:1px solid #eee}
+.secTitle i{width:4px;height:20px;background:#ffb800;border-radius:2px}
+.secTitle b{font-size:20px;font-weight:600;color:#222}
+.cfgRow{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid #eee;position:relative}
+.cfgRow .lb{width:180px;text-align:right;padding-right:14px;font-weight:600;color:#333;font-size:13px;flex:0 0 auto;position:relative}
+.cfgRow input{width:180px;height:30px;border:1px solid #e6e6e6;border-radius:2px;padding:0 10px;font:inherit;font-size:13px;color:#333;outline:none}
+.cfgRow input:focus{border-color:#6C4FE0}
+.cfgRow .hint{margin-left:10px;color:#666;font-size:12.5px;flex:1;min-width:0}
+.cfgRow .btn{margin-right:50px;height:30px;line-height:30px;padding:0 14px;background:#1e9fff;color:#fff;border:none;border-radius:2px;font:inherit;font-size:13px;cursor:pointer;flex:0 0 auto}
+.cfgRow.hl{background:#fffafa}
+.nextTitle{opacity:.6}
+
+/* 新增 / 改名角标 */
+.new{position:absolute;background:#f5222d;color:#fff;font-size:9px;font-weight:700;line-height:1;padding:3px 5px;border-radius:8px 8px 8px 2px;box-shadow:0 2px 6px rgba(245,34,45,.35);pointer-events:none;letter-spacing:.3px;z-index:6;top:-9px;right:-2px;font-style:normal}
+.lb .new{top:-12px;right:6px}
+
+/* layui 风格提示 */
+.lmsg{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.72);color:#fff;font-size:13px;padding:11px 20px;border-radius:3px;z-index:200;display:none;max-width:460px;text-align:center;line-height:1.6}
+.lmsg.on{display:block}
+
+/* ============ 前台演示 ============ */
+.stage{display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:16px 60px 40px 28px;flex-wrap:wrap}
+.demo{width:300px;background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:12.5px;color:#555}
+.demo h3{font-size:13px;color:#6C4FE0;margin-bottom:6px}
+.demo p{line-height:1.7;margin-bottom:10px;color:#888;font-size:12px}
+.demo .scenes{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.demo .scenes button{font:inherit;font-size:12px;text-align:left;border:1px solid #d3caf5;background:#f7f5ff;color:#4b3aa8;border-radius:6px;padding:6px 10px;cursor:pointer;line-height:1.5}
+.demo .scenes button:hover{border-color:#6C4FE0}
+.demo .scenes button.on{background:#6C4FE0;color:#fff;border-color:#6C4FE0}
+.demo .who{background:#fafbfc;border:1px solid #eef0f3;border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.85;color:#555}
+.demo .who b{color:#333;font-weight:600}
+.demo .who .k{color:#999;display:inline-block;width:92px;vertical-align:top}
+.demo .who .v{display:inline-block;width:calc(100% - 92px)}
+.demo .steps{margin:10px 0 0;padding:8px 10px;background:#fff7f7;border:1px solid #ffd6d6;border-radius:6px;font-size:12px;line-height:1.8;color:#8a2b2b}
+.demo .steps b{color:#c0392b}
+.demo .ctl{margin-top:10px;border-top:1px dashed #e3e5ea;padding-top:10px;font-size:12px;color:#666;line-height:2}
+.demo .ctl label{margin-right:10px;cursor:pointer;white-space:nowrap}
+.demo .ctl .mini{font:inherit;font-size:11.5px;border:1px solid #ddd;background:#fff;border-radius:4px;padding:1px 8px;cursor:pointer;color:#555}
+.demo .sub{font-size:11.5px;color:#aaa;margin-top:10px;line-height:1.7}
+
+.phone{width:395px;height:832px;border-radius:36px;background:#111;padding:10px;box-shadow:0 10px 40px rgba(0,0,0,.25);flex:0 0 auto}
+.screen{width:375px;height:812px;border-radius:28px;overflow:hidden;background:#F2F2F1;position:relative;display:flex;flex-direction:column;color:#1E2637}
+.navbar{height:46px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;flex:0 0 auto;z-index:5}
+.navbar .lft{position:absolute;left:12px;top:0;height:100%;display:flex;align-items:center;cursor:pointer}
+.navbar .lft svg{width:20px;height:20px}
+.navbar .ttl{font-size:18px;line-height:18px;font-weight:600;color:#1E2637}
+.page{flex:1;overflow-y:auto;position:relative;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+
+/* USDT Address 列表页（照 uat views/wallet/Withdraw/USDT） */
+.USDT{padding:5px 12px 15px;color:#768096}
+.card{background:#fff;border-radius:5px;margin-bottom:13px;padding-bottom:5px}
+.card-top{background:linear-gradient(90deg,#1fb86a 0%,#0ed38c 100%);height:35px;border-radius:5px 5px 0 0;position:relative}
+.card-top .chainLogo{position:absolute;top:50%;left:10px;transform:translateY(-50%);width:25px;height:25px;padding:4px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.card-top .chainLogo svg{width:100%;height:100%}
+.card-top span{position:absolute;top:50%;left:40px;right:10px;transform:translateY(-50%);font-size:13px;font-weight:500;line-height:16px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-top em{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:10.5px;background:rgba(0,0,0,.18);color:#fff;border-radius:3px;padding:0 5px}
+.card-mid{padding:15px;display:flex;flex-direction:column;border-bottom:.5px solid #eceef2}
+.card-mid span{margin:5px 0}
+.card-mid span:first-child{color:#1E2637;font-size:13px;font-weight:600}
+.card-mid span:last-child{color:#768096;font-size:12px}
+.card-sel{display:flex;align-items:center;padding:8px 10px 3px;font-size:12px;color:#1E2637;gap:6px;cursor:pointer}
+.card-sel i{width:17px;height:17px;border-radius:50%;background:#1fb86a;display:flex;align-items:center;justify-content:center}
+.card-sel i.off{background:#fff;border:1px solid #c8c9cc}
+.card-sel i svg{width:10px;height:10px}
+.empty{display:flex;flex-direction:column;align-items:center;padding:30px 0;gap:8px}
+.empty .ic{width:90px;height:70px;border-radius:8px;background:#e9eaee;position:relative}
+.empty .ic::after{content:"";position:absolute;left:22px;right:22px;top:24px;height:22px;border:2px solid #cfd2d9;border-radius:4px}
+.empty span{font-size:13px;color:#B6BCC8}
+.addTop{background:#fff;border-radius:5px;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;cursor:pointer;position:relative}
+.addTop .plus{width:44px;height:44px;border:1.5px dashed #b6bcc8;border-radius:3px;position:relative}
+.addTop .plus::before,.addTop .plus::after{content:"";position:absolute;left:50%;top:50%;background:#b6bcc8;transform:translate(-50%,-50%)}
+.addTop .plus::before{width:18px;height:1.5px}.addTop .plus::after{width:1.5px;height:18px}
+.addTop span{color:#B6BCC8;font-size:14px}
+.ghost{position:relative;border:1.5px dashed #f5222d;border-radius:5px;color:#f5222d;font-size:11.5px;padding:10px;margin-bottom:10px;background:rgba(245,34,45,.04);line-height:1.6;text-align:center}
+
+/* 添加 USDT 地址页（照 uat views/wallet/Withdraw/AddUSDT 结构） */
+.addUSDT{padding:0 12px 100px}
+.addUSDT .tip{display:flex;align-items:center;gap:8px;background:#fff;border-radius:5px;padding:10px 12px;margin:10px 0 14px;font-size:12.5px;color:#d23838;line-height:1.5}
+.addUSDT .tip i{width:16px;height:16px;border-radius:50%;background:#d23838;color:#fff;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-weight:700}
+.item{margin-bottom:16px}
+.item .label{display:flex;align-items:center;gap:6px;font-size:15px;color:#1E2637;margin-bottom:9px;font-weight:500}
+.item .label .dot{width:18px;height:18px;border-radius:50%;background:#1fb86a;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.arSelect{height:44px;background:#fff;border-radius:5px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:14px;color:#1E2637;cursor:pointer}
+.arSelect svg{width:14px;height:14px}
+.item input{width:100%;height:44px;border:none;background:#fff;border-radius:5px;padding:0 14px;font:inherit;font-size:14px;color:#1E2637;outline:none}
+.item input::placeholder{color:#B6BCC8}
+.saveBtn{margin-top:28px;height:44px;line-height:44px;border-radius:22px;text-align:center;color:#fff;font-size:16px;background:#c7cad1;cursor:not-allowed}
+.saveBtn.active{background:linear-gradient(90deg,#1fb86a 0%,#0ed38c 100%);cursor:pointer}
+
+/* 底部 van-picker 弹层 */
+.pmask{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:30;display:none}
+.pmask.on{display:block}
+.picker{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;z-index:31;transform:translateY(100%);transition:transform .22s}
+.picker.on{transform:translateY(0)}
+.picker .ph{display:flex;justify-content:space-between;align-items:center;height:44px;padding:0 16px;font-size:14px}
+.picker .ph span{cursor:pointer}
+.picker .ph .c{color:#969799}.picker .ph .o{color:#1989fa}
+.picker .cols{padding:8px 0 26px;position:relative}
+.picker .opt{height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#323233;cursor:pointer;position:relative;gap:8px}
+.picker .opt.cur{background:#f2f3f5;font-weight:600}
+
+.vmask{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:35;display:none;align-items:center;justify-content:center}
+.vmask.on{display:flex}
+.vbox{width:300px;background:#fff;border-radius:12px;padding:18px 18px 14px;text-align:center}
+.vbox b{font-size:16px;color:#1E2637}
+.vbox p{font-size:12.5px;color:#768096;margin:8px 0 12px;line-height:1.6}
+.vbox .code{display:flex;justify-content:center;gap:6px;margin-bottom:14px}
+.vbox .code span{width:34px;height:38px;border:1px solid #e3e5ea;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.vbox .ok{height:40px;line-height:40px;border-radius:20px;background:linear-gradient(90deg,#1fb86a 0%,#0ed38c 100%);color:#fff;cursor:pointer}
+
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:270px;background:rgba(0,0,0,.75);color:#fff;font-size:14px;line-height:20px;padding:10px 14px;border-radius:8px;text-align:center;z-index:40;display:none;word-break:break-word}
+.toast.on{display:block}
+.toast .new{top:-9px;right:-6px}
+
+/* 需求说明抽屉 */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:120;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid #6C4FE0;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.dhead b{font-size:14px}.dhead .x{cursor:pointer;color:#aaa;font-size:20px;line-height:1}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:#6C4FE0;color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:60;box-shadow:-2px 0 8px rgba(108,79,224,.3)}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid #6C4FE0;color:#222;line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd p,.prd li{font-size:13px;line-height:1.85;color:#333}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#f5f3ff;border:1px solid #e3dcfb;padding:8px 10px;text-align:center;font-weight:600;color:#4b3aa8;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f7f5ff,#efeaff);border:1px solid #d3caf5;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:#6C4FE0;font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#2d2366;background:#fff;border:1px solid #e3dcfb;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#4b3aa8}
+.prd .br.key{background:#f7f5ff;border-left:4px solid #6C4FE0}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:#6C4FE0;color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd ol.dev{padding-left:20px}
+.prd ol.dev li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="tt">USDT 地址 总绑定数 + 单类型绑定数</span>
+  <div class="tabs" id="tabs">
+    <button data-v="admin" class="on">老后台 · 参数配置</button>
+    <button data-v="front">前台 · USDT 地址</button>
+  </div>
+  <div class="cfgNow" id="cfgNow"></div>
+</div>
+
+<!-- ============ 老后台 ============ -->
+<div class="view on" id="v-admin">
+  <div class="admin">
+    <div class="side">
+      <div class="grp">⚙ 配置管理 <i>∨</i></div>
+      <a>外链配置</a><a class="sub">返佣配置</a><a>提现配置</a><a class="cur">参数配置</a><a>配置开关</a><a>彩票管理</a><a>游戏分类</a><a>大奖奖励配置</a><a>数据显示管理</a><a>打码量配置</a><a>Pwa防封域名配置</a><a>落地页配置</a><a>马甲包配置</a><a>H5渠道充提限制配置</a>
+    </div>
+    <div class="main">
+      <div class="prevRow">（会员通过TRX充值金额时的汇率）　…　（会员通过TRX提现金额时的汇率）</div>
+      <div class="secTitle"><i></i><b>绑定银行卡数</b></div>
+      <div id="cfgRows"></div>
+      <div class="secTitle nextTitle"><i></i><b>充值超时时间</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 前台 ============ -->
+<div class="view" id="v-front">
+  <div class="stage">
+    <div class="demo">
+      <h3>原型操作提示</h3>
+      <p>选场景看会员的 USDT Address 页；点 Add address 进添加页，点主网络看还剩哪几条链。配置值也可以去「老后台 · 参数配置」页签改，回来即生效。</p>
+      <div class="scenes" id="scenes"></div>
+      <div class="who" id="who"></div>
+      <div class="steps" id="steps"></div>
+      <div class="ctl">
+        <div>后台开启的主网络：<span id="netTg"></span></div>
+        <div><label><input type="checkbox" id="ghostTg"> 虚线标出被隐藏的 Add address / 被过滤的主网络</label></div>
+        <div><label><input type="checkbox" id="oldFeTg"> 模拟会员绕过置灰直接提交</label></div>
+        <div><button class="mini" id="resetBtn">重置本场景</button> <button class="mini" id="raceBtn" style="display:none">模拟另一设备刚绑了 BEP20</button></div>
+      </div>
+      <p class="sub">列表页、添加页的结构和文案照 uat 前端；只新增「已满主网络不出现在选择里」和新提示语（红色 NEW）。</p>
+    </div>
+
+    <div class="phone">
+      <div class="screen">
+        <div class="navbar"><div class="lft" id="navBack"><svg viewBox="0 0 24 24" fill="none" stroke="#1E2637" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></svg></div><div class="ttl" id="navTitle">USDT Address</div></div>
+        <div class="page" id="page"></div>
+        <div class="pmask" id="pmask"></div>
+        <div class="picker" id="picker">
+          <div class="ph"><span class="c" id="pCancel">Cancel</span><span class="o" id="pOk">Confirm</span></div>
+          <div class="cols" id="pCols"></div>
+        </div>
+        <div class="vmask" id="vmask"><div class="vbox"><b>Security verification</b><p>（现有短信验证流程，原型略过）</p><div class="code"><span>8</span><span>8</span><span>8</span><span>8</span><span>8</span><span>8</span></div><div class="ok" id="vOk">Confirm</div></div></div>
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lmsg" id="lmsg"></div>
+
+<div class="handle" id="handleDoc">需求说明</div>
+<div class="dmask" id="dmask"></div>
+<div class="drawer" id="drawer">
+  <div class="dhead"><b>USDT 地址总绑定数 + 单类型绑定数 · 需求说明</b><span class="x" id="closeDoc">✕</span></div>
+  <div class="dbody prd">
+
+    <div class="h1">一、改造页面</div>
+    <div class="note">📌 本说明书只写业务规则本身，样子和交互直接看原型页面。</div>
+    <table class="t">
+      <tr><th style="width:290px">页面</th><th>改动点</th></tr>
+      <tr><td>老后台 → 参数配置 → 绑定银行卡数</td><td>「USDT地址绑定数」改名「USDT地址总绑定数」；新增「USDT地址单类型绑定数」</td></tr>
+      <tr><td>前台 → USDT Address 页、Add USDT address 页</td><td>按单类型上限隐藏 Add address、过滤主网络、拦截提交</td></tr>
+      <tr><td>老后台 → 会员详情 USDT「添加」、USDT 钱包列表「新增」</td><td>按单类型上限拦截</td></tr>
+    </table>
+
+    <div class="h1">二、功能描述与业务规则</div>
+    <div class="keybox">
+      <div class="kt">🎯 核心结论</div>
+      <div class="kf">能再绑 = 合计 &lt; 总绑定数，且（单类型绑定数为 0，或所选主网络已绑 &lt; 单类型绑定数）</div>
+    </div>
+
+    <div class="br key"><span class="bn">01</span><b>配置</b><span class="kb">核心</span>：总绑定数 = 所有主网络合计上限（原配置改名，值不变）。单类型绑定数 = 每个主网络（TRC20、BEP20…）各自上限，0 为不限制，上线默认 0。单类型不为 0 时不能大于总绑定数，两项保存时都校验，不满足不保存。</div>
+
+    <div class="br key"><span class="bn">02</span><b>前台</b><span class="kb">核心</span>：已达单类型上限的主网络不出现在添加页的选择里；没有可选的主网络或合计已满时，不显示 Add address。</div>
+
+    <div class="br"><span class="bn">03</span><b>提交拦截</b>：合计已满沿用现有提示；所选主网络已满提示「This main network has reached the binding limit, please select another network」（后台提示「该主网络已达USDT地址单类型绑定数上限」）。</div>
+
+    <p style="margin:14px 0 4px;font-weight:600">例子（总 / 单类型 / 已绑 → 结果）</p>
+    <table class="t">
+      <tr><th style="width:280px">例子</th><th>结果</th></tr>
+      <tr><td>2 / 0 / TRC20×1</td><td>可再绑 1 个，哪条链都行（= 现状）</td></tr>
+      <tr><td>2 / 1 / TRC20×1</td><td>只能选 BEP20</td></tr>
+      <tr><td>1 / 1 / TRC20×1</td><td>不显示 Add address</td></tr>
+      <tr><td>3 / 1 / TRC20×1 + BEP20×1，只开这两条链</td><td>合计没满，但无链可选，不显示 Add address</td></tr>
+      <tr><td><b>异常</b>：已绑 TRC20×2 后运营改成 2 / 1</td><td>已绑地址不删、照常提现，不能新增</td></tr>
+      <tr><td><b>异常</b>：已绑 TRC20×1，后台关闭 TRC20</td><td>该地址仍计入合计；TRC20 不出现在选择里</td></tr>
+      <tr><td><b>异常</b>：绕过前端提交已满的链</td><td>按规则 03 拦截</td></tr>
+      <tr><td><b>异常</b>：停在添加页期间名额被另一设备 / 配置调小用掉</td><td>按提交那一刻的数量拦截</td></tr>
+      <tr><td><b>异常</b>：保存单类型 3、总 2，或总改成小于单类型</td><td>不保存，提示不能大于 / 不能小于</td></tr>
+    </table>
+
+    <div class="h1">三、限制条件</div>
+    <table class="t">
+      <tr><th style="width:140px">项</th><th>说明</th></tr>
+      <tr><td>适用范围</td><td>只针对 USDT 地址，其他提现方式不涉及；按站点配置</td></tr>
+      <tr><td>多语言</td><td>新增前台提示语各站语种都要有</td></tr>
+    </table>
+
+    <div class="h1">四、开发注意事项</div>
+    <ol class="dev">
+      <li>前台、后台会员详情、USDT 钱包列表三处添加用同一套判断；「是否显示 Add address」「可选主网络」由服务端算好返回，前端不自己算。</li>
+      <li>服务端先上线；前端取不到可选主网络时照常全部显示，靠提交拦截兜底。</li>
+    </ol>
+
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- 全局状态：后台配置 + 会员数据 ---------- */
+const CFG={bank:1,M:1,N:0,ewallet:1,newupi:1,upi:1,fastupi:2,phone:0};
+const NETS=[{id:'trc',name:'TRON(TRC20)',open:true},{id:'bep',name:'BSC(BEP20)',open:true},{id:'erc',name:'ETH(ERC20)',open:false}];
+const T={usdtAddr:'USDT Address',addAddr:'Add address',select:'Select',noPay:'No payment method',
+  titleAdd:'Add USDT address',tipSafe:'To ensure the safety of your funds, please link your wallet',
+  selNet:'Select main network',usedAddr:'USDT Address',alias:'Address Alias',phAddr:'Please enter the USDT address',
+  phRemark:'Please enter a remark of the withdrawal address',save:'Save',
+  totalFullErr:'You have bound your USDT wallet, please contact customer service to modify it',
+  netFullErr:'This main network has reached the binding limit, please select another network'};
+const SAMPLE={trc:['****AH6y7','****Kp2Qz','****m8VrT'],bep:['****9c1E2','****a07Fd','****3bE90'],erc:['****D41c8','****7e2aF','****0Bb19']};
+
+/* ---------- 规则 ---------- */
+const openNets=()=>NETS.filter(n=>n.open);
+const cntNet=id=>S.list.filter(x=>x.net===id).length;
+const netFull=id=>CFG.N>0&&cntNet(id)>=CFG.N;   // N=0 不限制
+const totalFull=()=>S.list.length>=CFG.M;
+const allOpenFull=()=>CFG.N>0&&openNets().every(n=>netFull(n.id));
+const hideAdd=()=>totalFull()||allOpenFull();
+
+/* ---------- 场景 ---------- */
+const SCENES=[
+  {k:'a',label:'① 上线默认 填 2 0：同链也能再绑（=现状）',M:2,N:0,list:['trc'],
+   who:'总 2、单类型 0（不限制），已绑 1 个 TRC20。',res:'<b>结果：</b>显示 Add address，添加页 TRC20、BEP20 都能选。和现在配 2 一样。'},
+  {k:'b',label:'② 填 2 1：已绑 TRC20 → 只剩 BEP20 可选',M:2,N:1,list:['trc'],
+   who:'总 2、单类型 1，已绑 1 个 TRC20。',res:'<b>结果：</b>显示 Add address；添加页主网络只剩 BEP20（TRC20 不出现）。绑完回来按钮消失。'},
+  {k:'c',label:'③ 填 1 1：已绑 TRC20 → 不显示 Add',M:1,N:1,list:['trc'],
+   who:'总 1、单类型 1，已绑 1 个 TRC20。',res:'<b>结果：</b>合计满了，Add address 不显示。'},
+  {k:'d',label:'④ 填 3 1：开启的链都满了 → 不显示 Add',M:3,N:1,list:['trc','bep'],
+   who:'总 3、单类型 1，后台只开 TRC20、BEP20，各绑 1 个。',res:'<b>结果：</b>合计 2 &lt; 3，但没有可选的链了，Add address 不显示。勾上 ERC20：按钮出现，只能选 ERC20。'},
+  {k:'e',label:'异常⑤ 配置调小：已绑 2 个 TRC20，改成 2 1',M:2,N:1,list:['trc','trc'],old:true,
+   who:'原来 N=0，会员绑了 2 个 TRC20；运营改成单类型 1。',res:'<b>结果：</b>两个地址不删、照常能选来提现；合计已满，不能再新增。'},
+  {k:'f',label:'异常⑥ 已绑的链被后台关闭',M:2,N:1,list:['trc'],closed:['trc'],
+   who:'总 2、单类型 1，已绑 TRC20；之后后台关闭 TRC20。',res:'<b>结果：</b>TRC20 地址仍占 1 个合计名额；添加页只剩 BEP20，可再绑 1 个。'},
+  {k:'g',label:'异常⑦ 绕过过滤，硬选已满的链提交',M:2,N:1,list:['trc'],oldFe:true,
+   who:'总 2、单类型 1，已绑 TRC20。模拟会员绕过前端，提交 TRC20。',res:'<b>结果：</b>提交被拦，提示「This main network has reached the binding limit…」，不生成地址。'},
+  {k:'h',label:'异常⑧ 停在添加页期间名额被别处用掉',M:2,N:1,list:['trc'],race:true,
+   who:'总 2、单类型 1，已绑 TRC20。会员停在添加页（选着 BEP20），期间另一台设备绑了 BEP20。',res:'<b>操作：</b>点 Add address → 点左侧「模拟另一设备刚绑了 BEP20」→ 填完保存。<br><b>结果：</b>按提交那一刻的数量拦下，提示合计已满，不生成地址。'}
+];
+
+const S={scene:null,list:[],page:'list',sel:0,chain:null,ghost:false,oldFe:false,pickTmp:null};
+
+function setScene(sc){
+  S.scene=sc;CFG.M=sc.M;CFG.N=sc.N;
+  NETS.forEach(n=>n.open=n.id!=='erc'&&!(sc.closed||[]).includes(n.id));
+  S.list=sc.list.map((net,i)=>({net,addr:SAMPLE[net][sc.list.slice(0,i).filter(x=>x===net).length],remark:'wallet'+(i+1),old:!!sc.old}));
+  S.oldFe=!!sc.oldFe;$('oldFeTg').checked=S.oldFe;
+  S.page='list';S.sel=0;closePicker();
+  $('raceBtn').style.display=sc.race?'':'none';
+  renderAll();
+}
+
+function renderAll(){renderCfgNow();renderScenes();renderNetTg();renderAdmin();renderPhone();}
+
+function renderCfgNow(){
+  $('cfgNow').innerHTML=`当前配置：总绑定数 M <b>${CFG.M}</b>　单类型绑定数 N <b>${CFG.N}</b>${CFG.N===0?'（不限制）':''}`;
+}
+
+function renderScenes(){
+  $('scenes').innerHTML=SCENES.map(s=>`<button class="${s===S.scene?'on':''}" data-k="${s.k}">${esc(s.label)}</button>`).join('');
+  $('scenes').querySelectorAll('button').forEach(b=>b.onclick=()=>setScene(SCENES.find(s=>s.k===b.dataset.k)));
+  const sc=S.scene;
+  const per=openNets().map(n=>`${n.name.replace(/.*\(|\)/g,'')} ${cntNet(n.id)}/${CFG.N}`).join('，');
+  $('who').innerHTML=
+    `<div><span class="k">场景说明</span><span class="v">${esc(sc.who)}</span></div>`+
+    `<div><span class="k">合计</span><span class="v"><b>${S.list.length} / ${CFG.M}</b>${totalFull()?'（已满）':''}</span></div>`+
+    `<div><span class="k">各主网络</span><span class="v"><b>${per||'无开启网络'}</b></span></div>`+
+    `<div><span class="k">Add address</span><span class="v"><b>${hideAdd()?'不显示':'显示'}</b></span></div>`;
+  $('steps').innerHTML=sc.res;
+}
+
+function renderNetTg(){
+  $('netTg').innerHTML=NETS.map(n=>`<label><input type="checkbox" data-n="${n.id}" ${n.open?'checked':''}> ${n.name.replace(/.*\(|\)/g,'')}</label>`).join('');
+  $('netTg').querySelectorAll('input').forEach(i=>i.onchange=()=>{NETS.find(n=>n.id===i.dataset.n).open=i.checked;S.chain=null;renderAll();});
+}
+
+/* ---------- 老后台 参数配置 ---------- */
+const ROWS=[
+  {k:'bank',lb:'绑定银行卡数',hint:'(一个会员账号最多只能绑定得银行卡数量)'},
+  {k:'M',lb:'USDT地址总绑定数',hint:'(所有主网络合计最多可绑定的USDT地址数量)',tag:'改名'},
+  {k:'N',lb:'USDT地址单类型绑定数',hint:'(每个主网络最多可绑定的USDT地址数量,0为不限制)',tag:'NEW'},
+  {k:'ewallet',lb:'电子钱包绑定数量',hint:'(电子钱包绑定数量)'},
+  {k:'newupi',lb:'New Upi绑定数量',hint:'(New Upi绑定数量)'},
+  {k:'upi',lb:'Upi绑定数量',hint:'(绑定数量)'},
+  {k:'fastupi',lb:'Fast Upi绑定数量',hint:'(Fast Upi绑定数量)'},
+  {k:'phone',lb:'单手机号银行卡绑定数量',hint:'(限制单个手机号在同站点绑定的银行卡数量上限,0为不限制)'}
+];
+function renderAdmin(){
+  $('cfgRows').innerHTML=ROWS.map(r=>`
+    <div class="cfgRow ${r.tag?'hl':''}">
+      <span class="lb">${r.lb}${r.tag?`<em class="new">${r.tag}</em>`:''}</span>
+      <input type="number" id="in_${r.k}" value="${CFG[r.k]}" ${(r.k==='phone'||r.k==='N')?'':'data-pos="1"'}>
+      <span class="hint">${esc(r.hint)}</span>
+      <button class="btn" data-k="${r.k}">确认保存</button>
+    </div>`).join('');
+  // 照现有输入限制：首位只能 1-9，其余只能数字（单手机号那行可填 0）
+  $('cfgRows').querySelectorAll('input[data-pos]').forEach(i=>i.oninput=()=>{
+    i.value=i.value.length===1?i.value.replace(/[^1-9]/g,''):i.value.replace(/\D/g,'');
+  });
+  $('cfgRows').querySelectorAll('.btn').forEach(b=>b.onclick=()=>saveCfg(b.dataset.k));
+}
+function saveCfg(k){
+  const v=$('in_'+k).value.trim();
+  if(v===''||!/^\d+$/.test(v)){lmsg('请输入正整数');return;}
+  const n=+v;
+  if(k==='N'&&n>0&&n>CFG.M){lmsg('USDT地址单类型绑定数不能大于USDT地址总绑定数');return;}
+  if(k==='M'&&CFG.N>0&&n<CFG.N){lmsg('USDT地址总绑定数不能小于USDT地址单类型绑定数');return;}
+  CFG[k]=n;lmsg('保存成功');renderCfgNow();renderScenes();renderPhone();
+}
+let lt;function lmsg(m){const e=$('lmsg');e.textContent=m;e.classList.add('on');clearTimeout(lt);lt=setTimeout(()=>e.classList.remove('on'),1800);}
+
+/* ---------- 前台 ---------- */
+const chainSvg={
+  trc:'<svg viewBox="0 0 24 24" fill="none" stroke="#1fb86a" stroke-width="1.8" stroke-linejoin="round"><path d="M3 4l17 3.5-8.5 13z"/><path d="M3 4l8.5 16.5M20 7.5L9 10.5"/></svg>',
+  bep:'<svg viewBox="0 0 24 24" fill="#1fb86a"><path d="M12 3l3 3-3 3-3-3zM6 9l3 3-3 3-3-3zM18 9l3 3-3 3-3-3zM12 15l3 3-3 3-3-3zM12 9.5l2.5 2.5-2.5 2.5-2.5-2.5z"/></svg>',
+  erc:'<svg viewBox="0 0 24 24" fill="none" stroke="#1fb86a" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2l7 10.5-7 4-7-4z"/><path d="M5 14l7 8 7-8-7 4z"/></svg>'
+};
+const netName=id=>NETS.find(n=>n.id===id).name;
+
+function renderPhone(){S.page==='add'?renderAdd():renderList();}
+
+function renderList(){
+  $('navTitle').textContent=T.usdtAddr;
+  let addHtml='';
+  if(hideAdd()){
+    if(S.ghost)addHtml=`<div class="ghost">此处的「${T.addAddr}」已隐藏（${totalFull()?'合计已满 '+S.list.length+'/'+CFG.M:'开启的主网络都已达单类型上限'}）<em class="new">NEW</em></div>`;
+  }else addHtml=`<div class="addTop" id="btnAdd"><div class="plus"></div><span>${T.addAddr}</span></div>`;
+  $('page').innerHTML=`<div class="USDT">
+    ${S.list.length?S.list.map((it,i)=>`
+      <div class="card">
+        <div class="card-top"><div class="chainLogo">${chainSvg[it.net]}</div><span>${esc(netName(it.net))}</span>${it.old?'<em>调整前已绑</em>':''}${NETS.find(n=>n.id===it.net).open?'':'<em>主网络已关闭</em>'}</div>
+        <div class="card-mid"><span>${esc(it.addr)}</span><span>${esc(it.remark)}</span></div>
+        <div class="card-sel" data-i="${i}"><i class="${i===S.sel?'':'off'}">${i===S.sel?'<svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2"><path d="M2 6.2l2.6 2.6L10 3.4"/></svg>':''}</i>${T.select}</div>
+      </div>`).join(''):`<div class="empty"><div class="ic"></div><span>${T.noPay}</span></div>`}
+    ${addHtml}
+  </div>`;
+  $('page').querySelectorAll('.card-sel').forEach(el=>el.onclick=()=>{S.sel=+el.dataset.i;renderList();});
+  if($('btnAdd'))$('btnAdd').onclick=()=>{S.page='add';S.chain=null;S.addr='';S.remark='';renderAdd();};
+}
+
+function selectable(id){return S.oldFe?true:!netFull(id);}
+function defaultChain(){const f=openNets().find(n=>selectable(n.id));return f?f.id:null;}
+
+function renderAdd(){
+  $('navTitle').textContent=T.titleAdd;
+  if(!S.chain||!NETS.find(n=>n.id===S.chain&&n.open))S.chain=defaultChain();
+  const act=S.chain&&(S.addr||'').trim()&&(S.remark||'').trim();
+  $('page').innerHTML=`<div class="addUSDT">
+    <div class="tip"><i>!</i><span>${T.tipSafe}</span></div>
+    <div class="item"><div class="label"><span class="dot">₮</span>${T.selNet}</div>
+      <div class="arSelect" id="arSel"><span>${S.chain?esc(netName(S.chain)):''}</span><svg viewBox="0 0 16 16" fill="none" stroke="#768096" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg></div></div>
+    <div class="item"><div class="label"><span class="dot">≡</span>${T.usedAddr}</div>
+      <input id="inAddr" placeholder="${T.phAddr}" value="${esc(S.addr||'')}"></div>
+    <div class="item"><div class="label"><span class="dot">✎</span>${T.alias}</div>
+      <input id="inRemark" maxlength="20" placeholder="${T.phRemark}" value="${esc(S.remark||'')}"></div>
+    <div class="saveBtn ${act?'active':''}" id="btnSave">${T.save}</div>
+  </div>`;
+  $('arSel').onclick=openPicker;
+  $('inAddr').oninput=e=>{S.addr=e.target.value.replace(/[^\w\/]/ig,'');e.target.value=S.addr;$('btnSave').classList.toggle('active',!!(S.chain&&S.addr.trim()&&(S.remark||'').trim()));};
+  $('inRemark').oninput=e=>{S.remark=e.target.value;$('btnSave').classList.toggle('active',!!(S.chain&&(S.addr||'').trim()&&S.remark.trim()));};
+  $('btnSave').onclick=()=>{if(!$('btnSave').classList.contains('active')){toast('（先填地址和别称，可随便填）');return;}$('vmask').classList.add('on');};
+}
+
+function openPicker(){
+  S.pickTmp=S.chain;
+  // 已达单类型上限的主网络直接不出现在列表里（过滤，不置灰）
+  const hidden=S.oldFe?[]:openNets().filter(n=>!selectable(n.id));
+  $('pCols').innerHTML=openNets().filter(n=>selectable(n.id)).map(n=>
+    `<div class="opt ${n.id===S.pickTmp?'cur':''}" data-n="${n.id}">${esc(n.name)}</div>`).join('')+
+    (S.ghost&&hidden.length?`<div class="ghost" style="margin:6px 16px 0">已过滤：${hidden.map(n=>esc(n.name)).join('、')}（已达单类型上限）<em class="new">NEW</em></div>`:'');
+  $('pCols').querySelectorAll('.opt').forEach(o=>o.onclick=()=>{
+    if(o.classList.contains('dis'))return;
+    S.pickTmp=o.dataset.n;$('pCols').querySelectorAll('.opt').forEach(x=>x.classList.toggle('cur',x===o));
+  });
+  $('pmask').classList.add('on');$('picker').classList.add('on');
+}
+function closePicker(){$('pmask').classList.remove('on');$('picker').classList.remove('on');}
+$('pCancel').onclick=closePicker;$('pmask').onclick=closePicker;
+$('pOk').onclick=()=>{S.chain=S.pickTmp;closePicker();renderAdd();};
+
+$('vOk').onclick=()=>{
+  $('vmask').classList.remove('on');
+  if(totalFull()){toast(T.totalFullErr);return;}
+  if(netFull(S.chain)){toast(T.netFullErr,true);return;}
+  const used=S.list.filter(x=>x.net===S.chain).length;
+  S.list.push({net:S.chain,addr:SAMPLE[S.chain][Math.min(used,2)],remark:S.remark.trim()});
+  S.page='list';toast('Added successfully');renderScenes();renderList();
+};
+
+$('navBack').onclick=()=>{if(S.page==='add'){S.page='list';renderList();}else toast('（模拟：返回提现页）');};
+$('ghostTg').onchange=e=>{S.ghost=e.target.checked;renderPhone();};
+$('oldFeTg').onchange=e=>{S.oldFe=e.target.checked;S.chain=null;renderPhone();};
+$('resetBtn').onclick=()=>setScene(S.scene);
+$('raceBtn').onclick=()=>{if(S.list.length>=CFG.M){toast('（已经满了，先重置场景）');return;}S.list.push({net:'bep',addr:SAMPLE.bep[cntNet('bep')],remark:'other device'});renderScenes();toast('（模拟：另一台设备已绑 BEP20）');};
+
+let tt;
+function toast(msg,isNew){const t=$('toast');t.innerHTML=esc(msg)+(isNew?'<em class="new">NEW</em>':'');t.style.position='absolute';t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
+
+/* ---------- 页签 / 抽屉 ---------- */
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  $('tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  $('v-admin').classList.toggle('on',b.dataset.v==='admin');$('v-front').classList.toggle('on',b.dataset.v==='front');
+  if(b.dataset.v==='admin')renderAdmin();else{renderScenes();renderPhone();}
+});
+const openDoc=()=>{$('drawer').classList.add('on');$('dmask').classList.add('on');};
+const closeDoc=()=>{$('drawer').classList.remove('on');$('dmask').classList.remove('on');};
+$('handleDoc').onclick=openDoc;$('closeDoc').onclick=closeDoc;$('dmask').onclick=closeDoc;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDoc();});
+
+setScene(SCENES[0]);
+</script>
+</body>
+</html>
