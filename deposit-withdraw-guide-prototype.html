@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>充提引导</title>
+<style>
+:root{--p:#6C4FE0;--pl:#f1edff;--lp:#7752FD}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.5 "Microsoft YaHei","微软雅黑","PingFang SC","Helvetica Neue",Arial,sans-serif;background:#f2f3f7;color:#333}
+b,strong,th{font-weight:600}
+.new{position:relative}
+.new::after{content:"NEW";position:absolute;top:-9px;right:-30px;background:#ff4d4f;color:#fff;font:700 9px/14px Arial,sans-serif;padding:0 4px;border-radius:7px;z-index:2;white-space:nowrap}
+/* ===== 老后台页面（照线上「提现引导」页） ===== */
+.ptop{background:#fff;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-top:3px solid #222}
+.ptop .pt{font-size:18px;color:#1e88e5}
+.crumb{font-size:13px;color:#999}.crumb b{color:#333;font-weight:400}
+.wrap{padding:14px 44px 90px 8px}
+.card{background:#fff;padding:18px 0 20px}
+.sbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding:0 0 0 0}
+.sf{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.sf label{font-weight:600;color:#333;font-size:14px;margin-left:12px}.sf label:first-child{margin-left:0}
+.sf select{height:36px;border:1px solid #e6e6e6;border-radius:2px;padding:0 10px;font:inherit;color:#555;background:#fff;min-width:150px}
+.sb{display:flex;gap:8px}
+.b-q,.b-a{height:34px;padding:0 14px;border:0;border-radius:2px;background:var(--lp);color:#fff;font:inherit;font-size:12.5px;cursor:pointer}
+.b-r{height:34px;padding:0 14px;border:1px solid #ddd;border-radius:2px;background:#fff;color:#333;font:inherit;font-size:12.5px;cursor:pointer}
+.tabs{display:flex;border-bottom:1px solid #e6e6e6;margin-bottom:16px}
+.tabs span{padding:0 22px;height:40px;line-height:40px;font-size:14px;cursor:pointer;color:#333;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs span.on{color:#7752FD;border-bottom-color:#7752FD;font-weight:600}
+.tabs em{font-style:normal}
+.tip{color:#999;margin:6px 0 10px;font-size:13.5px}
+.tw{overflow-x:auto}
+table.tb{width:100%;border-collapse:collapse;min-width:1180px;font-size:14px}
+table.tb th{background:#f2f2f2;padding:13px 16px;text-align:left;white-space:nowrap;color:#333;border-bottom:1px solid #e6e6e6}
+table.tb td{padding:12px 16px;border-bottom:1px solid #eee;white-space:nowrap;color:#333}
+table.tb td.c{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+table.tb tr.nr td{background:#faf8ff}
+.on{color:#16a34a}.off{color:#999}.red{color:#e53935}
+.lb{display:inline-block;height:26px;line-height:26px;padding:0 11px;border:0;border-radius:2px;color:#fff;font:inherit;font-size:12px;cursor:pointer;margin-right:10px;background:#1E9FFF}
+.lb.d{background:#FF5722}
+.tag{display:inline-block;font-size:11px;padding:0 5px;border-radius:2px;margin-left:4px;line-height:17px}
+.tag.cz{background:#fff3e0;color:#e65100}
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;display:none;align-items:center;justify-content:center}
+.mask.show{display:flex}
+.mbox{width:1100px;max-width:96vw;max-height:92vh;background:#fff;border-radius:2px;display:flex;flex-direction:column;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+.mh{flex:none;height:44px;padding:0 18px;background:#f8f8f8;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.x{cursor:pointer;color:#999;font-size:20px;line-height:1}
+.mbody{flex:1;min-height:0;overflow:auto;padding:18px 24px 6px}
+.mf{flex:none;padding:10px 18px;border-top:1px solid #eee;display:flex;justify-content:flex-end;gap:8px}
+.fr{display:flex;align-items:flex-start;margin-bottom:14px}
+.fr>label{flex:0 0 120px;text-align:right;padding:8px 10px 0 0;white-space:nowrap}
+.fr>label i{color:#e53935;font-style:normal;margin-right:2px}
+.fr .f{flex:1;min-width:0}
+.fr select,.fr input[type=text]{width:100%;height:38px;border:1px solid #e6e6e6;border-radius:2px;padding:0 10px;font:inherit;color:#333;background:#fff}
+.fr select[disabled]{background:#f5f5f5;color:#888}
+.gt{color:#999;line-height:22px}
+.gt.warn{color:#c2410c}
+.gt.red{color:#e53935}
+/* 充值页签：说明收进字段名旁的 ? ，悬停显示；提现页签保持原样 */
+.qi{display:none;position:relative;width:15px;height:15px;line-height:15px;border-radius:50%;background:#c0c4cc;color:#fff;font:700 11px/15px Arial;text-align:center;margin-left:4px;cursor:help;vertical-align:1px}
+.qi:hover::after,.qi.tip-on::after{content:attr(data-tip);position:absolute;left:22px;top:-6px;z-index:5;width:300px;padding:7px 10px;background:rgba(0,0,0,.82);color:#fff;font:12px/1.6 "Microsoft YaHei",sans-serif;text-align:left;border-radius:3px;white-space:normal}
+#eMdl.rc .qi{display:inline-block}
+#eMdl.rc .wd{display:none}
+.ck{display:inline-flex;align-items:center;gap:6px;padding-top:9px;cursor:pointer}
+.lang span{display:inline-block;padding:3px 12px;margin:0 6px 6px 0;border:1px solid #ddd;border-radius:3px;cursor:pointer;user-select:none}
+.lang span.on{background:#7752FD;border-color:#7752FD;color:#fff}
+.lang span.has::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:#16a34a}
+.sn{border:1px solid #ddd}
+.sn-tb{background:#f5f5f5;border-bottom:1px solid #ddd;padding:5px 6px;display:flex;gap:4px}
+.sn-tb i{font-style:normal;min-width:28px;height:26px;line-height:24px;text-align:center;border:1px solid #ccc;border-radius:3px;background:#fff;color:#333;padding:0 6px}
+.sn-ed{min-height:170px;max-height:260px;overflow:auto;padding:10px 12px;outline:none;line-height:1.7}
+.sn-ed img{max-width:150px;display:block;margin:4px 0;border:1px solid #eee}
+.sn-ed .pgbr{margin:12px 0;border-top:2px dashed #7752FD;color:#7752FD;font-size:11px;text-align:center;line-height:18px;user-select:none}
+.cfm{width:380px;background:#fff;border-radius:2px}
+.cfm .ch{padding:10px 16px;border-bottom:1px solid #eee;background:#f8f8f8}
+.cfm .cb{padding:20px 16px;line-height:1.7}
+.cfm .cf{padding:6px 16px 14px;text-align:right}
+.cfm .cf button{margin-left:8px}
+.toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:9px 18px;border-radius:3px;z-index:400;display:none}
+/* ===== 原型演示 ===== */
+.demobtn{position:fixed;left:16px;bottom:18px;background:#fff;color:var(--p);border:2px dashed #b9a8f5;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer;z-index:60;box-shadow:0 2px 10px rgba(108,79,224,.18)}
+.demo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:1240px;max-width:97vw;max-height:95vh;background:#fff;border:2px dashed #b9a8f5;border-radius:8px;z-index:151;display:none;flex-direction:column;box-shadow:0 8px 40px rgba(0,0,0,.25)}
+.dmk{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:150;display:none}
+.dh{padding:11px 16px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;flex:none}
+.ptag{font-size:11px;color:var(--p);background:var(--pl);border:1px solid #d5c9fb;border-radius:3px;padding:0 6px;margin-right:8px;font-weight:600}
+.db{padding:12px 16px 16px;overflow:auto;min-height:0}
+.states{display:block}
+.grp{margin-bottom:18px}
+.grp-t{font-size:13.5px;font-weight:700;color:var(--p);border-left:3px solid var(--p);padding-left:8px;margin-bottom:8px}
+.grp-b{display:flex;gap:16px;flex-wrap:wrap}
+.st{flex:0 0 232px}
+.st-d b{color:#c2410c;font-weight:600}
+.smart2{display:flex;align-items:center;gap:6px;border:1px solid #ffd2d2;border-radius:6px;padding:5px 6px;background:#fff7f7}
+.smart2 span{font-size:14px}.smart2 small{display:block;color:var(--t2);font-size:7.5px}.smart2 b{font-size:9.5px}
+.smart2 em{margin-left:auto;font-style:normal;color:#16a34a;font-size:7.5px;font-weight:700}
+.ftr{position:absolute;left:0;right:0;bottom:0;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:7px 9px;box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+.ftr small{display:block;color:var(--t2);font-size:7.5px}.ftr b{font-size:10.5px}
+.ftr span{background:var(--main);color:#fff;font-weight:700;border-radius:14px;padding:5px 16px;font-size:10px}
+.pmk.bottom{align-items:flex-end}
+.sheet{width:100%;background:#fff;border-radius:12px 12px 0 0;padding:6px 0 10px}
+.sh-h{position:relative;text-align:center;font-weight:700;font-size:10.5px;padding:4px 0 8px}.sh-h b{color:var(--main)}.sh-h i{position:absolute;right:10px;font-style:normal;color:#999}
+.sh-r{padding:7px 12px;border-top:1px solid #f0f0f4;font-size:9.5px;display:flex;justify-content:space-between}
+.sh-r em{font-style:normal;font-size:7.5px;color:#16a34a;border:1px solid #bbf7d0;border-radius:3px;padding:0 3px}
+.sh-r.sel{color:var(--main);font-weight:700}.sh-r.gray{color:#999;justify-content:center}
+.inf{display:flex;justify-content:space-between;font-size:10px}.inf span{color:var(--t2);font-size:8.5px}
+.inf2{color:#c2410c;font-size:9px;margin:3px 0}.mini{text-align:center;border:1px solid var(--main);color:var(--main);border-radius:10px;padding:2px 0;font-weight:700}
+.dep.ghost{background:#fff;color:var(--main);border:1px solid var(--main)}
+.arr{display:flex;justify-content:space-between;font-size:8.5px;color:var(--t2);margin-bottom:5px}
+.arw{display:flex;align-items:center;gap:6px}.arw i{font-style:normal;font-size:16px}.arw div{flex:1;min-width:0}
+.arw small{display:block;color:var(--t2);font-size:8px}.arw small.r{color:#c2410c}.arw b{font-size:11px}
+.arw span{background:var(--main);color:#fff;border-radius:10px;padding:3px 7px;font-size:8px;font-weight:700;white-space:nowrap}
+.tst{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);color:#fff;font-size:9.5px;padding:7px 12px;border-radius:6px;white-space:nowrap}
+.tabs2{display:flex;margin:7px 0 5px;background:#fff;border-radius:7px;overflow:hidden}.tabs2 span{flex:1;text-align:center;padding:5px 0;font-weight:700;color:var(--t2)}.tabs2 span.on{background:var(--main);color:#fff}
+.st-t{font-weight:600;font-size:13px}
+.st-d{color:#888;font-size:12px;min-height:54px;margin:2px 0 8px;line-height:1.5}
+/* 手机：充值页（示意，照 V1 充值页结构） */
+.phone{width:232px;height:470px;border:8px solid #1f1f24;border-radius:28px;position:relative;overflow:hidden;--main:#f95959;--bg1:#f7f8ff;--bg2:#fff;--t1:#1e2637;--t2:#768096;--hd:linear-gradient(90deg,#ff8e89,#f95959)}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;font-family:Arial,sans-serif;color:var(--t1);background:var(--bg1);font-size:10px}
+.nav{height:30px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;font-weight:700;font-size:12px;position:relative}
+.nav em{position:absolute;left:9px;font-style:normal;font-size:13px}
+.pg{flex:1;overflow:hidden;padding:6px 7px}
+.bal{border-radius:8px;padding:7px 10px;background:linear-gradient(135deg,#ff9c8f,#f95959);color:#fff;font-size:9px}.bal b{display:block;font-size:15px}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0 4px}
+.cats div{height:40px;border-radius:6px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8.5px;color:var(--t2)}
+.cats div i{font-style:normal;font-size:13px;line-height:1.2}
+.cats div.sel{background:var(--main);color:#fff;font-weight:700}
+.howto{display:inline-flex;align-items:center;gap:3px;color:var(--main);font-weight:700;font-size:9.5px;margin:2px 2px 5px;position:relative}
+.howto::after{content:"NEW";position:absolute;top:-7px;right:-26px;background:#ff4d4f;color:#fff;font:700 7.5px/11px Arial;padding:0 3px;border-radius:5px}
+.box{background:#fff;border-radius:7px;padding:6px 7px;margin-bottom:5px}
+.box .bt{font-weight:700;font-size:9.5px;margin-bottom:4px}
+.chs{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.chs div{border:1px solid #e5e7ef;border-radius:5px;padding:3px 5px;font-size:8.5px;line-height:1.35}
+.chs div small{display:block;color:var(--t2);font-size:7.5px}
+.chs div.sel{border-color:var(--main);background:#fff3f3}
+.smart{border:1px dashed var(--main);border-radius:5px;padding:5px;text-align:center;color:var(--main);font-weight:700;font-size:9px}
+.amts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.amts div{border:1px solid #e5e7ef;border-radius:5px;text-align:center;padding:4px 0;font-size:9px}
+.amts div.sel{border-color:var(--main);color:var(--main);font-weight:700}
+.dep{height:26px;line-height:26px;border-radius:13px;text-align:center;background:var(--main);color:#fff;font-weight:700;font-size:11px;margin-top:5px}
+.wal{display:flex;flex-direction:column;gap:4px}
+.wal div{border:1px solid #e5e7ef;border-radius:5px;padding:5px 7px;font-size:9px;display:flex;justify-content:space-between}
+.wal div.sel{border-color:var(--main);color:var(--main);font-weight:700}
+.ord{background:#fff;border-radius:7px;padding:7px;font-size:9px;line-height:1.6}
+.ord b{color:var(--main)}
+.pmk{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+.gd{width:196px;border-radius:6px;background:#fff;overflow:hidden;position:relative}
+.gd-h{background:var(--hd);color:#fff;text-align:center;font-weight:700;font-size:11px;padding:7px 22px}
+.gd-c{padding:8px 9px;font-size:9px;line-height:1.55;max-height:230px;overflow:auto}
+.gd-c img{display:block;max-width:100%;max-height:150px;width:auto;height:auto;object-fit:contain;margin:4px auto;border-radius:4px;cursor:zoom-in;border:1px solid #eee}
+.gd-c .zi{position:relative;width:max-content;max-width:100%;margin:0 auto}
+.gd-c .zi::after{content:'⤢';position:absolute;right:3px;bottom:7px;width:14px;height:14px;line-height:14px;text-align:center;border-radius:3px;background:rgba(0,0,0,.55);color:#fff;font-size:9px;pointer-events:none}
+.dots{display:flex;justify-content:center;align-items:center;gap:4px;padding:2px 0 4px;position:relative}
+.dots i{width:5px;height:5px;border-radius:3px;background:#ddd}.dots i.on{background:#f95959;width:12px}
+.dots em{font-style:normal;font-size:8px;color:#999;margin-left:4px}
+.dots::after{content:"NEW";position:absolute;right:8px;background:#ff4d4f;color:#fff;font:700 7px/10px Arial;padding:0 3px;border-radius:4px}
+.viewer{position:absolute;inset:0;background:#000;z-index:8;display:flex;flex-direction:column;cursor:pointer}
+.v-top{color:#fff;text-align:center;font-size:10px;padding:8px 0;position:relative}
+.v-top::after{content:"NEW";position:absolute;left:8px;top:8px;background:#ff4d4f;color:#fff;font:700 7px/10px Arial;padding:0 3px;border-radius:4px}
+.v-img{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center}
+.v-img img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;cursor:zoom-in}.v-img.z{display:block}.v-img.z img{max-width:none;max-height:none;width:240%;cursor:zoom-out}
+.v-l,.v-r{position:absolute;top:50%;color:#fff;font-size:22px;padding:4px 6px;background:rgba(255,255,255,.12);border-radius:4px}.v-l{left:4px}.v-r{right:4px}
+.v-tip{color:#aaa;font-size:8px;text-align:center;padding:6px 4px 10px;line-height:1.5}
+.replay{position:absolute;left:50%;top:45%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;border-radius:12px;padding:6px 12px;font-size:10px;cursor:pointer;white-space:nowrap;z-index:6}
+.gd-c p{margin:0 0 4px}
+.gd-f{display:flex;gap:6px;justify-content:center;padding:2px 10px 9px}
+.gd-f span.bk{background:#fff;color:#f95959;border:1px solid #f95959}
+.gd-f span{flex:1;cursor:pointer;text-align:center;display:inline-block;height:22px;line-height:22px;border-radius:11px;background:var(--hd);color:#fff;font-weight:700;font-size:10px}
+.gd-x{cursor:pointer;z-index:2;position:absolute;right:6px;top:4px;color:#fff;font-size:13px;font-weight:700}
+.gd-x::after{content:"NEW";position:absolute;top:-2px;right:14px;background:#ffeb3b;color:#c00;font:700 7px/10px Arial;padding:0 2px;border-radius:4px}
+.cap{font-size:11.5px;color:#555;margin-top:7px;line-height:1.55}
+.cap b{color:#c2410c}
+/* ===== 需求说明 ===== */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:120;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid var(--p);display:flex;justify-content:space-between;align-items:center;flex:none}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:var(--p);color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:60}
+.prd{font-size:12.5px;color:#333}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid var(--p);line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd table.t{width:100%;border-collapse:collapse;margin:10px 0 14px}
+.prd table.t th{background:var(--pl);border:1px solid #ddd3fb;padding:8px 10px;text-align:center;font-weight:600;color:#4a33b5;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f6f3ff,#ece6ff);border:1px solid #d5c9fb;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .kt{font-size:11.5px;color:var(--p);font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .kf{font-size:13px;background:#fff;border:1px solid #ddd3fb;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;line-height:1.8;border-radius:0 4px 4px 0}
+.prd .br>b{color:#4a33b5}
+.prd .br.key{background:#f6f3ff;border-left:4px solid var(--p)}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:var(--p);color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700}
+.prd table.ex td:first-child{width:52%}
+.prd ol.dev{list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:var(--p);color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+</style>
+</head>
+<body>
+
+<div class="ptop">
+  <div class="pt new">充提引导</div>
+  <div class="crumb"><b>消息管理 &gt;</b>&nbsp;&nbsp; 充提引导 &gt; &nbsp;&nbsp;充提引导</div>
+</div>
+<div class="wrap"><div class="card">
+  <div class="tabs"><span data-t="r" class="on"><em class="new">充值</em></span><span data-t="w">提现</span></div>
+  <div class="sbar">
+    <div class="sf" id="sfR">
+      <label>充值大类:</label><select id="qRM"></select>
+      <label>状态:</label><select id="qRS"><option value="">全部</option><option value="1">启用</option><option value="0">禁用</option></select>
+    </div>
+    <div class="sf" id="sfW" style="display:none">
+      <label>提现大类:</label><select id="qWM"></select>
+      <label>引导类型:</label><select id="qWK"><option value="">全部</option><option value="1">绑定引导</option><option value="2">提现引导</option></select>
+      <label>状态:</label><select id="qWS"><option value="">全部</option><option value="1">启用</option><option value="0">禁用</option></select>
+    </div>
+    <div class="sb"><button class="b-q" id="qGo">🔍 查 询</button><button class="b-r" id="qReset">重 置</button><button class="b-a" id="addBtn">＋ 新增</button></div>
+  </div>
+  <div class="tip" id="tipR">前台充值页按会员选中的充值大类显示「How to deposit」教程链接，可设置首次点下单时自动弹出。</div>
+  <div class="tip" id="tipW" style="display:none">前台提现页按会员是否已绑定，显示「How to bind」或「How to withdraw」教程链接，可设置首次自动弹出。</div>
+  <div class="tw"><table class="tb">
+    <thead id="th"></thead>
+    <tbody id="lb"></tbody>
+  </table></div>
+</div></div>
+
+<!-- 新增 / 修改 / 复制 -->
+<div class="mask" id="eMdl"><div class="mbox">
+  <div class="mh"><span id="eT">新增充值引导</span><span class="x" id="eX">✕</span></div>
+  <div class="mbody">
+    <div class="fr"><label><i>*</i><span id="eMl">充值大类</span><span class="qi" data-tip="读取本站的充值大类，已关闭的也可以先配；每个充值大类只能配一条">?</span>：</label><div class="f"><select id="eM"></select><div class="gt" id="eMh"></div></div></div>
+    <div class="fr" id="eKrow"><label><i>*</i>引导类型：</label><div class="f"><select id="eK"></select><div class="gt" id="eKh"></div></div></div>
+    <div class="fr"><label>状态：</label><div class="f"><select id="eS"><option value="1">启用</option><option value="0">禁用</option></select></div></div>
+    <div class="fr"><label>自动弹出<span class="qi" data-tip="勾选：会员第一次点该充值大类的下单按钮时弹出，点 OK 继续原来的流程，点 × 什么都不做。不勾：只显示「How to deposit」链接，会员点了才看，下单不弹">?</span>：</label><div class="f"><label class="ck"><input type="checkbox" id="eA" checked><span id="eAt"></span></label><div class="gt wd" id="eAh"></div></div></div>
+    <div class="fr"><label>语种<span class="qi" data-tip="默认语种（英语）必填；会员语种没填时显示默认语种">?</span>：</label><div class="f"><div class="lang" id="eL"></div><div class="gt wd">默认语种：英语（必填）。会员语种没填时显示默认语种。</div></div></div>
+    <div class="fr"><label>标题：</label><div class="f"><input type="text" id="eTi" maxlength="50" autocomplete="off" placeholder="选填，不填则不显示标题栏"></div></div>
+    <div class="fr"><label><i>*</i>内容<span class="qi" data-tip="可输入文字、插入图片。点「分页」把内容分成几步，前台一页一步。图片支持 jpg / png / gif，单张不超过 2MB，建议宽度不小于 720px；会员点图片可全屏放大">?</span>：</label><div class="f">
+      <div class="sn"><div class="sn-tb" id="eTb"><i><b>B</b></i><i><u>U</u></i><i style="color:#e53935">A</i><i>≡</i><i data-c="img" title="插入图片">🖼</i><i data-c="pg" class="new" title="插入分页线，前台一页一步">分页</i></div><div class="sn-ed" id="eH" contenteditable="true"></div></div>
+      <div class="gt wd">可输入文字、插入图片；图片支持 jpg / png / gif，单张不超过 2MB，手机上按屏幕宽度显示。<br><span class="new">点「分页」把内容分成几步，前台一页一步；会员点图片可全屏放大，图片建议宽度不小于 720px。</span></div>
+    </div></div>
+  </div>
+  <div class="mf"><button class="b-a" id="eOk">确认保存</button><button class="b-r" id="eNo">取消</button></div>
+</div></div>
+<div class="mask" id="cMdl"><div class="cfm"><div class="ch">信息</div><div class="cb" id="cTxt"></div><div class="cf"><button class="b-a" id="cOk">确定</button><button class="b-r" id="cNo">取消</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<!-- 原型演示：前台 -->
+<div class="demobtn" id="dOpen">▶ 原型演示：前台充值页各场景（含 OTP、AR 钱包）</div>
+<div class="dmk" id="dMask"></div>
+<div class="demo" id="demo">
+  <div class="dh"><div><span class="ptag">原型演示</span><b>前台充值页：各场景下的样子</b></div><span class="x" id="dX">✕</span></div>
+  <div class="db">
+    <p style="color:#888;margin-bottom:10px">充值页其他部分不变，只新增大类下方的「How to deposit」链接和点下单按钮时的教程弹窗（红色 NEW）。手机画面是结构示意，皮肤、图标以各站实际为准。</p>
+    <div class="states" id="states"></div>
+  </div>
+</div>
+
+<!-- 需求说明 -->
+<div class="handle" id="hDoc">需求说明</div>
+<div class="dmask" id="dmDoc"></div>
+<div class="drawer" id="drDoc">
+  <div class="dhead"><b>充提引导（提现引导加充值引导）· 需求说明</b><span class="x" id="xDoc">✕</span></div>
+  <div class="dbody prd">
+    <div class="h1">一、改造页面</div>
+    <div class="note">📌 本说明书只写业务规则本身，样子和交互直接看原型，带红色 NEW 角标的是新增。</div>
+    <table class="t">
+      <tr><th style="width:230px">页面</th><th>改动点</th></tr>
+      <tr><td>老后台 → 消息管理 → 提现引导</td><td>菜单和页面改名「<b>充提引导</b>」，分「充值」「提现」两个页签：「充值」页签新增，按充值大类配置教程；「提现」页签放原来的提现引导列表，查询条件、列名、弹窗里的「提现方式」改叫「提现大类」；充值、提现的内容编辑器都加「分页」按钮</td></tr>
+      <tr><td>前台 → 充值页</td><td>大类下方新增教程链接「How to deposit」；可设置首次点下单时自动弹出</td></tr>
+      <tr><td>前台 → 提现页、充值页的教程弹窗</td><td>按后台插的分页线一页一步（Next / Back）；右上角加 ×；点图片全屏看大图</td></tr>
+    </table>
+
+    <div class="h1">二、功能描述与业务规则</div>
+    <div class="keybox">
+      <div class="kt">🎯 核心结论</div>
+      <div class="kf">充值引导按<b>充值大类</b>配，一个大类一条，对这个大类下的所有通道都生效，前台不区分通道</div>
+      <div class="kf">会员选中大类显示「How to deposit」；勾了自动弹出的，会员<b>第一次点该大类的下单按钮</b>时弹出，点 OK 继续原来的流程</div>
+      <div class="kf">教程可以分步，一页一步点 Next 翻页；图片点开全屏放大。提现引导的弹窗一起改</div>
+    </div>
+
+    <div class="br"><span class="bn">R1</span><b>后台配置</b>：「充值」页签查询条件为充值大类、状态，列表没有引导类型列。新增时选充值大类，列出本站所有充值大类（已关闭的也列出，标「（已关闭）」）；同一个充值大类只能配一条，已配过的置灰标「（已添加）」。状态、自动弹出、语种、标题、内容的填法和提现引导一样；修改时充值大类不能改；复制只在本页签内复制。</div>
+    <div class="br key"><span class="bn">R2</span><b>按大类、不按通道</b><span class="kb">核心</span><br>
+      教程跟着会员看到的大类走。会员能选通道时，选哪个通道都显示同一套；开了「智能推荐」看不到通道时，也显示同一套。<br>
+      教程内容只写这个大类下各通道都一样的步骤。某个通道的操作和其他通道不一样（例如要回填 UTR），要把它挂到单独的大类，再给那个大类配一套。</div>
+    <div class="br"><span class="bn">R3</span><b>教程链接</b>：选中的大类有启用的充值引导 → 大类下方显示「How to deposit」，点开看教程，看完点 OK 或右上角 × 关闭。切换大类时链接跟着换，没配的大类不显示。</div>
+    <div class="br key"><span class="bn">R4</span><b>自动弹出</b><span class="kb">核心</span><br>
+      勾了「自动弹出」：会员第一次点这个大类的下单按钮（充值页底部那个按钮，所有大类都是它）时先弹教程。<br><span style="color:#888">按钮文字是现有的：英文界面普通大类叫 Deposit，OTP 叫 Recharge，中文都叫「充值」，这次不改。</span><br>点 OK 继续原来的流程，后面能不能下单成功照原样；点右上角 × 什么都不做，停在充值页。<br>
+      每个大类各弹各的，同一个大类点过 OK 就不再弹。点 OK 才算看过，点 × 不算，下次下单还弹。按「会员 + 这条配置」记在手机本地，换手机、清缓存会再弹一次。修改内容后，看过的会员不再自动弹。<br>
+      不勾：只显示链接，下单不弹。</div>
+    <div class="br key"><span class="bn">R5</span><b>分步</b><span class="kb">核心</span><br>
+      后台在内容里点「分页」插一条分页线，前台按分页线一页一步：底部显示页码圆点和「1/3」，按钮「Next」；第 2 页起多一个「Back」；最后一页按钮是 OK。标题每页都显示，一页内容放不下时在本页里上下滑。<br>
+      没插分页线就是一页，和现在一样。分页线在最前、最后，或两条挨着，多出来的空页不显示。<br>
+      充值引导自动弹出时，翻到最后一页点 OK 才算看过、才继续原来的流程；任何一页点 × 都等于不继续。提现引导的自动弹出规则不变：进提现页弹出就算看过，点 × 和 OK 一样只是关闭。</div>
+    <div class="br key"><span class="bn">R6</span><b>看大图</b><span class="kb">核心</span><br>
+      弹窗里的图片等比缩小，整张显示在弹窗里，不裁切，右下角带放大标记。点图片 → 全屏打开（不受弹窗大小限制），黑底，默认等比铺满屏幕、整张可见，可以双指放大、拖动，左右滑看这份教程里的其他图，顶部显示「第几张 / 共几张」；点一下或返回 → 关闭，回到原来那一页。提现引导、充值引导都按这条。</div>
+    <div class="br"><span class="bn">R7</span><b>语种</b>：和提现引导一样，按会员语种显示，没填就显示默认语种；默认语种没填，前台不显示链接也不弹，列表「内容」列标红「默认语种未填，前台不显示」。</div>
+
+    <p style="margin:14px 0 4px;font-weight:600">场景举例</p>
+    <table class="t ex">
+      <tr><th>配置 / 会员情况</th><th>结果</th></tr>
+      <tr><td>大类 A 挂了通道 1、2，会员能选通道</td><td>选通道 1 或 2，都显示大类 A 的同一套教程</td></tr>
+      <tr><td>同上，开了智能推荐，会员看不到通道</td><td>显示大类 A 的同一套教程；下单后派到哪个通道都一样</td></tr>
+      <tr><td>通道 1 付完自动到账，通道 2 要回填 UTR，都挂在大类 A</td><td>一套教程写不对两种流程 → 把通道 2 挂到大类 B，A、B 各配一套</td></tr>
+      <tr><td>本地银行 / 本地 UPI 等没有通道、选收款账号的大类</td><td>照样按大类显示链接和自动弹出</td></tr>
+      <tr><td>OTP 勾了自动弹出，会员第一次点 Recharge</td><td>弹出教程；OK 后照 OTP 原流程继续，× 什么都不做，下次还弹</td></tr>
+      <tr><td>会员第一次用 UPI-QRpay 下单，之后又第一次用 OTP 下单</td><td>各弹一次，一共两次；之后这两个大类都不再自动弹</td></tr>
+      <tr><td>OTP 没匹配上，会员在匹配页重新匹配</td><td>不弹（匹配页不是充值页的下单按钮）</td></tr>
+      <tr><td>AR 钱包还没激活，会员第一次点 Deposit</td><td>先弹教程；OK 后照原样提示钱包未激活</td></tr>
+      <tr><td>AR 钱包已激活且已看过教程，会员点 Deposit</td><td>不弹，直接下单跳 AR 钱包付款；RSN 钱包一样</td></tr>
+      <tr><td>会员从其他入口进 AR 钱包独立页充值</td><td>不显示链接、不弹</td></tr>
+      <tr><td>配好后删除，再新增同一个大类</td><td>算新配置，看过旧配置的会员会再自动弹一次</td></tr>
+    </table>
+
+    <div class="h1">三、限制条件</div>
+    <table class="t">
+      <tr><th style="width:200px">项</th><th>说明</th></tr>
+      <tr><td>每个充值大类</td><td>最多一条充值引导</td></tr>
+      <tr><td>标题</td><td>最多 50 字，选填</td></tr>
+      <tr><td>图片</td><td>jpg / png / gif，单张不超过 2MB；建议宽度不小于 720px，全屏放大才清楚</td></tr>
+      <tr><td>分页</td><td>页数不限；每页高度不限，放不下在本页内上下滑</td></tr>
+      <tr><td>显示范围</td><td>只在充值页显示；OTP 匹配页、AR 钱包独立页、三方收银台不显示</td></tr>
+      <tr><td>老版本完整包 APP</td><td>前端打包在 APP 里的老版本不显示，更新后才有</td></tr>
+    </table>
+
+    <div class="h1">四、开发注意事项</div>
+    <ol class="dev">
+      <li>改名只改菜单名、页面标题、面包屑；原提现引导列表整体挪进「提现」页签，查询、列表、弹窗照旧，只把「提现方式」字样改成「提现大类」。权限沿用原来的提现引导权限，两个页签共用；已配的提现引导、绑定引导数据不动。默认打开「充值」页签。</li>
+      <li>充值大类取本站的，名称和开关状态以本站为准（V3 模式下中台改名、启停会同步过来）；用前台充值页收到的那个大类编号对应。V1、V3 两种模式都要能用：V3 模式下中台大类挂着对应的老大类编号，按这个编号对，不要按中台大类自己的编号。</li>
+      <li>前台两条代码线（普通版和 V3 版）都要上，照提现引导的做法。教程内容随充值大类列表一起下发，不单独加请求。</li>
+      <li>自动弹出只在两处判断：普通大类点 Deposit 的一开头、OTP 点 Recharge 的一开头；判断完照原流程走，不按大类另写逻辑。OTP 匹配页重新匹配、AR 钱包独立页、有待支付订单直接显示订单时，都不经过这两处，不弹。</li>
+      <li>教程弹窗沿用提现引导的弹窗，提现、充值一起改：加右上角 ×、按分页线分页、点图全屏看大图。看大图用前端现成的看图组件（充值记录、C2C 详情页已在用）。弹窗里的图片现在只限宽、按原比例变高，长图要滑很久，改成宽高都限制在弹窗内容区里、等比缩小。编辑器用自带的分割线按钮，按钮名改成「分页」；前台的富文本过滤要放行分割线。已配好的提现引导没有分页线，显示不变。</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+/* 原型用的示意截图（真实使用时是运营上传的图片） */
+function mock(head,color,body,btn){
+  const s=`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560" viewBox="0 0 360 560"><rect width="360" height="560" fill="#f4f5f9"/><rect width="360" height="64" fill="${color}"/><text x="20" y="41" font-family="Arial" font-size="22" font-weight="700" fill="#fff">${head}</text>${body}<rect x="40" y="470" width="280" height="54" rx="27" fill="${color}"/><text x="180" y="504" font-family="Arial" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">${btn}</text><rect x="30" y="460" width="300" height="74" rx="37" fill="none" stroke="#e53935" stroke-width="5" stroke-dasharray="10 6"/><text x="180" y="452" font-family="Arial" font-size="15" fill="#e53935" text-anchor="middle">Tap here</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+}
+const qr=(()=>{let r='<rect x="80" y="110" width="200" height="200" fill="#fff" stroke="#333" stroke-width="3"/>';for(let i=0;i<10;i++)for(let j=0;j<10;j++)if((i*7+j*3+i*j)%3===0)r+=`<rect x="${92+i*18}" y="${122+j*18}" width="16" height="16" fill="#222"/>`;return r+'<text x="180" y="345" font-family="Arial" font-size="17" fill="#555" text-anchor="middle">Scan this QR code</text>'})();
+const IMG={
+  scan:mock('Paytm · Scan &amp; Pay','#00baf2',qr,'Pay ₹500'),
+  amt:mock('Paytm · Confirm amount','#00baf2','<text x="180" y="170" font-family="Arial" font-size="18" fill="#777" text-anchor="middle">Amount to pay</text><text x="180" y="230" font-family="Arial" font-size="52" font-weight="700" fill="#222" text-anchor="middle">₹ 500</text><rect x="40" y="280" width="280" height="50" rx="8" fill="#fff" stroke="#ccc"/><text x="56" y="312" font-family="Arial" font-size="16" fill="#999">To: merchant@upi</text>','Pay ₹500'),
+  back:mock('Deposit · Verify','#f95959','<text x="40" y="130" font-family="Arial" font-size="17" fill="#555">Phone number of paying wallet</text><rect x="40" y="145" width="280" height="50" rx="8" fill="#fff" stroke="#ccc"/><text x="56" y="177" font-family="Arial" font-size="17" fill="#333">98765 43210</text><text x="40" y="240" font-family="Arial" font-size="17" fill="#555">OTP code</text><rect x="40" y="255" width="280" height="50" rx="8" fill="#fff" stroke="#ccc"/><text x="56" y="287" font-family="Arial" font-size="17" fill="#333">• • • • • •</text>','I have paid'),
+  ar:mock('AR Wallet','#7752FD','<circle cx="180" cy="170" r="56" fill="#e9e3ff"/><text x="180" y="185" font-family="Arial" font-size="40" text-anchor="middle">👛</text><text x="180" y="270" font-family="Arial" font-size="18" fill="#555" text-anchor="middle">Your AR wallet is not activated</text>','Activate')
+};
+const PGBR='<div class="pgbr" contenteditable="false">分页</div>';
+const PGRE=/<div class="pgbr"[^>]*>[^<]*<\/div>/g;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KIND={1:'绑定引导',2:'提现引导',3:'充值引导'};
+// 提现大类（照截图里的测试站）；noBind = 无需绑定，只能配提现引导
+const WD=[{id:1,n:'UPI'},{id:2,n:'ARPay',noBind:1},{id:3,n:'WavePay'},{id:4,n:'Fast UPI'},{id:5,n:'Easypaisa'},{id:6,n:'JAZZCASH125'},{id:7,n:'E-Wallet--'},{id:8,n:'PIX'},{id:9,n:'USDT'}];
+// 充值大类 = 本站充值大类
+const RC=[{id:30,n:'OTP'},{id:1,n:'UPI-QRpay'},{id:2,n:'UPI-PayTM'},{id:12,n:'LocalUPI'},{id:9,n:'LocalBank'},{id:11,n:'USDT'},{id:21,n:'ARPay'},{id:16,n:'TRX',closed:1}];
+const LANGS=['英语','巴西','印地语'];
+const methods=k=>k==3?RC:WD;
+const mName=(k,id)=>{const m=methods(k).find(x=>x.id==id);return m?m.n+(m.closed?'（已关闭）':''):'-'};
+const T='2026-11-07 ';
+let rows=[
+ {id:23,k:3,m:30,ti:'OTP Deposit Guide',c:'<p><b><span style="color:#e53935">After paying, you must come back to this page and finish OTP verification, otherwise the deposit cannot be credited automatically.</span></b></p>'+PGBR+'<p><b>Step 1</b> Pay in the cashier. Paytm / PhonePe can be opened in one tap.</p><img src="'+IMG.scan+'">'+PGBR+'<p><b>Step 2</b> Come back, tap "I have paid" and verify the phone number of the paying wallet.</p><img src="'+IMG.back+'">',l:['英语','印地语'],a:1,s:1,u:'luna',t:'2026-12-14 15:20:31',nw:1},
+ {id:22,k:3,m:1,ti:'How to deposit by UPI',c:'<p><b>Step 1</b> Open your UPI app and scan the QR code.</p><img src="'+IMG.scan+'">'+PGBR+'<p><b>Step 2</b> Check the amount is exactly ₹500, then pay.</p><img src="'+IMG.amt+'">'+PGBR+'<p><b>Step 3</b> Wait for automatic credit. Do not pay twice.</p>',l:['英语'],a:0,s:1,u:'luna',t:'2026-12-14 15:12:08',nw:1},
+ {id:21,k:3,m:11,ti:'-',c:'<p>[图片×1] Make sure the network is TRC20 and transfer the exact amount.</p>',l:['英语'],a:1,s:0,u:'luna',t:'2026-12-14 15:05:47',nw:1},
+ {id:20,k:2,m:8,ti:'测试一下标题"PIX"',c:'[图片×2] 标题"PIX"充值跳转充值跳转…',l:['英语','巴西'],a:1,s:1,u:'admin',t:T+'17:54:51'},
+ {id:19,k:1,m:8,ti:'-',c:'[图片×2] 不填标题，充值跳转充值跳…',l:['英语'],a:1,s:1,u:'admin',t:T+'17:54:36'},
+ {id:18,k:2,m:7,ti:'测试一下标题"E-Wall…',c:'[图片×2] 标题"E-Wallet--"充值跳转充…',l:['英语','巴西'],a:1,s:1,u:'admin',t:T+'17:54:28'},
+ {id:17,k:1,m:7,ti:'-',c:'[图片×2] 不填标题，充值跳转充值跳…',l:['英语'],a:1,s:1,u:'admin',t:T+'17:53:58'},
+ {id:16,k:2,m:6,ti:'测试一下标题"JAZZC…',c:'[图片×2] 标题"JAZZCASH125"充值跳…',l:['英语','巴西'],a:1,s:1,u:'admin',t:T+'17:32:35'},
+ {id:15,k:1,m:6,ti:'-',c:'[图片×2] 不填标题，充值跳转充值跳…',l:['英语'],a:1,s:1,u:'admin',t:T+'17:32:18'},
+ {id:14,k:2,m:5,ti:'测试一下标题"Easypa…',c:'[图片×2] 标题"Easypaisa"充值跳转充…',l:['英语','巴西'],a:1,s:1,u:'admin',t:T+'17:32:03'},
+ {id:13,k:1,m:5,ti:'-',c:'[图片×2] 不填标题，充值跳转充值跳…',l:['英语'],a:1,s:1,u:'admin',t:T+'17:31:31'},
+ {id:12,k:2,m:4,ti:'测试一下标题"Fast UPI"',c:'[图片×2] 标题"Fast UPI"充值跳转充值…',l:['英语','巴西'],a:1,s:1,u:'admin',t:T+'17:31:16'},
+ {id:11,k:1,m:4,ti:'-',c:'[图片×2] 不填标题，充值跳转充值跳…',l:['英语'],a:1,s:1,u:'admin',t:T+'17:30:56'},
+ {id:10,k:2,m:3,ti:'测试一下标题"WaveP…',c:'[图片×2] 标题"WavePay"充值跳转充…',l:['英语','巴西'],a:1,s:1,u:'admin',t:T+'17:30:42'},
+ {id:9,k:1,m:3,ti:'-',c:'[图片×2] 不填标题，充值跳转充值跳…',l:['英语'],a:1,s:1,u:'admin',t:T+'17:30:22'},
+ {id:8,k:2,m:1,ti:'测试一下标题"UPI"',c:'[图片×2] 标题"UPI"测试一下内容测试…',l:['英语'],a:1,s:1,u:'ben',t:T+'16:11:30'},
+ {id:7,k:1,m:1,ti:'-',c:'[图片×2] 不填标题（绑定）萨达萨大…',l:['英语'],a:1,s:1,u:'admin',t:T+'16:40:09'},
+ {id:6,k:2,m:2,ti:'-',c:'[图片×2] 不填标题萨达萨大叔大叔的…',l:['英语'],a:1,s:1,u:'admin',t:T+'16:41:06'}
+];
+let nextId=24;
+const plain=h=>String(h).replace(PGRE,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const prev=h=>{h=String(h);const n=(h.match(/<img/gi)||[]).length,p=(h.match(PGRE)||[]).length;return (n?'[图片×'+n+'] ':'')+(p?'[共'+(p+1)+'步] ':'')+plain(h)};
+
+/* ---------- 页签 + 查询条件 ---------- */
+let tab='r';
+const isR=()=>tab==='r';
+$('#qRM').innerHTML='<option value="">全部</option>'+RC.map(m=>`<option value="${m.id}">${esc(m.n+(m.closed?'（已关闭）':''))}</option>`).join('');
+$('#qWM').innerHTML='<option value="">全部</option>'+WD.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join('');
+let qf={r:{m:'',s:''},w:{m:'',k:'',s:''}};
+$('#qGo').onclick=()=>{if(isR()) qf.r={m:$('#qRM').value,s:$('#qRS').value}; else qf.w={m:$('#qWM').value,k:$('#qWK').value,s:$('#qWS').value}; render()};
+$('#qReset').onclick=()=>{
+  if(isR()){$('#qRM').value='';$('#qRS').value='';qf.r={m:'',s:''}}
+  else{$('#qWM').value='';$('#qWK').value='';$('#qWS').value='';qf.w={m:'',k:'',s:''}}
+  render();
+};
+document.querySelector('.tabs').onclick=e=>{
+  const sp=e.target.closest('span[data-t]'); if(!sp) return;
+  tab=sp.dataset.t;
+  document.querySelectorAll('.tabs span').forEach(s=>s.classList.toggle('on',s===sp));
+  $('#sfR').style.display=$('#tipR').style.display=isR()?'':'none';
+  $('#sfW').style.display=$('#tipW').style.display=isR()?'none':'';
+  render();
+};
+
+/* ---------- 列表 ---------- */
+function render(){
+  const R=isR(), f=qf[tab];
+  $('#th').innerHTML='<tr><th>ID</th><th>'+(R?'充值大类':'提现大类')+'</th>'+(R?'':'<th>引导类型</th>')+'<th>标题</th><th>内容</th><th>已配语种</th><th>自动弹出</th><th>状态</th><th>最后修改人</th><th>时间</th><th>操作</th></tr>';
+  const list=rows.filter(r=>{
+    if((r.k===3)!==R) return false;
+    if(f.m&&r.m!=f.m) return false;
+    if(f.k&&r.k!=f.k) return false;
+    if(f.s!==''&&r.s!=f.s) return false;
+    return true;
+  }).sort((a,b)=>b.id-a.id);
+  $('#lb').innerHTML=list.map(r=>{
+    const missing=!r.l.includes('英语');
+    return `<tr><td>${r.id}</td><td>${esc(mName(r.k,r.m))}</td>${R?'':`<td>${KIND[r.k]}</td>`}<td>${esc(r.ti||'-')}</td>
+    <td class="c">${missing?'<span class="red">默认语种未填，前台不显示</span>':esc(prev(r.c))}</td><td>${esc(r.l.join('、'))}</td>
+    <td>${r.a?'是':'否'}</td><td>${r.s?'<span class="on">启用</span>':'<span class="off">禁用</span>'}</td>
+    <td>${esc(r.u)}</td><td>${r.t}</td>
+    <td><button class="lb" onclick="openForm('edit',${r.id})">修改</button><button class="lb" onclick="openForm('copy',${r.id})">复制</button><button class="lb d" onclick="askDel(${r.id})">删除</button></td></tr>`}).join('')
+    ||`<tr><td colspan="${R?10:11}" style="text-align:center;color:#999;padding:30px">无数据</td></tr>`;
+}
+
+/* ---------- 新增 / 修改 / 复制 ---------- */
+let mode='add', editId=0, curLang='英语', titles={}, contents={};
+const used=(k,m)=>rows.some(r=>r.k==k&&r.m==m&&!(mode==='edit'&&r.id===editId));
+const kindsOf=m=>m&&m.noBind?[2]:[1,2];
+const curK=()=>isR()?3:+$('#eK').value;
+function fillMethods(keep){
+  if(isR()){
+    $('#eM').innerHTML=RC.map(m=>{const u=used(3,m.id);return `<option value="${m.id}"${u?' disabled':''}>${esc(m.n+(m.closed?'（已关闭）':'')+(u?'（已添加）':''))}</option>`}).join('');
+    const free=RC.find(m=>!used(3,m.id));
+    if(keep!=null) $('#eM').value=keep; else if(free) $('#eM').value=free.id; else $('#eM').innerHTML='<option value="">本站的充值引导都已添加</option>';
+  }else{
+    // 照原页面：只列还有引导类型可加的提现大类
+    const list=WD.filter(m=>m.id===keep||kindsOf(m).some(k=>!used(k,m.id)));
+    $('#eM').innerHTML=list.length?list.map(m=>`<option value="${m.id}">${esc(m.n)}</option>`).join(''):'<option value="">本站的引导都已添加</option>';
+    if(keep!=null) $('#eM').value=keep;
+  }
+  fillKinds();
+}
+function fillKinds(keepK){
+  if(isR()){updateTips();return}
+  const m=WD.find(x=>x.id==$('#eM').value);
+  $('#eK').innerHTML=(m?kindsOf(m):[]).map(k=>{const u=used(k,m.id);return `<option value="${k}"${u?' disabled':''}>${KIND[k]}${u?'（已添加）':''}</option>`}).join('');
+  const free=m?kindsOf(m).find(k=>!used(k,m.id)):null;
+  if(keepK!=null) $('#eK').value=keepK; else if(free) $('#eK').value=free;
+  updateTips();
+}
+function updateTips(){
+  if(isR()){
+    const m=RC.find(x=>x.id==$('#eM').value);
+    $('#eMh').className='gt red';
+    $('#eMh').innerHTML='对该方式下所有通道生效（含智能推荐），只写各通道都一样的步骤'+(m&&m.closed?'<br>该充值大类已关闭，开启后前台才显示':'');
+    $('#eAt').textContent='首次点下单时自动弹出';
+  }else{
+    $('#eMh').className='gt';
+    $('#eMh').textContent='读取本站「提现配置」里的提现大类，已关闭的也可以先配';
+    $('#eKh').textContent=$('#eK').value==='1'?'会员还没绑定时，前台显示「How to bind」':'会员已绑定时，前台显示「How to withdraw」';
+    $('#eAt').textContent='会员首次进入时自动弹出';
+    $('#eAh').textContent='不勾：前台只显示教程链接，会员点了才看';
+  }
+}
+function keepLang(){titles[curLang]=$('#eTi').value.trim();const h=$('#eH').innerHTML;contents[curLang]=plain(h)||/<img/i.test(h)?h:''}
+function renderLang(){$('#eL').innerHTML=LANGS.map(l=>`<span data-l="${l}" class="${l===curLang?'on ':''}${contents[l]?'has':''}">${l}</span>`).join('')}
+$('#eL').onclick=e=>{const l=e.target.dataset.l;if(!l)return;keepLang();curLang=l;$('#eTi').value=titles[l]||'';$('#eH').innerHTML=contents[l]||'';renderLang()};
+function openForm(m,id){
+  mode=m; editId=m==='edit'?id:0; const r=rows.find(x=>x.id===id);
+  $('#eT').textContent={add:'新增',edit:'修改',copy:'复制'}[m]+(isR()?'充值引导':'提现引导');
+  $('#eMl').textContent=isR()?'充值大类':'提现大类';
+  $('#eMdl').classList.toggle('rc',isR());
+  $('#eKrow').style.display=isR()?'none':'';
+  $('#eK').disabled=$('#eM').disabled=m==='edit';
+  fillMethods(m==='edit'?r.m:null);
+  if(m==='edit'&&!isR()) fillKinds(r.k);
+  $('#eS').value=r?r.s:1; $('#eA').checked=r?!!r.a:true;
+  titles={};contents={};
+  if(r){r.l.forEach(l=>{titles[l]=r.ti==='-'?'':r.ti;contents[l]=r.c})}
+  curLang='英语'; $('#eTi').value=titles[curLang]||''; $('#eH').innerHTML=contents[curLang]||''; renderLang();
+  $('#eMdl').classList.add('show');
+}
+$('#eM').onchange=()=>fillKinds();
+$('#eTb').onclick=e=>{const c=e.target.closest('[data-c]');if(!c)return;$('#eH').focus();document.execCommand('insertHTML',false,c.dataset.c==='pg'?PGBR+'<p><br></p>':'<img src="'+IMG.amt+'">');};
+$('#eK').onchange=updateTips;
+$('#addBtn').onclick=()=>openForm('add');
+$('#eX').onclick=$('#eNo').onclick=()=>$('#eMdl').classList.remove('show');
+$('#eOk').onclick=()=>{
+  keepLang();
+  const k=curK(), m=+$('#eM').value;
+  if(!$('#eM').value||!k||used(k,m)) return toast(k===3?'该充值大类已配过充值引导':'该提现大类已配过这个引导类型');
+  if(!contents['英语']) return toast('默认语种（英语）的内容必填');
+  const langs=LANGS.filter(l=>contents[l]);
+  const now='2026-12-14 '+new Date().toTimeString().slice(0,8);
+  const data={k,m,ti:titles['英语']||'-',c:contents['英语'],l:langs,a:$('#eA').checked?1:0,s:+$('#eS').value,u:'luna',t:now};
+  if(mode==='edit') Object.assign(rows.find(x=>x.id===editId),data); else rows.push({id:nextId++,...data});
+  $('#eMdl').classList.remove('show'); render(); toast('保存成功');
+};
+let delId=0;
+function askDel(id){delId=id;const r=rows.find(x=>x.id===id);$('#cTxt').textContent=`删除${r.k===3?'充值引导':'提现引导'}，对应的已配置的多语言也将一并删除且将不可恢复，您确认删除吗？`;$('#cMdl').classList.add('show')}
+$('#cNo').onclick=()=>$('#cMdl').classList.remove('show');
+$('#cOk').onclick=()=>{rows=rows.filter(r=>r.id!==delId);$('#cMdl').classList.remove('show');render();toast('删除成功')};
+function toast(s){const t=$('#toast');t.textContent=s;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',1800)}
+
+/* ---------- 前台演示 ---------- */
+const CATS=[['📲','OTP'],['🔳','UPI-QRpay'],['💳','UPI-PayTM'],['🏦','LocalBank'],['₮','USDT'],['👛','ARPay']];
+const cats=sel=>'<div class="cats">'+CATS.map(c=>`<div class="${c[1]===sel?'sel':''}"><i>${c[0]}</i>${c[1]}</div>`).join('')+'</div>';
+const howto='<div class="howto">ⓘ How to deposit ›</div>';
+const amts='<div class="box"><div class="bt">Deposit amount</div><div class="amts"><div>200</div><div class="sel">500</div><div>1000</div><div>2000</div><div>5000</div><div>10000</div></div></div>';
+const chs=sel=>'<div class="box"><div class="bt">Select channel</div><div class="chs">'+['QR-A','QR-B','QR-C'].map((c,i)=>`<div class="${i===sel?'sel':''}">${c}<small>200 - 50,000</small></div>`).join('')+'</div></div>';
+const smart='<div class="box"><div class="bt">Select channel</div><div class="smart">✨ Smart pick</div></div>';
+const shell=(body,ov='')=>`<div class="phone"><div class="scr"><div class="nav"><em>‹</em>Deposit</div><div class="pg"><div class="bal">Balance<b>₹ 1,280.00</b></div>${body}</div></div>${ov}</div>`;
+/* OTP / AR 钱包等补充画面（照 OtpRechargePanel、RechargeMenu 结构示意） */
+const otpSmart='<div class="box"><div class="smart2"><span>✨</span><div><small>Deposit channel</small><b>Smart allocation</b></div><em>✓ Auto-assigned</em></div></div>';
+const otpCh='<div class="box"><div class="bt">Select channel</div><div class="chs"><div class="sel">OTP<small>200 - 50,000</small></div></div></div>';
+const otpAmts='<div class="box"><div class="bt">Recharge amount</div><div class="amts"><div>₹200</div><div class="sel">₹500</div><div>₹1K</div><div>₹2K</div><div>₹5K</div><div>₹10K</div></div></div>';
+const otpFoot='<div class="ftr"><div><small>Recharge Method:</small><b>OTP</b></div><span>Recharge</span></div>';
+const sheet='<div class="pmk bottom"><div class="sheet"><div class="sh-h">Choose a wallet <b>₹500</b><i>✕</i></div><div class="sh-r sel">Paytm <em>One-tap</em></div><div class="sh-r">PhonePe <em>One-tap</em></div><div class="sh-r">Google Pay</div><div class="sh-r">Other UPI</div><div class="sh-r gray">My wallet is not listed</div></div></div>';
+const otpPage=(ov='',extra='')=>shell(cats('OTP')+howto+extra+otpSmart+otpAmts+otpFoot,ov);
+const inflight='<div class="box"><div class="inf"><b>₹500</b><span>ORD8812</span></div><div class="inf2">! Awaiting payment <b>09:12</b></div><div class="mini">Pay</div></div>';
+const noMatch=`<div class="phone"><div class="scr"><div class="nav"><em>‹</em>No order matched</div><div class="pg"><div class="box" style="text-align:center;padding:12px 8px"><b style="font-size:11px">No ₹500 order right now</b><p style="color:#768096;margin:4px 0 8px">Try a nearby range</p><div class="dep" style="margin:0 0 6px">Match this range ₹400 – ₹600</div><div class="dep ghost">Change amount</div></div></div></div></div>`;
+const arCard=act=>`<div class="box"><div class="arr"><span>🅰 AR Pay transaction rules</span><span>Check ›</span></div><div class="arw"><i>👛</i><div>${act?'<small>My ARB</small><b>1,200 ARB</b>':'<small class="r">Your AR wallet has not been activated yet</small>'}</div><span>${act?'Enter wallet':'activate AR wallet'}</span></div></div>`;
+const arAmts='<div class="box"><div class="bt">ARB recharge</div><div class="amts"><div>₹200</div><div class="sel">₹500</div><div>₹1K</div></div></div>';
+const arPage=(act,ov='')=>shell(cats('ARPay')+howto+arCard(act)+arAmts+'<div class="dep">Deposit</div>',ov);
+const tst=s=>`<div class="tst">${s}</div>`;
+const arWalletPage=`<div class="phone"><div class="scr"><div class="nav"><em>‹</em>AR wallet</div><div class="pg"><div class="bal">My ARB<b>1,200 ARB</b></div><div class="tabs2"><span class="on">Deposit</span><span>Withdraw</span></div><div class="box"><div class="bt">Amount</div><div class="amts"><div>₹200</div><div class="sel">₹500</div><div>₹1K</div></div></div><div class="dep">Deposit</div></div></div></div>`;
+/* ---- 教程弹窗：按分页线分页 + 点图全屏看大图 ---- */
+const page=h=>String(h).split(PGRE).filter(x=>x.replace(/<[^>]+>/g,'').trim()||/<img/i.test(x));
+const PG={
+ upi:{ti:'How to deposit by UPI',pages:page(rows.find(r=>r.id===22).c)},
+ otp:{ti:'OTP Deposit Guide',pages:page(rows.find(r=>r.id===23).c)},
+ ar:{ti:'How to deposit by AR Pay',pages:['<p><b>Step 1</b> Activate your AR wallet first.</p><img src="'+IMG.ar+'">','<p><b>Step 2</b> Tap Deposit, you will be taken to AR wallet to pay with ARB.</p>','<p><b>Step 3</b> No matching amount? Buy ARB in AR wallet first.</p>']}
+};
+const allImgs=g=>(g.pages.join('').match(/src="[^"]+"/g)||[]).map(x=>x.slice(5,-1));
+const DS={s3:{k:'upi',i:0,v:-1},s4:{k:'upi',i:0,v:-1},s5:{k:'upi',i:0,v:0},s7:{k:'otp',i:0,v:-1},s9:{k:'ar',i:0,v:-1}};
+function dlgP(id){
+  const d=DS[id],g=PG[d.k],n=g.pages.length,last=d.i===n-1;
+  if(d.closed) return `<div class="replay" data-act="replay" data-id="${id}">↺ 已关闭，点此重看弹窗</div>`;
+  let h=`<div class="pmk"><div class="gd"><span class="gd-x" data-act="x" data-id="${id}">✕</span><div class="gd-h">${g.ti}</div><div class="gd-c">${g.pages[d.i].replace(/(<img [^>]*>)/g,'<span class="zi">$1</span>')}</div>`+
+    `<div class="dots">${g.pages.map((_,j)=>`<i class="${j===d.i?'on':''}"></i>`).join('')}<em>${d.i+1}/${n}</em></div>`+
+    `<div class="gd-f">${d.i>0?`<span class="bk" data-act="back" data-id="${id}">Back</span>`:''}<span data-act="${last?'ok':'next'}" data-id="${id}">${last?'OK':'Next'}</span></div></div></div>`;
+  if(d.v>=0){
+    const im=allImgs(g);
+    h+=`<div class="viewer" data-act="vclose" data-id="${id}"><div class="v-top">${d.v+1} / ${im.length}</div>`+
+      `<div class="v-img${d.z?' z':''}"><img src="${im[d.v]}" data-act="vzoom" data-id="${id}"></div>`+
+      (im.length>1?`<b class="v-l" data-act="vprev" data-id="${id}">‹</b><b class="v-r" data-act="vnext" data-id="${id}">›</b>`:'')+
+      `<div class="v-tip">双指放大 · 左右滑看其他图 · 点一下关闭<br>（原型里：点图片放大 / 缩小，点黑色区域关闭）</div></div>`;
+  }
+  return h;
+}
+const GROUPS=[
+ {g:'普通大类（三方通道）',s:[
+  {t:'① 会员能选通道',d:'选中的大类有启用的充值引导 → 大类下方显示链接。选哪个通道都是同一个链接。',h:()=>shell(cats('UPI-QRpay')+howto+chs(0)+amts+'<div class="dep">Deposit</div>'),c:'教程跟大类走，<b>不跟通道走</b>。'},
+  {t:'② 智能推荐（看不到通道）',d:'只显示大类，下单后中台才派通道。链接和教程与 ① 一样。',h:()=>shell(cats('UPI-QRpay')+howto+smart+amts+'<div class="dep">Deposit</div>'),c:'下单前<b>不知道派到哪个通道</b>，有时还会派到 ArUpi 这类流程不同的通道，所以教程只写大类通用步骤。'},
+  {id:'s3',t:'③ 点链接查看（可点）',d:'一页一步：Next 翻页、Back 回上一步，最后一页 OK 关闭；右上角 × 随时关闭。',h:()=>shell(cats('UPI-QRpay')+howto+smart+amts+'<div class="dep">Deposit</div>',dlgP('s3')),c:'后台没插分页线就是一页，和现在一样。'},
+  {id:'s4',t:'④ 第一次点 Deposit → 先弹教程（可点）',d:'翻到最后一页点 OK 才继续原来的流程；任何一页点 × 都什么都不做，下次还弹。',h:()=>shell(cats('UPI-QRpay')+howto+smart+amts+'<div class="dep">Deposit</div>',dlgP('s4')),c:'最后一页点 OK 才算看过。'},
+  {id:'s5',t:'⑤ 点图片 → 全屏看大图（可点）',d:'弹窗里的图片等比缩小、整张显示（右下角有放大标记）。点一下全屏打开，默认整张铺满屏幕；再双指放大、拖动看细节，左右滑看其他图；点一下关闭，回到原来那一页。',h:()=>shell(cats('UPI-QRpay')+howto+smart+amts+'<div class="dep">Deposit</div>',dlgP('s5')),c:'图片建议宽度不小于 720px，放大才清楚。'}
+ ]},
+ {g:'OTP',s:[
+  {t:'⑥ OTP 充值页',d:'大类下方显示链接。通道区：智能推荐显示「Smart allocation」，没开显示唯一通道 OTP。选金额后点底部 Recharge。',h:()=>otpPage(),c:'链接位置和普通大类一样。'},
+  {id:'s7',t:'⑦ 第一次点 Recharge → 先弹教程（可点）',d:'和普通大类一样，点下单按钮就弹。翻到最后一页 OK 后照 OTP 原流程继续；× 什么都不做，下次还弹。',h:()=>otpPage(dlgP('s7')),c:'风险提示单独放第 1 页，会员翻页时一定会看到。'},
+  {t:'⑧ 没匹配上，重新匹配',d:'匹配页的推荐范围重新匹配、继续匹配，<b>不弹</b>；匹配页也不显示链接。',h:()=>noMatch,c:'不经过充值页的下单按钮。'}
+ ]},
+ {g:'AR 钱包（ARPay）',s:[
+  {id:'s9',t:'⑨ 第一次点 Deposit → 先弹教程（可点）',d:'不管钱包有没有激活，都先弹。OK 后照原流程：未激活提示「Wallet is not activated」，已激活下单跳 AR 钱包付款。',h:()=>arPage(false,dlgP('s9')),c:'教程里可以写先激活钱包。RSN 钱包一样。'},
+  {t:'⑩ 看过之后',d:'点 Deposit 不再弹，直接走原流程。',h:()=>arPage(true),c:''},
+  {t:'⑪ AR 钱包独立页',d:'从「我的」等入口进的 AR 钱包页，用钱包余额充值，不选大类 → 不显示链接、不弹。',h:()=>arWalletPage,c:'只挂充值页，不挂这里。'}
+ ]},
+ {g:'其他',s:[
+  {t:'⑫ 有待支付订单',d:'充值页直接显示订单，没有下单动作 → 只显示链接，不自动弹。',h:()=>shell(cats('UPI-QRpay')+howto+'<div class="ord">Pending order<br>Amount <b>₹ 500</b><br>Channel QR-B<br>Status: waiting for payment</div>'),c:''},
+  {t:'⑬ 没配 / 禁用 / 默认语种未填',d:'不显示链接、不弹，下单流程不变。',h:()=>shell(cats('LocalBank')+'<div class="box"><div class="bt">Select bank</div><div class="wal"><div class="sel">SBI</div><div>HDFC</div></div></div>'+amts+'<div class="dep">Deposit</div>'),c:'本地银行这类没有通道的大类，配了也按大类显示。'}
+ ]}
+];
+function renderStates(){
+  $('#states').innerHTML=GROUPS.map(g=>`<div class="grp"><div class="grp-t">${g.g}</div><div class="grp-b">`+g.s.map(s=>`<div class="st" data-sid="${s.id||''}"><div class="st-t">${s.t}</div><div class="st-d">${s.d}</div>${s.h()}<div class="cap">${s.c}</div></div>`).join('')+'</div></div>').join('');
+}
+$('#states').onclick=e=>{
+  const img=e.target.closest('.gd-c img');
+  if(img){const d=DS[img.closest('[data-sid]').dataset.sid];d.v=allImgs(PG[d.k]).indexOf(img.getAttribute('src'));d.z=0;renderStates();return}
+  const a=e.target.closest('[data-act]'); if(!a) return;
+  const d=DS[a.dataset.id], n=allImgs(PG[d.k]).length;
+  switch(a.dataset.act){
+    case 'next':d.i++;break; case 'back':d.i--;break;
+    case 'ok':case 'x':d.closed=true;d.i=0;d.v=-1;break; case 'replay':d.closed=false;break;
+    case 'vzoom':d.z=!d.z;break; case 'vclose':d.v=-1;d.z=0;break;
+    case 'vprev':d.v=(d.v-1+n)%n;d.z=0;break; case 'vnext':d.v=(d.v+1)%n;d.z=0;break;
+  }
+  renderStates();
+};
+renderStates();
+const showDemo=v=>{$('#demo').style.display=v?'flex':'none';$('#dMask').style.display=v?'block':'none'};
+$('#dOpen').onclick=()=>showDemo(1); $('#dX').onclick=$('#dMask').onclick=()=>showDemo(0);
+
+/* ---------- 需求说明 ---------- */
+const doc=v=>{$('#drDoc').classList.toggle('on',v);$('#dmDoc').classList.toggle('on',v)};
+$('#hDoc').onclick=()=>doc(true); $('#xDoc').onclick=$('#dmDoc').onclick=()=>doc(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){doc(false);showDemo(0);$('#eMdl').classList.remove('show');$('#cMdl').classList.remove('show')}});
+render();
+</script>
+</body>
+</html>
