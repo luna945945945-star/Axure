@@ -243,6 +243,7 @@ h1.mt{font-size:20px;margin:0 0 6px}
 .pcard{border:1.5px solid #e3e5ea;border-radius:10px;padding:10px;cursor:pointer;background:#fff}.pcard b{font-size:14px}.pcard p{margin:4px 0 0;font-size:11.5px;color:#8a93a3}
 .pcard.on{border-color:var(--acc);background:#fffbea}
 .phx{font-style:normal;width:20px;height:20px;border-radius:50%;background:#c3c8d1;color:#fff;font-size:14px;line-height:20px;text-align:center;cursor:pointer;flex:none;margin-right:4px}
+.wrow.dis{opacity:.5;cursor:not-allowed}.sheet.wsheet{position:static;width:100%;max-height:82%;display:flex;flex-direction:column}.wsheet .wlist{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:2px 16px}.wsheet>.btn{flex:none}.wrow .wlim{display:block;font-style:normal;font-size:11px;color:#8a93a3;font-weight:400}
 .wrow.wsel.on{border-color:var(--acc);background:#fffbea}.wrow.wsel.on span{color:#1f2329;font-weight:700}
 .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.sheet .pcard{background:#fff}
 .wrow{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e3e5ea;border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer}.wrow i{width:24px;height:24px;border-radius:6px;flex:none}.wrow b{font-size:14px;flex:1}.wrow span{color:#8a93a3}.wrow .wtag{text-decoration:none;font-size:11px;font-weight:600;color:#9a6b00;background:#fff4cc;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px}.wrow.nl{flex-wrap:wrap;border-style:dashed}.wrow.nl b{color:#e5484d}.wrow.nl em{order:3;width:100%;font-style:normal;font-size:11.5px;color:#8a93a3;margin-top:-4px}
@@ -258,7 +259,7 @@ h1.mt{font-size:20px;margin:0 0 6px}
 <div class="wrap">
   <h1 class="mt">OTP 智能抢单完整流程原型（先选钱包再匹配）</h1>
   <p class="lead"><b>本次只改一点：选钱包挪到下单前。点「充值」先选钱包，确认后才开始匹配；收银台进来直接付款。</b><br>
-  收银台唤醒、付款后第 2 步验证（KYC）已经上线，原型里照旧，不标 NEW。选好钱包后，会员首次使用时弹一次充值引导（内容由我方后台配置，另提需求）。其余逻辑都不变，以开发测试说明为准（银行卡二期、申诉页、申诉详情、重新验证页等没画出来的不代表删掉）。页面上同时演示了多笔在途。</p>
+  收银台唤醒、付款后第 2 步验证（KYC）已经上线，原型里照旧，不标 NEW。钱包按钱包后台配置的买入金额范围过滤，不支持的置灰；每单都要点「我同意，开始充值」；首次点充值时按配置弹一次充值教程（另提需求）。其余逻辑都不变，以开发测试说明为准（银行卡二期、申诉页、申诉详情、重新验证页等没画出来的不代表删掉）。页面上同时演示了多笔在途。</p>
   <div class="layout">
     <div>
       <div class="langsw" role="group" aria-label="语言 / Language"><span>手机画面语言</span><button data-lang="en">English</button><button data-lang="zh" class="on">中文</button></div>
@@ -285,22 +286,29 @@ h1.mt{font-size:20px;margin:0 0 6px}
       </div>
       <div data-rp="2" hidden><div class="panel"><table class="rt">
 <tr class="gh"><th><em class="nw2">NEW</em>下单前：选钱包</th></tr>
-<tr><td>点「充值」→ 底部抽屉弹出钱包列表，顶部显示本次充值金额（固定金额或范围）</td></tr>
-<tr><td>一行一个钱包；支持唤醒的（Paytm、PhonePe）排前面，带「支持唤醒」标签</td></tr>
-<tr><td>这时<b>还没下单</b>：不占卖单、不生成订单、不开始倒计时；点 × 或空白处 → 回充值页</td></tr>
-<tr><td>最后一行「我要支付的钱包不在此目录」→ 关闭列表，提示「请换其他充值方式」；不生成订单，不算取消</td></tr>
-<tr><td>钱包列表取不到 → 提示「暂时无法充值，请稍后再试」，不下单</td></tr>
-<tr><td>选了钱包 → 首次使用弹<b>充值引导</b>（我方后台配置）→ 点「我同意」才开始匹配；点 × → 回钱包列表；不弹就直接匹配</td></tr>
+<tr><td>点「充值」→ 首次使用且配了教程：先弹教程（按钮「我知道了」，内容和是否首次弹出按充值引导配置，另提需求）→ 底部抽屉弹出钱包列表</td></tr>
+<tr><td>抽屉顶部：充值金额 + 红字「付款后必须回到本页完成 OTP 验证，否则无法自动到账，可能造成资金损失。」</td></tr>
+<tr><td>钱包按金额过滤：固定金额 → 钱包支持的买入金额范围包含这个金额才可选；金额范围 → 钱包范围能覆盖整个区间才可选</td></tr>
+<tr><td>可选的在前（支持唤醒的排最前，带「支持唤醒」）；不可选的置灰排最后，名称下写「支持 ₹最小–最大」，点了轻提示「XX 支持 ₹最小–最大，请换个金额」</td></tr>
+<tr><td>上次用过的钱包可选时默认选中</td></tr>
+<tr><td>最后一行「我要支付的钱包不在此目录」→ 关闭抽屉，提示「请换其他充值方式」；不生成订单</td></tr>
+<tr><td>一个可选的都没有 → 列表上方提示「当前金额暂无可用钱包，请换个金额」，底部按钮不能点</td></tr>
+<tr><td>底部「我同意，开始充值」：选了钱包才能点；每单都要点；点了才开始匹配</td></tr>
+<tr><td>这时还没下单：不占卖单、不生成订单、不开始倒计时；点 × 或空白处 → 回充值页</td></tr>
+<tr><td>异常：钱包列表取不到 → 轻提示「暂时无法充值，请稍后再试」；下单被钱包拒（钱包刚改了范围）→ 回钱包抽屉并刷新列表，轻提示「该钱包暂不支持此金额，请重新选择」</td></tr>
 <tr class="gh"><th>匹配</th></tr>
 <tr><td><em class="nw2">NEW</em>带所选钱包下单</td></tr>
-<tr><td>没抢到 → 推荐金额范围</td></tr>
-<tr><td><em class="nw2">NEW</em>点推荐金额重新匹配 → 钱包沿用，不重选、不再弹引导；点「换金额」→ 回充值页，再点「充值」重新选钱包</td></tr>
+<tr><td>没抢到 → 推荐相近的金额范围</td></tr>
+<tr><td><em class="nw2">NEW</em>推荐范围只给所选钱包能覆盖的；页面显示「付款钱包：XX ｜ 更换钱包」→ 换了钱包按新钱包重新推荐，不用回充值页</td></tr>
+<tr><td><em class="nw2">NEW</em>所选钱包不支持原金额时，不显示「再试一次」</td></tr>
+<tr><td><em class="nw2">NEW</em>点推荐范围 → 直接重新匹配，沿用钱包，不再点「我同意」（同一次充值）；一个推荐都没有 → 提示「当前钱包没有可推荐的金额，可以更换钱包或更换金额」</td></tr>
+<tr><td><em class="nw2">NEW</em>「更换钱包」抽屉：至少能覆盖一个推荐范围的钱包可选，其余置灰；底部「确定」</td></tr>
 <tr class="gh"><th>收银台第 1 步：付款</th></tr>
 <tr><td><em class="nw2">NEW</em>一进来就显示收款信息，不用再选钱包：金额 + 倒计时、付款钱包 ｜ 更换、唤醒按钮 / 二维码、重要提醒；底部 取消 ｜ 我已付款</td></tr>
 <tr><td>顶部步骤条「1 付款 — 2 验证并提交」</td></tr>
 <tr><td><b>唤醒</b>：Paytm → 3 秒安全提示 → 打开转账页；PhonePe → 钱包开了才有按钮；其他钱包 → 无按钮，扫码区加框</td></tr>
 <tr><td>UPI ID：仅 ≥₹2,000 且钱包允许时显示</td></tr>
-<tr><td><em class="nw2">NEW</em>「更换」→ 底部抽屉，和下单前同一个钱包列表（一行一个），当前选中打 ✓，没有「不在此目录」</td></tr>
+<tr><td><em class="nw2">NEW</em>「更换」→ 底部抽屉，和下单前同一个钱包列表（一行一个）；按订单实际金额过滤，不支持的置灰；当前选中打 ✓，没有「不在此目录」</td></tr>
 <tr><td>付完款点「我已付款」→ 第 2 步（从付款 App 回来不自动跳）</td></tr>
 <tr class="gh"><th>收银台第 2 步：验证并提交</th></tr>
 <tr><td>默认下单时选的钱包，可「更换」成实际付款的钱包（钱包按所选钱包查流水）</td></tr>
@@ -316,11 +324,14 @@ h1.mt{font-size:20px;margin:0 0 6px}
 <tr><td>重新进入（继续充值）→ 直接到第 1 步收款信息，不重选钱包</td></tr>
 <tr><td><em class="nw2">NEW</em>多笔在途：每笔下单前各自选钱包，互不影响</td></tr>
 </table></div>
+<div class="panel"><h3>只写在文档、页面上不做的</h3><ol class="rules"><li>钱包的金额范围由钱包随银行列表返回；过滤、下单前校验由中台做，前台只按结果显示</li><li>下单前再校验一次所选钱包是否支持这笔金额，不通过不下单（提示同上方异常）</li><li>银行列表按会员缓存约 1 分钟，换金额只重新过滤，不重复查</li><li>下单时把所选钱包带给钱包；提交 OTP 时以最后选的钱包为准</li><li>右侧「演示操作」页签、演示日志、场景说明都是演示用，不做到页面上</li></ol></div>
 <div class="panel"><h3>按钮位置</h3><table class="rt bt"><tr><th>按钮</th><th>位置</th></tr>
 <tr><td>我已付款</td><td>第 1 步底部主按钮；在途弹窗里的待付款单（文字链）；取消确认框里叫「我已经付款了」</td></tr>
 <tr><td>联系客服</td><td>收银台右上角（全程只此一个）；充值记录里失败的订单</td></tr>
 <tr><td>继续充值</td><td>在途弹窗、充值页卡片里的待付款单</td></tr>
 <tr><td>我要申诉</td><td>第 2 步、充值记录（见「申诉、多笔在途」页签）</td></tr>
+<tr><td><em class="nw2">NEW</em>我同意，开始充值</td><td>下单前钱包抽屉底部；每单都点</td></tr>
+<tr><td><em class="nw2">NEW</em>更换钱包</td><td>没抢到页「付款钱包」右侧</td></tr>
 <tr><td><em class="nw2">NEW</em>如何充值</td><td>充值页大类下方（充值引导，另提需求）</td></tr></table></div></div>
       <div data-rp="3" hidden>
       <div class="panel"><h3>申诉什么时候出现</h3><ol class="rules">
@@ -526,7 +537,7 @@ function recordsView(){var h=hd(t('records'),'toHome');
    else if((k==='p'||k==='f')&&/^OTP/.test(r[1]))btn=B('cs',t('bCs'),1);}
   var out='<div class="rc"><div class="rc1"><em>'+t('rTag')+'</em><span style="color:'+col+'">'+t(st)+'</span></div><div class="rr"><span>'+t('rAmt')+'</span><b style="color:#e5484d">₹'+r[0]+'.00</b></div><div class="rr"><span>'+t('rType')+'</span><b>'+r[1]+'</b></div><div class="rr"><span>'+t('rTm')+'</span><b>'+r[2]+'</b></div>'+(rm?'<div class="rr"><span>'+t('rRemark')+'</span><b style="color:#e5484d;font-weight:500;text-align:right;max-width:70%">'+rm+'</b></div>':'')+'<div class="rr"><span>'+t('rNo')+'</span><b>'+r[4]+' ⧉</b></div>'+btn+'</div>';S.order=so;S.form=sf;return out}).join('');return h}
 function grabView(){var g=S.grab,o=S.order,r=S.grabRange||rg();var h=hd(g==='fail'?t('grNoT'):t('grT'),'toHome',null,true);
- if(g==='fail'&&r.fix){var rc=recSegs(r.fix);h+='<div class="cen" style="padding-bottom:6px"><div class="icx" style="background:#9aa1ad">!</div><h3 style="font-weight:500">'+t('grFailF').replace('{0}',fmt(r.fix))+'</h3><p>'+(rc.length?t('grRecS'):t('grNone'))+'</p></div><div style="padding:0 16px">'+rc.map(function(x,i){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:10px 12px;background:#fff;border:1px solid '+(i?'#eceff4':'#f3a7a7')+';border-radius:9px"><b>'+fmt(x[0])+' – '+fmt(x[1])+'</b><button class="btn'+(i?' line':'')+'" style="width:auto;flex:none;height:auto;min-height:0;margin:0;padding:7px 14px;font-size:12px;line-height:1.3;border-radius:16px" data-a="grabRec" data-v="'+x[0]+'-'+x[1]+'">'+t('grRecB')+'</button></div>'}).join('')+(rc.length?'<p style="color:#8a93a3;font-size:12px;margin:2px 0 14px">'+t('grRecTip')+'</p>':'')+'<button class="btn'+(rc.length?' line':'')+'" style="width:100%" data-a="grabRetry">'+t('grRetryF').replace('{0}',fmt(r.fix))+'</button><br><br><button class="btn line" style="width:100%" data-a="grabChg">'+t('grChg')+'</button></div>';return h}
+ if(g==='fail'&&r.fix){var rc=recSegs(r.fix);h+='<div class="cen" style="padding-bottom:6px"><div class="icx" style="background:#9aa1ad">!</div><h3 style="font-weight:500">'+t('grFailF').replace('{0}',fmt(r.fix))+'</h3><p>'+(rc.length?t('grRecS'):t('grNone2'))+'</p></div><div style="padding:0 16px">'+(S.preBank>=0?'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding:9px 12px;background:#fff;border:1px solid #eceff4;border-radius:9px"><span>'+t('payW')+(LANG==='en'?': ':'：')+'<b>'+BANKS[S.preBank].n+'</b></span><button type="button" data-a="failChgW" style="font:inherit;font-size:12px;border:1px solid #d5d8de;background:#fff;border-radius:14px;padding:4px 12px;cursor:pointer">'+t('chgW3')+'</button></div>':'')+rc.map(function(x,i){return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:10px 12px;background:#fff;border:1px solid '+(i?'#eceff4':'#f3a7a7')+';border-radius:9px"><b>'+fmt(x[0])+' – '+fmt(x[1])+'</b><button class="btn'+(i?' line':'')+'" style="width:auto;flex:none;height:auto;min-height:0;margin:0;padding:7px 14px;font-size:12px;line-height:1.3;border-radius:16px" data-a="grabRec" data-v="'+x[0]+'-'+x[1]+'">'+t('grRecB')+'</button></div>'}).join('')+(rc.length?'<p style="color:#8a93a3;font-size:12px;margin:2px 0 14px">'+t('grRecTip')+'</p>':'')+(bOk(r.fix,r.fix)?'<button class="btn'+(rc.length?' line':'')+'" style="width:100%" data-a="grabRetry">'+t('grRetryF').replace('{0}',fmt(r.fix))+'</button><br><br>':'')+'<button class="btn line" style="width:100%" data-a="grabChg">'+t('grChg')+'</button></div>';return h}
  if(g==='fail'){h+='<div class="cen"><div class="icx" style="background:#9aa1ad">!</div><h3 style="font-weight:500">'+t('grFailT')+'</h3><p>'+t('grFailS')+'</p><p>'+t('grRange')+fmt(r.min)+' – '+fmt(r.max)+'</p><br><button class="btn" style="width:100%" data-a="grabChg">'+t('grChg')+'</button><br><br><button class="btn line" style="width:100%" data-a="grabRetry">'+t('grRetry')+'</button></div>';return h}
  var rd=o?o.round:0,tt=o?o.total:10,s3=rd>=tt-3;h+='<div class="mcard"><div class="mglow"><div class="mcoin"><span class="mlogo">A</span><b>'+t('grT')+'</b></div></div><p class="mrange">'+(r.fix?t('grAmt'):t('grRange'))+rtx(r)+'</p><div class="msteps"><div class="mst done"><i>✓</i>'+t('ms1')+'</div><div class="mst '+(s3?'done':'cur')+'"><i>'+(s3?'✓':'')+'</i>'+t('ms2')+'</div><div class="mst '+(s3?'cur':'')+'"><i></i>'+t('ms3')+'</div></div></div><div style="padding:0 12px"><button class="btn grey" style="width:100%;border-radius:10px" data-a="grabCancel">'+t('grCancel')+'</button></div>';return h}
 function lobbyView(){var h='<div class="hd2"><span class="l"></span><span>'+t('lobby')+'</span><span class="r" data-a="toHome">'+t('recharge')+'</span></div>';
@@ -553,9 +564,10 @@ function overlayHTML(){
  
  if(S.overlay==='cxConfirm')return '<div class="mask"><div class="odlg"><div class="odh">'+t('cxT2')+'</div><div class="odb"><p style="color:#6b7482;font-size:13px;text-align:center">'+t('cxS2')+'</p><div style="display:flex;gap:10px;margin-top:12px"><button class="obtn line" style="margin:0" data-a="cxGo">'+t('ccYes')+'</button><button class="obtn" style="margin:0" data-a="ccNo">'+t('ccPaid')+'</button></div></div></div></div>';
  if(S.overlay==='cfcancel')return '<div class="mask" style="align-items:flex-end;padding:0"><div class="sheet" style="position:static;width:100%"><h3 style="margin:0 0 10px;font-size:14px;text-align:center;font-weight:500;position:relative">'+t('ccT')+'<span data-a="ccClose" style="position:absolute;right:0;top:-2px;font-size:18px;color:#8a93a3;cursor:pointer">×</span></h3>'+['ccR1','ccR2','ccR3','ccR4'].map(function(k,i){return '<label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px"><input type="radio" name="ccr" data-ccr="'+i+'"'+(S.ccr===i?' checked':'')+'> '+t(k)+'</label>'}).join('')+'<textarea class="ci" id="cct" rows="3" maxlength="60" style="height:auto;padding:8px;margin-top:6px;width:100%;box-sizing:border-box" placeholder="'+t('ccOther')+'">'+esc0(S.cct||'')+'</textarea><button class="btn" style="width:100%;margin-top:12px" data-a="ccYes">'+t('ccYes')+'</button></div></div>';
- if(S.sheet)return '<div class="mask" style="align-items:flex-end;padding:0" data-a="bankClose"><div class="sheet" style="position:static;width:100%;max-height:560px;overflow:auto"><h3 style="margin:0 0 8px;font-size:14px">'+t(S.form.step===1?'selW':'selBank')+'</h3>'+walletGrid(0)+'</div></div>';
+ if(S.sheet)return '<div class="mask" style="align-items:flex-end;padding:0" data-a="bankClose"><div class="sheet wsheet" data-a="noop"><h3 style="margin:0 0 8px;font-size:14px">'+t(S.form.step===1?'selW':'selBank')+'</h3><div class="wlist">'+walletGrid(0)+'</div></div></div>';
  return ''}
 function draw(){
+ setTimeout(function(){var w=document.querySelector('#layer .wlist');if(w&&S._wst)w.scrollTop=S._wst},0);
  if(S.dropPend&&!dropEs().length)S.dropPend=false;if(S.dropPend&&!S.overlay&&!S.sheet&&S.screen!=='cashier'&&S.screen!=='reconnect'){S.overlay='dropAlert';S.dropPend=false;S.sheet=false}
  if(S.overlay==='dropAlert'&&!dropEs().length)S.overlay=null;
  var ek=S.screen+'|'+S.tab;if(ek!==S._ek){S._ek=ek;if(ek==='recharge|otp'&&active()&&!S.overlay&&!S.sheet)S.overlay='blocked'}if(S.overlay==='blocked'&&!active())S.overlay=null;
@@ -566,7 +578,7 @@ function draw(){
  /* 断连待重连：除重连页外，页面顶部固定提示条，点了进重连页 */
  var ds=dropEs();if(ds.length&&S.screen!=='reconnect'){ttlOf(ds[0].o);var bt='<b data-bt>'+mmss(ds[0].o.ttl)+'</b>';body='<div data-a="dropGo" style="position:sticky;top:0;z-index:5;background:#e5484d;color:#fff;font-size:12.5px;padding:8px 12px;cursor:pointer">'+(allDrops().length>1?t('dpBanN').replace('{0}',allDrops().length).replace('{1}',bt):rep(t('dpBan'),bt))+' ›</div>'+body}
  var pv=$('app').querySelector('.view'),sTop=pv&&S.scrKeep===S.screen?pv.scrollTop:0;$('app').innerHTML='<div class="view">'+body+'</div>'+foot;var nv=$('app').querySelector('.view');if(nv&&sTop)nv.scrollTop=sTop;S.scrKeep=S.screen;
- $('layer').innerHTML=overlayHTML()+(S.toast?'<div class="toast2">'+(S.toastOk?'<div class="tk">✓</div>':'')+S.toast+'</div>':'');
+ $('layer').innerHTML=(function(){var w=document.querySelector('#layer .wlist');S._wst=w?w.scrollTop:0;return ''})()+overlayHTML()+(S.toast?'<div class="toast2">'+(S.toastOk?'<div class="tk">✓</div>':'')+S.toast+'</div>':'');
  drawMev();drawW();
  document.querySelectorAll('#jumps button').forEach(function(b){b.className=b.getAttribute('data-j')===S.jk?'on':''});
  if(S.screen!=='recharge'&&S.screen!=='records')updTtl();
@@ -579,10 +591,10 @@ function updSend(){var f=S.form;document.querySelectorAll('[data-send]').forEach
 function updSub(){var b=$('subbtn');if(!b)return;var m=missing();b.className='btn'+(m?' dis':'');b.textContent=submitLabel()}
 function mkOrder(sec,ph){var tb=tab();SEQ++;var no='RC20261208'+(100+SEQ)+'001a';/* 演示值：真实取钱包返回的支付剩余秒数 */var total=(+sim('total')||15)*60;
  S.order={no:no,amt:S.amt,sec:sec||total,phase:ph||'pay',kyc:'ok',pct:tb.pct,tab:tb.n,seq:SEQ,same:true};S.form=blank();S.form.bank=S.preBank>=0?S.preBank:1;S.orders.push({o:S.order,f:S.form});S.records.unshift([''+S.amt,tb.n,now(),'w',no])}
-W.gdT=['OTP recharge guide','OTP 充值须知'];W.gdC=['<b style=\"color:#e5484d\">After paying, you must come back and finish OTP verification, or the payment cannot be credited automatically and you may lose your money.</b><br>1. After a match, pay on the payment page. Paytm and PhonePe can open the payment app directly.<br>2. After paying, tap \"I have paid\" and verify the phone number registered in your payment wallet.<br>3. After you submit, the deposit is confirmed automatically.','<b style=\"color:#e5484d\">付款后必须回到本页完成 OTP 验证，否则无法自动到账，可能造成资金损失。</b><br>1. 匹配成功后在收银台付款，Paytm、PhonePe 可一键打开付款。<br>2. 付款后点「我已付款」，验证付款钱包的注册手机号。<br>3. 提交后系统自动确认到账。'];W.gdOk=['I agree','我同意'];W.gdKnow=['OK','我知道了'];W.gdLink=['How to recharge','如何充值'];W.pnlT=['Please choose another recharge method','请换其他充值方式'];W.pwAmt=['Amount','充值金额'];W.nlD=['Choose another recharge method','换其他充值方式'];
+W.gdT=['OTP recharge guide','OTP 充值须知'];W.gdC=['<b style=\"color:#e5484d\">After paying, you must come back and finish OTP verification, or the payment cannot be credited automatically and you may lose your money.</b><br>1. After a match, pay on the payment page. Paytm and PhonePe can open the payment app directly.<br>2. After paying, tap \"I have paid\" and verify the phone number registered in your payment wallet.<br>3. After you submit, the deposit is confirmed automatically.','<b style=\"color:#e5484d\">付款后必须回到本页完成 OTP 验证，否则无法自动到账，可能造成资金损失。</b><br>1. 匹配成功后在收银台付款，Paytm、PhonePe 可一键打开付款。<br>2. 付款后点「我已付款」，验证付款钱包的注册手机号。<br>3. 提交后系统自动确认到账。'];W.gdOk=['I agree','我同意'];W.gdKnow=['OK','我知道了'];W.gdLink=['How to recharge','如何充值'];W.pnlT=['Please choose another recharge method','请换其他充值方式'];W.pwAmt=['Amount: ','充值金额：'];W.nlD=['Choose another recharge method','换其他充值方式'];
 var GD={on:true,auto:true,seen:false};
 function preWView(){var r=rg(),a=r.fix?fmt(r.fix):fmt(r.min)+' – '+fmt(r.max);var g=walletGrid(1).split('data-a=\"bankPick\"').join('data-a=\"preBank\"').split('data-a=\"notList\"').join('data-a=\"preNL\"').split('wrow wsel on\"').join('wrow wsel\"').split('<span>✓</span>').join('<span>›</span>');
- return '<div class=\"mask\" style=\"align-items:flex-end;padding:0\" data-a=\"preClose\"><div class=\"sheet\" style=\"position:static;width:100%;max-height:600px;overflow:auto\"><div style=\"display:flex;justify-content:space-between;align-items:center\"><h3 style=\"margin:0;font-size:14px\">'+t('selW')+'</h3><i data-a=\"preClose\" style=\"font-style:normal;font-size:20px;color:#8a93a3;cursor:pointer\">×</i></div><p style=\"margin:4px 0 2px;font-size:13px\">'+t('pwAmt')+'：<b>'+a+'</b></p><p style=\"margin:0 0 8px;font-size:12px;color:#8a93a3\">'+t('selWT')+'</p>'+g+'</div></div>'}
+ return '<div class=\"mask\" style=\"align-items:flex-end;padding:0\" data-a=\"preClose\"><div class=\"sheet\" style=\"position:static;width:100%;max-height:600px;overflow:auto\"><div style=\"display:flex;justify-content:space-between;align-items:center\"><h3 style=\"margin:0;font-size:14px\">'+t('selW')+'</h3><i data-a=\"preClose\" style=\"font-style:normal;font-size:20px;color:#8a93a3;cursor:pointer\">×</i></div><p style=\"margin:4px 0 2px;font-size:13px\">'+t('pwAmt')+'<b>'+a+'</b></p><p style=\"margin:0 0 8px;font-size:12px;color:#8a93a3\">'+t('selWT')+'</p>'+g+'</div></div>'}
 function guideView(){var L=S.overlay==='guideL';return '<div class=\"mask\"><div class=\"odlg\" style=\"max-width:300px;margin:0 auto;padding:18px 16px;position:relative\"><i data-a=\"gdX\" style=\"position:absolute;right:12px;top:8px;font-style:normal;font-size:20px;color:#8a93a3;cursor:pointer\">×</i><h3 style=\"margin:0 0 10px;font-size:15px;text-align:center\">'+t('gdT')+'</h3><div style=\"font-size:13px;line-height:1.7;text-align:left\">'+t('gdC')+'</div><button class=\"btn ylw\" style=\"width:100%;margin-top:14px\" data-a=\"'+(L?'gdX':'gdOk')+'\">'+t(L?'gdKnow':'gdOk')+'</button></div></div>'}
 function go(){if(active()){S.overlay='blocked';draw();return}if(!tab().otp){toast(t('arupiT'),false);return}S.overlay='preW';draw()}
 function startGrab(){var r=rg();S.grabRange=r;S.amt=0;mkOrder(1,'grab');var o=S.order;o.rg=r;o.amt=0;if(S.nextNm){o.nm=true;S.nextNm=false}o.round=0;o.total=10;S.records[0][3]='g';S.records[0][7]=r.fix?''+r.fix:r.min+' – ₹'+r.max;S.grab='run';S.screen='grab';S.overlay=null;draw();var m=sim('match');var hit=m==='ok'?3:m==='slow'?8:0;
@@ -625,7 +637,7 @@ function cancelOrder(){var o=S.order;if(!o)return;o.phase='done';setRec(o.no,'x'
 function ev10(){var o=S.order;if(!o||o.phase!=='pay'){toast('—',false);return}o.sec=10;updTimes()}
 function base(){var n=S?S.N:3;reset();S.N=n;SEQ=0;S.tab='otp';S.amt=152;S.range='f200'}
 var JGROUPS=[['在途笔数上限','跟钱包配置，1–3 笔',[['n1','1 笔'],['n2','2 笔'],['n3','3 笔']]],['场景','左边手机可以直接点；也可以在「当前订单」里模拟钱包事件',[['m0','没有进行中订单'],['m1','1 笔待付款（还能下单）'],['m2','2 笔：待付款 + 确认中'],['m3','3 笔到上限'],['m3b','到上限后点「充值」（弹窗）'],['m4','2 笔同号断连（合并弹窗）'],['m5','到上限，5 秒后一笔关闭、释放名额'],['m6','2 笔在途时再下一笔，没抢到'],['m7','3 笔里一笔可申诉、一笔申诉中'],['m8','不同付款号码各自断连'],['m9','3 笔在途时上限调成 1'],['m10','第 2 笔用已验证过的同一号码']]]];
-JGROUPS.splice(1,0,['<em class="nw2">NEW</em>下单前：选钱包 + 充值引导','点「充值」先选钱包，确认后才开始匹配',[['pw','点「充值」→ 钱包列表'],['pg','选了钱包 → 首次弹充值引导'],['pl','点「如何充值」看教程']]],['收银台第 1 步：付款','匹配成功直接显示收款信息',[['c1sel','Paytm（唤醒 + 扫码）'],['c1oth','不能唤醒的钱包（只扫码）'],['c1big','₹2,500（显示 UPI ID）'],['c1end','剩 10 秒']]],['收银台第 2 步：验证并提交','手机号 + 验证码；申诉入口',[['c2','第 2 步（Paytm，未验证）'],['c2ok','第 2 步（号码已验证，免验证码）'],['c2ap','第 2 步，验证码失败 2 次（放开申诉）']]]);
+JGROUPS.splice(1,0,['<em class="nw2">NEW</em>下单前：选钱包 + 充值引导','点「充值」先选钱包，点「我同意，开始充值」才匹配',[['pw','点「充值」→ 钱包列表（₹200）'],['pw2','₹2,000（PhonePe 不支持，置灰）'],['pw0','没有可用钱包（演示：假设都不支持）'],['pg','首次点「充值」→ 先弹教程'],['pl','点「如何充值」看教程'],['pf','没抢到 ₹1,000：按 PhonePe 推荐'],['pfc','没抢到 → 更换钱包']]],['收银台第 1 步：付款','匹配成功直接显示收款信息',[['c1sel','Paytm（唤醒 + 扫码）'],['c1oth','不能唤醒的钱包（只扫码）'],['c1big','₹2,500（显示 UPI ID）'],['c1end','剩 10 秒']]],['收银台第 2 步：验证并提交','手机号 + 验证码；申诉入口',[['c2','第 2 步（Paytm，未验证）'],['c2ok','第 2 步（号码已验证，免验证码）'],['c2ap','第 2 步，验证码失败 2 次（放开申诉）']]]);
 var JUMPS=[];JGROUPS.forEach(function(g){g[2].forEach(function(j){JUMPS.push(j)})});
 function fill(){var f=S.form;f.utr='457889562314';f.bank=0;f.phone='8570900603';f.sent=true;f.sentTo=f.phone;f.code='46421'}
 function addO(ph,amt,opt){S.amt=amt;mkOrder();var o=S.order;fill();var f=S.form;f.phone='8570900603';f.sentTo=f.phone;
@@ -638,7 +650,7 @@ function cjump(k){base();S.jk=k;S.amt=k==='c1big'?2500:152;mkOrder();var o=S.ord
  if(/^c2/.test(k)){f.bank=1;f.woke='Paytm';f.step=2;if(k==='c2ok'){f.phone=BANKS[1].on;f.onl=true}if(k==='c2ap'){f.phone='9988776655';f.sent=true;f.sentTo=f.phone;f.vf=2;f.codeErr=true;f.cdMsg='cWrong'}}
  S.wl=[];drawW();draw()}
 function pjump(k){base();S.jk=k;S.screen='recharge';if(k==='pw')S.overlay='preW';if(k==='pg'){GD.on=true;GD.auto=true;GD.seen=false;S.preBank=1;S.overlay='guide'}if(k==='pl'){GD.on=true;S.overlay='guideL'}S.wl=[];drawW();draw()}
-function jump(k){if(/^p[wgl]$/.test(k)){pjump(k);return}if(/^c/.test(k)){cjump(k);return}if(/^n\d$/.test(k)){S.N=+k.slice(1);if(S.overlay==='blocked'&&!active())S.overlay=null;S.jk=k;draw();return}
+function jump(k){if(/^p(w|g|l|w2|w0|f|fc)$/.test(k)){pjump(k);return}if(/^c/.test(k)){cjump(k);return}if(/^n\d$/.test(k)){S.N=+k.slice(1);if(S.overlay==='blocked'&&!active())S.overlay=null;S.jk=k;draw();return}
  base();S.jk=k;
  if(k==='m1')addO('pay',500);
  else if(k==='m2'){addO('confirm',1000);addO('pay',500)}
@@ -651,7 +663,7 @@ function jump(k){if(/^p[wgl]$/.test(k)){pjump(k);return}if(/^c/.test(k)){cjump(k
  else if(k==='m4'){addO('pay',200);var a1=addO('confirm',1000),a2=addO('confirm',500);S.screen='recharge';S.order=null;dropE(a1);return}
  S.order=null;S.form=blank();S.screen='recharge';S.amt=152;draw()}
 function noteKey(){return S.screen}
-W.stp1=['Pay','付款'];W.selW=['Choose a payment method to pay','选择要付款的钱包类型'];W.cfSub=['Submit','确认提交'];W.cxT2=['Cancel Transaction','取消交易'];W.cxS2=['If you have successfully transferred funds, please do not cancel the transaction!','如果您已经向对方转账成功 请勿取消交易'];W.s2T=['Verify the phone number registered in your payment wallet','验证付款钱包的注册手机号'];W.scan3=['Pay only with the wallet you chose. Payments from other wallets cannot be credited automatically.','只能用所选的钱包付款，用其他钱包付款无法自动到账'];W.wAccW=['Enter the mobile number registered on the {0} wallet you paid with.','请输入付款用的{0}钱包注册手机号。'];
+W.stp1=['Pay','付款'];W.scan3=['Pay only with a wallet in the list. Payments from other wallets cannot be credited automatically.','请用列表里的钱包付款，用其他钱包付款无法自动到账'];W.selW=['Choose a payment method to pay','选择要付款的钱包类型'];W.cfSub=['Submit','确认提交'];W.cxT2=['Cancel Transaction','取消交易'];W.cxS2=['If you have successfully transferred funds, please do not cancel the transaction!','如果您已经向对方转账成功 请勿取消交易'];W.s2T=['Verify the phone number registered in your payment wallet','验证付款钱包的注册手机号'];W.scan3=['Pay only with the wallet you chose. Payments from other wallets cannot be credited automatically.','只能用所选的钱包付款，用其他钱包付款无法自动到账'];W.wAccW=['Enter the mobile number registered on the {0} wallet you paid with.','请输入付款用的{0}钱包注册手机号。'];
 function wlog(m){(S.wl=S.wl||[]).unshift(m);drawW()}
 function drawW(){var el=$('wlog');if(!el)return;var f=S&&S.form;el.innerHTML='<ul style="margin:8px 0 0;padding-left:18px;font-size:12px;line-height:1.7;color:var(--muted)">'+((S&&S.wl)||[]).map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'}
 
@@ -677,11 +689,17 @@ function act(a,v){switch(a){
  case 'grabRetry':startGrab();return;
  case 'grabChg':S.grab=null;S.range=null;S.screen='recharge';break;
  case 'go':go();return;
- case 'preClose':S.overlay=null;break;
+ case 'pwPick':S.pwSel=+v;break;
+ case 'wDis':var di=+v;toast(t('wLimT').replace('{0}',BANKS[di].n).replace('{1}',limTx(di)),false);return;
+ case 'pwGo':if(S.pwSel<0)return;S.preBank=S.pwSel;LASTB=S.pwSel;startGrab();return;
+ case 'pwFail':if(S.pwSel<0)return;S.preBank=S.pwSel;LASTB=S.pwSel;S.overlay=null;S.pwCtx=null;break;
+ case 'failChgW':S.pwCtx='fail';S.pwSel=S.preBank;S.overlay='preW';break;
+ case 'gdSeen':GD.seen=true;openPW();break;
+ case 'preClose':S.overlay=null;S.pwCtx=null;break;
  case 'preNL':S.overlay=null;draw();toast(t('pnlT'),false);return;
  case 'preBank':S.preBank=+v;if(GD.on&&GD.auto&&!GD.seen){S.overlay='guide';break}startGrab();return;
  case 'gdOk':GD.seen=true;startGrab();return;
- case 'gdX':S.overlay=S.overlay==='guide'?'preW':null;break;
+ case 'gdX':if(S.overlay==='guide'){openPW()}else S.overlay=null;break;
  case 'gdLink':S.overlay='guideL';break;
  case 'toHome':S.screen='recharge';break;
  case 'rec':S.screen='records';break;
@@ -768,7 +786,30 @@ setInterval(function(){
 },1000);
 document.addEventListener('click',function(e){var b=e.target.closest('[data-mev]');if(!b)return;var v=b.getAttribute('data-mev'),i=v.lastIndexOf('|');mev(v.slice(0,i),v.slice(i+1))});
 /* 只供原型自检用 */
-window.__m={S:function(){return S},jump:jump,act:act,mev:mev,E:E};window.__c={S:function(){return S},jump:jump,act:act,SIM:SIM,GD:GD,draw:draw};window.__proto={S:function(){return S},jump:jump,act:act,draw:draw,set:function(k,v){S[k]=v;draw()},simSet:function(k,v){SIM[k]=v},ev:{ev10:ev10,evOk:evSuccess,evDrop:evDrop,evExp:function(){evFail('exp')},evKyc:function(){evFail('kyc')}}};
+window.__m={S:function(){return S},jump:jump,act:act,mev:mev,E:E};
+W.riskT=['After paying, you must come back and finish OTP verification, or the payment cannot be credited automatically and you may lose your money.','付款后必须回到本页完成 OTP 验证，否则无法自动到账，可能造成资金损失。'];W.agreeGo=['I agree, recharge now','我同意，开始充值'];W.wLim=['Supports {0}','支持 {0}'];W.wLimT=['{0} supports {1}. Please change the amount.','{0} 支持 {1}，请换个金额'];W.noneT=['No wallet supports this amount. Please change the amount.','当前金额暂无可用钱包，请换个金额'];W.chgW3=['Change wallet','更换钱包'];W.fcS=['Recommended amounts will be updated for the wallet you choose.','选好后按这个钱包重新推荐金额'];W.okBtn=['OK','确定'];W.grNone2=['No recommended amount for this wallet. Change the wallet or the amount.','当前钱包没有可推荐的金额，可以更换钱包或更换金额'];
+var LIM=[[100,1000],[100,50000],[100,5000],[500,20000],[100,2000],[1000,50000],[100,10000]],LASTB=1;
+function limTx(i){return fmt(LIM[i][0])+'–'+fmt(LIM[i][1])}
+function bOk(a,b){var i=S.preBank;return i==null||i<0||(a>=LIM[i][0]&&b<=LIM[i][1])}
+function walletGrid(pg,okf,sel,act){var f=S.form;if(!okf){var am=(S.order&&S.order.amt)||0;okf=function(i){return am>=LIM[i][0]&&am<=LIM[i][1]}}if(sel==null)sel=f.bank;act=act||'bankPick';var wk=function(i){return i===1||(i===0&&SIM.ppw==='on')};
+ var ord=BANKS.map(function(x,i){return i}).sort(function(x,y){return (okf(y)?1:0)-(okf(x)?1:0)||(wk(y)?1:0)-(wk(x)?1:0)||(x===1?-1:y===1?1:x-y)});
+ return ord.map(function(i){var x=BANKS[i];if(!okf(i))return '<div class="wrow wsel dis" data-a="wDis" data-v="'+i+'"><i style="background:'+x.c+'"></i><b>'+x.n+'<em class="wlim">'+t('wLim').replace('{0}',limTx(i))+'</em></b></div>';var on=sel===i;return '<div class="wrow wsel'+(on?' on':'')+'" data-a="'+act+'" data-v="'+i+'"><i style="background:'+x.c+'"></i><b>'+x.n+(wk(i)?'<span class="wtag">'+t('wkSup')+'</span>':'')+'</b><span>'+(on?'✓':'›')+'</span></div>'}).join('')+(pg===1?'<div class="wrow nl" data-a="preNL"><b>'+t('nlR')+'</b><em>'+t('nlD')+'</em><span>›</span></div>':'')}
+function pwOk(){if(S.pwCtx==='fail')return function(i){return segs().some(function(s){return s[0]>=LIM[i][0]&&s[1]<=LIM[i][1]})};var r=rg();if(!r||S.jk==='pw0')return function(){return false};return function(i){return r.min>=LIM[i][0]&&r.max<=LIM[i][1]}}
+function preWView(){var F=S.pwCtx==='fail',okf=pwOk(),any=BANKS.some(function(x,i){return okf(i)});var h='<div class="mask" style="align-items:flex-end;padding:0" data-a="preClose"><div class="sheet wsheet" data-a="noop"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:14px">'+t(F?'chgW3':'selW')+'</h3><i data-a="preClose" style="font-style:normal;font-size:20px;color:#8a93a3;cursor:pointer">×</i></div>';
+ if(!F){var r=rg()||{min:0,max:0};h+='<p style="margin:4px 0 2px;font-size:13px">'+t('pwAmt')+'<b>'+(r.fix?fmt(r.fix):fmt(r.min)+' – '+fmt(r.max))+'</b></p><p style="margin:0 0 6px;font-size:12.5px;color:#e5484d;font-weight:700">'+t('riskT')+'</p>'+(any?'':'<p style="margin:0 0 8px;font-size:12.5px;background:#fff5f5;border:1px solid #f6c9c9;border-radius:8px;padding:7px 9px">'+t('noneT')+'</p>')}
+ h+='<div class="wlist">'+walletGrid(F?0:1,okf,S.pwSel,'pwPick')+'</div>';
+ h+='<button class="btn ylw'+(S.pwSel>=0?'':' dis')+'" style="width:100%;margin-top:6px" data-a="'+(F?'pwFail':'pwGo')+'">'+t(F?'okBtn':'agreeGo')+'</button></div></div>';return h}
+function guideView(){return '<div class="mask"><div class="odlg" style="max-width:300px;margin:0 auto;padding:18px 16px;position:relative"><i data-a="gdX" style="position:absolute;right:12px;top:8px;font-style:normal;font-size:20px;color:#8a93a3;cursor:pointer">×</i><h3 style="margin:0 0 10px;font-size:15px;text-align:center">'+t('gdT')+'</h3><div style="font-size:13px;line-height:1.7;text-align:left">'+t('gdC')+'</div><button class="btn ylw" style="width:100%;margin-top:14px" data-a="'+(S.overlay==='guide'?'gdSeen':'gdX')+'">'+t('gdKnow')+'</button></div></div>'}
+function openPW(){S.pwCtx=null;var okf=pwOk();S.pwSel=okf(LASTB)?LASTB:-1;S.overlay='preW'}
+function go(){if(active()){S.overlay='blocked';draw();return}if(!tab().otp){toast(t('arupiT'),false);return}if(GD.on&&GD.auto&&!GD.seen){S.overlay='guide';draw();return}openPW();draw()}
+function recSegs(a){var d=function(r){return a>=r[0]&&a<=r[1]?0:Math.min(Math.abs(a-r[0]),Math.abs(a-r[1]))};return segs().filter(function(r){return bOk(r[0],r[1])}).sort(function(x,y){return d(x)-d(y)||(x[1]-x[0])-(y[1]-y[0])}).slice(0,3)}
+function pjump(k){base();S.jk=k;S.screen='recharge';S.pwCtx=null;
+ if(k==='pw'||k==='pw2'||k==='pw0'){if(k==='pw2')S.range='f2000';if(k==='pw0')S.range='f2000';GD.seen=true;openPW()}
+ if(k==='pg'){GD.on=true;GD.auto=true;GD.seen=false;S.overlay='guide'}
+ if(k==='pl'){GD.on=true;S.overlay='guideL'}
+ if(k==='pf'||k==='pfc'){S.range='f1000';S.preBank=0;S.grab='fail';S.screen='grab';S.grabRange=rg();if(k==='pfc'){S.pwCtx='fail';S.pwSel=0;S.overlay='preW'}}
+ S.wl=[];drawW();draw()}
+window.__c={S:function(){return S},jump:jump,act:act,SIM:SIM,GD:GD,draw:draw};window.__proto={S:function(){return S},jump:jump,act:act,draw:draw,set:function(k,v){S[k]=v;draw()},simSet:function(k,v){SIM[k]=v},ev:{ev10:ev10,evOk:evSuccess,evDrop:evDrop,evExp:function(){evFail('exp')},evKyc:function(){evFail('kyc')}}};
 reset();draw();
 })();
 
@@ -779,7 +820,7 @@ function SIMREF(){return window.__c.SIM}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-swv]');if(!b)return;var p=b.getAttribute('data-swv').split('|');SIMREF()[p[0]]=p[1];draw();window.__c.draw()});
 draw()})();
 document.addEventListener('click',function(e){var b=e.target.closest('[data-rt]');if(!b)return;var k=b.getAttribute('data-rt');document.querySelectorAll('[data-rt]').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('[data-rp]').forEach(function(x){x.hidden=x.getAttribute('data-rp')!==k})});
-(function(){var L={on:[[true,'启用'],[false,'禁用']],auto:[[true,'勾选（首次弹）'],[false,'不勾']],seen:[[false,'没确认过'],[true,'已确认过']]};
+(function(){var L={on:[[true,'启用'],[false,'禁用']],auto:[[true,'勾选（首次弹）'],[false,'不勾']],seen:[[false,'没看过教程'],[true,'已看过教程']]};
 function d(){var G=window.__c.GD;document.querySelectorAll('[data-gd]').forEach(function(el){var k=el.getAttribute('data-gd');el.innerHTML=L[k].map(function(x,i){return '<button data-gdv="'+k+'|'+i+'" class="'+(G[k]===x[0]?'on':'')+'">'+x[1]+'</button>'}).join(' ')})}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-gdv]');if(b){var p=b.getAttribute('data-gdv').split('|');window.__c.GD[p[0]]=L[p[0]][+p[1]][0];window.__c.draw()}setTimeout(d,0)});d()})();
 </script>
