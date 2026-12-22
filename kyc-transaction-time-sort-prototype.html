@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KYC交易流水列表 · 交易时间排序</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.5 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;background:#f5f7f9;color:#333639}
+
+/* ===== 顶栏（照工单管理端 Header：64px、横向菜单） ===== */
+.topbar{height:64px;background:#fff;display:flex;align-items:center;box-shadow:0 1px 4px rgba(0,21,41,.08);position:relative;z-index:5}
+.logo{min-width:260px;height:64px;display:flex;align-items:center;padding-left:10px;white-space:nowrap}
+.logo .img{width:32px;height:32px;border-radius:50%;background:#e03a3e;margin-right:10px;position:relative;flex:0 0 auto}
+.logo .img::after{content:"";position:absolute;left:10px;top:10px;width:12px;height:12px;border-radius:50%;background:#fff}
+.logo h2{font-size:20px;font-weight:600;color:#1f2225;line-height:20px;margin-right:30px}
+.logo p{font-size:14px;color:#333639;line-height:20px}
+.menu{display:flex;align-items:stretch;height:64px;margin-left:8px}
+.menu span{display:flex;align-items:center;gap:8px;padding:0 20px;color:#333639;white-space:nowrap;cursor:pointer;border-bottom:2px solid transparent}
+.menu span.on{color:#117BEA;border-bottom-color:#117BEA}
+.menu .ic{display:inline-block;width:16px;height:16px;border:1.5px solid currentColor;border-radius:3px;opacity:.75}
+.hright{margin-left:auto;display:flex;align-items:center;margin-right:20px;height:64px;white-space:nowrap}
+.workCount{display:flex;align-items:center}
+.workCount .swl{display:flex;align-items:center;gap:6px;cursor:pointer}
+.sw{width:40px;height:22px;border-radius:11px;background:rgba(0,0,0,.14);position:relative;display:inline-block;transition:background .2s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .2s}
+.sw.on{background:#117BEA}.sw.on::after{left:20px}
+.workCount p{margin-left:20px;position:relative}
+.workCount p span{color:#d03050;margin-left:8px}
+.trig{padding:0 12px;height:64px;display:flex;align-items:center;cursor:pointer;color:#515a6e}
+.trig:hover{background:#f8f8f9}
+.ifs{width:16px;height:16px;position:relative;display:inline-block}
+.ifs i{position:absolute;width:6px;height:6px;border-color:#515a6e;border-style:solid;border-width:0}
+.ifs i:nth-child(1){left:0;top:0;border-left-width:2px;border-top-width:2px}
+.ifs i:nth-child(2){right:0;top:0;border-right-width:2px;border-top-width:2px}
+.ifs i:nth-child(3){left:0;bottom:0;border-left-width:2px;border-bottom-width:2px}
+.ifs i:nth-child(4){right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}
+.bellw{position:relative;padding-top:6px}
+.bell{width:20px;height:20px;border:2px solid #515a6e;border-radius:10px 10px 3px 3px;display:inline-block;position:relative}
+.bell::after{content:"";position:absolute;left:5px;bottom:-6px;width:6px;height:3px;border-radius:0 0 3px 3px;background:#515a6e}
+.badge{position:absolute;top:-4px;left:12px;background:#d03050;color:#fff;font-size:12px;line-height:18px;min-width:18px;text-align:center;border-radius:9px;padding:0 5px}
+.avatar{display:flex;align-items:center;height:64px}
+.av{width:34px;height:34px;border-radius:50%;background:#f0757a;display:inline-flex;align-items:center;justify-content:center}
+.av::after{content:"";width:14px;height:10px;border-radius:7px;background:#fff}
+.vd{width:1px;height:16px;background:#efeff5;margin:0 8px}
+.igear{width:18px;height:18px;border:3px dotted #515a6e;border-radius:50%;display:inline-block}
+
+
+/* ===== 多页签（照工单管理端） ===== */
+.tabs{height:44px;background:#fff;border-top:1px solid #efeff5;display:flex;align-items:center;padding:0 12px;gap:8px}
+.tab{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #e0e0e6;border-radius:3px;background:#fff;font-size:13px;color:#333639;cursor:pointer}
+.tab.on{background:#117BEA;border-color:#117BEA;color:#fff}
+.tab .x{font-size:12px;opacity:.75}
+
+
+/* ===== 内容区 ===== */
+.wrap{padding:12px 44px 60px 12px}
+.card{background:#fff;border-radius:3px;padding:20px 24px}
+.card + .card{margin-top:0}
+
+/* 原型演示条 */
+.hint{background:#fff;border:2px dashed #7fb4f5;border-radius:6px;padding:9px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:#555}
+.pt{display:inline-block;font-size:11px;color:#117BEA;background:#e9f2fd;border:1px solid #c6ddf8;border-radius:3px;padding:0 6px;font-weight:600}
+
+/* 页内两个页签（照真实页面） */
+.sub-nav{display:flex;margin:15px 0;background:#fff;border-radius:8px;padding:8px;gap:8px}
+.sub-nav button{padding:8px 16px;border:0;border-radius:6px;background:none;font:inherit;font-size:14px;color:#606266;cursor:pointer;transition:all .3s}
+.sub-nav button.active{background:#409eff;color:#fff;font-weight:500}
+
+/* 搜索表单（一行 6 项） */
+.form{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:18px 0}
+.fi{grid-column:span 4;display:flex;align-items:center;min-width:0}
+.fi.t{grid-column:span 7}
+.fi label{flex:0 0 100px;padding-right:12px;text-align:right;white-space:nowrap}
+.fc{flex:1;min-width:0;width:100%;height:34px;border:1px solid #e0e0e6;border-radius:3px;background:#fff;padding:0 10px;font:inherit;font-size:14px;color:#333639;outline:0}
+.fc::placeholder{color:#c2c2c2}
+.fc:hover,.fc:focus,.rng:focus-within{border-color:#117BEA}
+select.fc{appearance:none;-webkit-appearance:none;padding-right:24px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23c2c2c2' stroke-width='1.5'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 8px center;text-overflow:ellipsis}
+select.fc.ph{color:#c2c2c2}select.fc option{color:#333639}
+.rng{flex:1;min-width:0;height:34px;border:1px solid #e0e0e6;border-radius:3px;display:flex;align-items:center}
+.rng input{flex:1;min-width:0;width:0;border:0;outline:0;background:none;font:inherit;font-size:14px;color:#333639;text-align:center}
+.rng input::placeholder{color:#c2c2c2}
+.rng i{font-style:normal;color:#c2c2c2}
+.fbtn{grid-column:22 / span 3;display:flex;gap:10px;justify-content:flex-end}
+.btn{height:34px;padding:0 14px;border-radius:3px;border:1px solid #e0e0e6;background:#fff;font:inherit;font-size:14px;color:#333639;cursor:pointer;white-space:nowrap}
+.btn.pri{background:#117BEA;border-color:#117BEA;color:#fff}
+.btn.info{background:#2080f0;border-color:#2080f0;color:#fff}
+.btn:hover{opacity:.88}
+
+/* 表格 */
+.tbl{overflow-x:auto;margin-top:6px;padding-top:10px}
+table.rt{border-collapse:separate;border-spacing:0;width:100%;min-width:1456px;font-size:14px;table-layout:fixed;font-variant-numeric:tabular-nums}
+.rt th,.rt td{border-right:1px solid #efeff5;border-bottom:1px solid #efeff5;padding:0 6px;text-align:center;white-space:nowrap;height:44px}
+.rt td{overflow:hidden;text-overflow:ellipsis}
+.rt th{background:#fafafc;font-weight:500;color:#1f2225;position:relative;border-top:1px solid #efeff5}
+.rt th:first-child,.rt td:first-child{border-left:1px solid #efeff5}
+.rt tbody tr:hover td{background:#f7f7fa}
+.rt th.st{padding:0}
+.rt th.st button{width:100%;height:43px;border:0;background:none;font:inherit;font-weight:500;color:inherit;cursor:pointer}
+.rt th.st button:hover{background:#f3f3f7}
+.rt th.st button:focus-visible{outline:2px solid #117BEA;outline-offset:-2px}
+.rt th.st svg{width:15px;height:15px;margin-left:4px;vertical-align:-.2em;fill:#c2c2c2;transition:transform .3s,fill .3s}
+.rt th.st.on{background:#f5f5f8}
+.rt th.st.on svg{fill:#117BEA}
+.rt th.st.asc svg{transform:rotate(-180deg)}
+.rt td.on{background:#fcfcfe}
+.tg{display:inline-block;padding:0 7px;border-radius:2px;font-size:14px;line-height:26px}
+.tg.g{background:#e7f5ee;color:#18a058;border:1px solid #a6dcbf}
+.tg.r{background:#fdeef1;color:#d03050;border:1px solid #f3bcc8}
+.empty{height:180px!important;color:#c2c2c2}
+.nw::after{content:"NEW";position:absolute;top:-8px;right:6px;background:#ff4d4f;color:#fff;font:700 9px/14px Arial,sans-serif;padding:0 4px;border-radius:7px;box-shadow:0 1px 3px rgba(255,77,79,.45);pointer-events:none;z-index:3;letter-spacing:.3px}
+
+/* 分页 */
+.pager{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:14px}
+.pager button{min-width:28px;height:28px;padding:0 6px;border:1px solid transparent;border-radius:3px;background:#fff;font:inherit;color:#333639;cursor:pointer}
+.pager button.cur{border-color:#117BEA;color:#117BEA}
+.pager button.nav{border-color:#e0e0e6}
+.pager button[disabled]{background:#fafafc;color:#c2c2c2;cursor:not-allowed}
+.pager select.fc{flex:0 0 96px;width:96px;height:28px}
+.pager input{width:54px;height:28px;border:1px solid #e0e0e6;border-radius:3px;font:inherit;text-align:center;outline:0}
+
+/* ===== 需求说明抽屉 ===== */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:110;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:120;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid #117BEA;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.dhead b{font-size:14px}.dhead .x{cursor:pointer;color:#aaa;font-size:20px;line-height:1}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:#117BEA;color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:60;box-shadow:-2px 0 8px rgba(17,123,234,.3)}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid #117BEA;color:#222;line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd p,.prd li{font-size:13px;line-height:1.85;color:#333}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#eef5fd;border:1px solid #cfe3fa;padding:8px 10px;text-align:center;font-weight:600;color:#1a5fa8;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f3f8ff,#e9f2fe);border:1px solid #c6ddf7;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:#117BEA;font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#1d3c63;background:#fff;border:1px solid #cfe3fa;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#1a5fa8}
+.prd .br.key{background:#f3f8ff;border-left:4px solid #117BEA}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:#117BEA;color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd .br table.t{margin:8px 0 2px}
+.prd ol.dev{padding-left:0;list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;font-size:12.5px;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:#117BEA;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+
+@media (max-width:1300px){.menu,.workCount{display:none}.fi{grid-column:span 8}.fi.t{grid-column:span 16}.fbtn{grid-column:span 8}}
+@media (max-width:760px){.fi,.fi.t,.fbtn{grid-column:span 24}.logo p{display:none}.pager{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo"><span class="img"></span><h2>AR</h2><p id="today"></p></div>
+  <div class="menu">
+    <span><i class="ic"></i>PWA管理</span>
+    <span><i class="ic"></i>工单管理</span>
+    <span class="on"><i class="ic"></i>KYC模块</span>
+    <span><i class="ic"></i>内容管理</span>
+    <span><i class="ic"></i>系统设置</span>
+  </div>
+  <div class="hright">
+    <div class="workCount">
+      <div class="swl" id="swAuto"><span class="sw" id="sw"></span> 自动刷新</div>
+      <p>系统处理中:<span id="cSys">1205</span></p>
+      <p>待处理:<span id="cPend">1978</span></p>
+    </div>
+    <div class="trig" title="全屏"><span class="ifs"><i></i><i></i><i></i><i></i></span></div>
+    <div class="trig"><span class="bellw"><span class="bell"></span><span class="badge">0</span></span></div>
+    <div class="trig"><div class="avatar"><span class="av"></span><span class="vd"></span><span id="uname">admin</span></div></div>
+    <div class="trig" title="项目配置"><span class="igear"></span></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <span class="tab">Welcome <span class="x">✕</span></span>
+  <span class="tab">工单列表 <span class="x">✕</span></span>
+  <span class="tab on">KYC交易流水列表 <span class="x">✕</span></span>
+</div>
+
+<div class="wrap">
+  <div class="hint"><span class="pt">原型演示</span>红色 NEW 角标是本次新增：点「交易时间」表头切换排序。列表为演示数据。</div>
+
+  <div class="sub-nav" id="nav">
+    <button type="button" class="active" data-t="0">KYC交易流水</button>
+    <button type="button" data-t="1">KYC异常流水</button>
+  </div>
+
+  <div class="card"><form class="form" id="form" autocomplete="off"></form></div>
+
+  <div class="card" style="padding-top:0">
+    <button class="btn info" type="button" id="btnExport">导出</button>
+    <div class="tbl">
+      <table class="rt">
+        <colgroup><col style="width:82px"><col style="width:72px"><col style="width:110px"><col style="width:90px"><col style="width:132px"><col style="width:74px"><col style="width:114px"><col style="width:130px"><col style="width:104px"><col style="width:88px"><col style="width:72px"><col style="width:72px"><col style="width:160px"><col style="width:156px"></colgroup>
+        <thead><tr>
+          <th>商户名称</th><th>会员ID</th><th>手机号</th><th>银行名称</th><th>付款账号</th><th>流水金额</th><th>UTR</th><th>收款账号</th><th>IFSC</th><th>收款人姓名</th><th>交易类型</th><th>流水状态</th>
+          <th class="st nw" id="thTime" aria-sort="none"><button type="button" id="btnSort">交易时间<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M23.79 15.27c.29-.3.28-.78-.02-1.06a.75.75 0 0 0-1.06.02L14.75 22.5V3.75a.75.75 0 0 0-1.5 0V22.5L5.29 14.23a.75.75 0 0 0-1.08 1.04l9.07 9.42c.39.41 1.05.41 1.44 0l9.07-9.42Z"/></svg></button></th>
+          <th>拉取时间</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pager"></div>
+  </div>
+</div>
+
+<div class="handle" id="handleDoc">需求说明</div>
+<div class="dmask" id="dmask"></div>
+
+<!-- ================= 需求说明抽屉 ================= -->
+<div class="drawer" id="drawer">
+  <div class="dhead"><b>KYC交易流水列表 · 交易时间排序 · 需求说明</b><span class="x" id="closeDoc">✕</span></div>
+  <div class="dbody prd">
+
+    <div class="h1">一、改造页面</div>
+    <div class="note">📌 本说明书只写业务规则本身，样子和交互直接看原型，带红色 NEW 角标的是新增。</div>
+    <table class="t">
+      <tr><th style="width:290px">页面</th><th>改动点</th></tr>
+      <tr><td>KYC模块 → KYC交易流水列表<br>（KYC交易流水、KYC异常流水两个页签）</td><td>「交易时间」表头新增排序箭头</td></tr>
+    </table>
+
+    <div class="h1">二、功能描述与业务规则</div>
+    <div class="keybox">
+      <div class="kt">🎯 核心结论</div>
+      <div class="kf">点「交易时间」表头切换排序，默认顺序不变</div>
+      <div class="kf">排的是查询到的全部流水，不是只排当前这一页</div>
+    </div>
+
+    <div class="br key"><span class="bn">01</span><b>点击顺序</b><span class="kb">核心</span>：三次一个循环。
+      <table class="t">
+        <tr><th style="width:150px">点击</th><th>列表顺序</th></tr>
+        <tr><td>第 1 次</td><td>交易时间从新到旧</td></tr>
+        <tr><td>第 2 次</td><td>交易时间从旧到新</td></tr>
+        <tr><td>第 3 次</td><td>取消排序，恢复默认顺序</td></tr>
+      </table>
+    </div>
+
+    <div class="br key"><span class="bn">02</span><b>排序范围</b><span class="kb">核心</span>：先把符合筛选条件的全部流水排好，再分页。例：查到 46 条、每页 20 条，按从新到旧排，第 1 页是最新的 20 条，第 3 页是最旧的 6 条。</div>
+
+    <div class="br"><span class="bn">03</span><b>页码</b>：每次点击表头后回到第 1 页。</div>
+
+    <div class="br"><span class="bn">04</span><b>排序保持</b>：查询、重置、翻页、改每页条数，都不改变当前排序。两个页签的排序互不影响。</div>
+
+    <div class="br"><span class="bn">05</span><b>导出</b>：导出文件里的先后顺序和列表当前排序一致。</div>
+
+    <div class="h1">三、限制条件</div>
+    <table class="t">
+      <tr><th style="width:120px">项</th><th>说明</th></tr>
+      <tr><td>排序列</td><td>只有「交易时间」可以排序</td></tr>
+      <tr><td>时间范围</td><td>没选交易时间时，排的是系统默认查询的最近 30 天流水</td></tr>
+    </table>
+
+    <div class="h1">四、开发注意事项</div>
+    <ol class="dev">
+      <li>列表查询已经支持按指定的列排序，点击表头时带上排序列和方向重新查询即可，参照工单列表「提交时间」的做法。</li>
+      <li>工单列表第 3 次点击会变成从旧到新，这一点不要照搬；这里第 3 次点击要把排序条件去掉。</li>
+      <li>联调时在不加任何筛选条件的情况下点一次排序，确认查询速度。</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+function pad(n){return n<10?'0'+n:''+n;}
+function fmt(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+$('today').textContent=fmt(Date.now()).slice(0,16);
+
+/* 演示数据：46 条，分批拉取；默认顺序 = 后拉取的在前，所以交易时间是乱的 */
+var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+function pick(a){return a[Math.floor(rnd()*a.length)];}
+function dig(n){var s='';while(n--)s+=Math.floor(rnd()*10);return s;}
+var BANK=['Phonepe','Paytm','Mobikwik','Freecharge'];
+var MEM=[['100201','9190****1201'],['100202','9191****1202'],['100203','9192****1203'],['100204','9193****1204']];
+var PULL=[[9,'2026-12-18T10:20:03'],[8,'2026-12-19T09:35:03'],[10,'2026-12-20T08:05:03'],[10,'2026-12-20T14:10:03'],[9,'2026-12-20T14:14:03']];
+var ALL=[];
+PULL.forEach(function(p){
+  var end=new Date(p[1]).getTime();
+  for(var i=0;i<p[0];i++){
+    var m=pick(MEM),inc=rnd()<.3,ab=rnd()<.26,n=ALL.length+1;
+    ALL.push({seq:n,tenant:'演示商户',uid:m[0],phone:m[1],bank:pick(BANK),payer:'demo'+m[0]+'@upi',amt:pick([99.87,118,199,290,300,500,1000,2000,10000]),utr:dig(12),rcv:inc?'demo****'+pad(n)+'@upi':'payee'+pad(n)+'@upi',ifsc:rnd()<.25?'DEMO'+dig(6):'',name:'DEMO '+pad(n),mode:inc?1:2,st:ab?2:1,time:end-Math.floor(rnd()*12*864e5/1000)*1000-60000,pull:end});
+  }
+});
+
+/* 筛选项：顺序、文案照真实页面 */
+var F=[
+  ['wid','工单号','请输入工单号'],
+  ['tenant','商户名称','请选择商户',['演示商户']],
+  ['uid','会员ID','请输入会员ID'],
+  ['payer','付款账号','请输入付款账号'],
+  ['phone','手机号','请输入手机号'],
+  ['bank','银行名称','请选择银行名称',BANK],
+  ['utr','UTR','请输入UTR'],
+  ['rcv','收款账号','请输入收款账号'],
+  ['ifsc','IFSC','请输入IFSC'],
+  ['name','收款人姓名','请输入收款人姓名'],
+  ['mode','交易类型','请选择交易类型',[['1','收入'],['2','支出']]],
+  ['st','流水状态','请选择流水状态',[['1','正常'],['2','异常']]]
+];
+/* 两个页签各自保存筛选、排序、页码 */
+var S=[0,1].map(function(){return {q:{},order:false,page:1,size:20};}),T=0;
+
+function drawForm(){
+  var q=S[T].q;
+  $('form').innerHTML=F.filter(function(f){return !(T===1&&f[0]==='st');}).map(function(f){
+    var c;
+    if(f[3]){c='<select class="fc'+(q[f[0]]?'':' ph')+'" id="f_'+f[0]+'" name="'+f[0]+'"><option value="">'+f[2]+'</option>'+f[3].map(function(o){var v=o instanceof Array?o[0]:o,l=o instanceof Array?o[1]:o;return '<option value="'+v+'"'+(q[f[0]]===v?' selected':'')+'>'+l+'</option>';}).join('')+'</select>';}
+    else c='<input class="fc" id="f_'+f[0]+'" name="'+f[0]+'" placeholder="'+f[2]+'" value="'+esc(q[f[0]]||'')+'">';
+    return '<div class="fi"><label for="f_'+f[0]+'">'+f[1]+'</label>'+c+'</div>';
+  }).join('')+'<div class="fi t"><label for="f_t1">交易时间</label><span class="rng"><input id="f_t1" name="t1" placeholder="开始时间" value="'+esc(q.t1||'')+'"><i>→</i><input name="t2" aria-label="结束时间" placeholder="结束时间" value="'+esc(q.t2||'')+'"></span></div><div class="fbtn"><button class="btn pri" type="submit">查询</button><button class="btn" type="button" id="btnReset">重置</button></div>';
+  $('btnReset').onclick=function(){S[T].q={};S[T].page=1;drawForm();draw();};
+}
+$('form').addEventListener('change',function(e){if(e.target.tagName==='SELECT')e.target.classList.toggle('ph',!e.target.value);});
+$('form').onsubmit=function(e){
+  e.preventDefault();var q={};
+  [].forEach.call(this.elements,function(x){if(x.name&&x.value.trim())q[x.name]=x.value.trim();});
+  S[T].q=q;draw();
+};
+
+/* 先筛选，再对全部结果排序；分页在 draw 里做 */
+function result(){
+  var s=S[T],q=s.q;
+  var a=ALL.filter(function(r){
+    if(T===1&&r.st!==2)return false;
+    if(q.wid)return false;
+    for(var i=0;i<F.length;i++){var k=F[i][0];if(q[k]&&k!=='wid'&&String(r[k])!==q[k])return false;}
+    var t=fmt(r.time);
+    if(q.t1&&q.t2&&(t<q.t1||t.slice(0,q.t2.length)>q.t2))return false;
+    return true;
+  });
+  a.sort(function(x,y){
+    if(s.order==='descend')return y.time-x.time;
+    if(s.order==='ascend')return x.time-y.time;
+    return y.seq-x.seq;
+  });
+  return a;
+}
+var MODE={1:['收入','g'],2:['支出','r']},ST={1:['正常','g'],2:['异常','r']};
+function cells(r){return [r.tenant,r.uid,r.phone,r.bank,r.payer,r.amt,r.utr,r.rcv,r.ifsc,r.name];}
+function draw(){
+  var s=S[T],a=result(),pages=Math.max(1,Math.ceil(a.length/s.size));
+  if(s.page>pages)s.page=pages;
+  var on=s.order?' class="on"':'';
+  $('tb').innerHTML=a.slice((s.page-1)*s.size,s.page*s.size).map(function(r){
+    return '<tr>'+cells(r).map(function(c){return '<td title="'+esc(c)+'">'+esc(c)+'</td>';}).join('')+'<td><span class="tg '+MODE[r.mode][1]+'">'+MODE[r.mode][0]+'</span></td><td><span class="tg '+ST[r.st][1]+'">'+ST[r.st][0]+'</span></td><td'+on+'>'+fmt(r.time)+'</td><td>'+fmt(r.pull)+'</td></tr>';
+  }).join('')||'<tr><td colspan="14" class="empty">无数据</td></tr>';
+  var th=$('thTime');
+  th.classList.toggle('on',!!s.order);th.classList.toggle('asc',s.order==='ascend');
+  th.setAttribute('aria-sort',s.order?s.order+'ing':'none');
+  var h='<span>共 '+a.length+' 条</span><button type="button" class="nav" aria-label="上一页" data-p="'+(s.page-1)+'"'+(s.page<2?' disabled':'')+'>‹</button>';
+  for(var i=1;i<=pages;i++)h+='<button type="button" data-p="'+i+'"'+(i===s.page?' class="cur"':'')+'>'+i+'</button>';
+  h+='<button type="button" class="nav" aria-label="下一页" data-p="'+(s.page+1)+'"'+(s.page>=pages?' disabled':'')+'>›</button><select class="fc" id="size" aria-label="每页条数">'+[10,20,30,40,50].map(function(n){return '<option value="'+n+'"'+(n===s.size?' selected':'')+'>'+n+' / 页</option>';}).join('')+'</select><label for="jump">跳至</label><input id="jump">';
+  $('pager').innerHTML=h;
+  $('size').onchange=function(){s.size=+this.value;s.page=1;draw();};
+  $('jump').onchange=function(){var n=parseInt(this.value,10);if(n>0){s.page=Math.min(n,pages);draw();}};
+}
+$('pager').onclick=function(e){var b=e.target.closest('button');if(b&&!b.disabled){S[T].page=+b.getAttribute('data-p');draw();}};
+
+/* 从新到旧 → 从旧到新 → 取消 */
+$('btnSort').onclick=function(){
+  var s=S[T];
+  s.order=!s.order?'descend':s.order==='descend'?'ascend':false;
+  s.page=1;draw();
+};
+$('nav').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  T=+b.getAttribute('data-t');
+  [].forEach.call(this.children,function(x){x.classList.toggle('active',x===b);});
+  drawForm();draw();
+};
+/* 导出：用当前筛选 + 当前排序的全部结果 */
+$('btnExport').onclick=function(){
+  var head=['商户名称','会员ID','手机号','银行名称','付款账号','流水金额','UTR','收款账号','IFSC','收款人姓名','交易类型','流水状态','交易时间','拉取时间'];
+  var csv='\ufeff'+[head].concat(result().map(function(r){var c=cells(r);c[6]='\t'+c[6];return c.concat(MODE[r.mode][0],ST[r.st][0],'\t'+fmt(r.time),'\t'+fmt(r.pull));})).map(function(l){return l.join(',');}).join('\r\n');
+  var u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),l=document.createElement('a');
+  l.href=u;l.download=(T?'KYC异常流水':'KYC交易流水')+'_'+fmt(Date.now()).replace(/\D/g,'')+'.csv';l.click();
+  setTimeout(function(){URL.revokeObjectURL(u);},1000);
+};
+drawForm();draw();
+
+function doc(on){$('drawer').classList.toggle('on',on);$('dmask').classList.toggle('on',on);}
+$('handleDoc').onclick=function(){doc(true);};
+$('closeDoc').onclick=$('dmask').onclick=function(){doc(false);};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')doc(false);});
+})();
+</script>
+</body>
+</html>
