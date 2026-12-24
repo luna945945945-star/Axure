@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>会员端工单 · 流程截图</title>
+<style>
+  :root { --bg: #f4f5f8; --card: #fff; --ink: #1c2230; --sub: #636b7c; --line: #e2e5ec; --brand: #c8161d; --tip: #a75a00; --tip-bg: #fff3e0; --br: #3a4fb0; --br-bg: #eaedfb; }
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; line-height: 1.4; margin-right: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { min-width: 60px; height: 36px; padding: 0 14px; border: 0; background: var(--card); color: var(--sub); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .wrap { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+  nav { position: sticky; top: 61px; align-self: start; height: calc(100vh - 61px); overflow: auto; padding: 20px 12px 40px 24px; }
+  nav p { margin: 16px 0 4px; font-weight: 600; }
+  nav p:first-child { margin-top: 0; }
+  nav a { display: block; padding: 4px 8px; border-radius: 6px; color: var(--sub); text-decoration: none; }
+  nav a:hover { background: #e9ebf1; }
+  nav a.on { background: var(--card); color: var(--brand); font-weight: 600; }
+  main { min-width: 0; padding: 20px 24px 80px 12px; }
+  .intro { max-width: 760px; margin-bottom: 20px; color: var(--sub); }
+  section { margin-bottom: 20px; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: 17px; line-height: 1.5; }
+  h2 b, .no { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  h2 b { color: var(--brand); }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 2px; color: var(--sub); font-size: 13px; }
+  .meta a { color: var(--brand); }
+  .note { max-width: 760px; margin-top: 8px; }
+  .steps { display: grid; gap: 24px 20px; margin-top: 16px; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .pc .steps { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .shot { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #dfe3ea; aspect-ratio: 390 / 844; }
+  .pc .shot { aspect-ratio: 1280 / 800; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .shot.long::after { content: "长图，点开看全部"; position: absolute; left: 0; right: 0; bottom: 0; padding: 5px; background: rgba(20, 24, 34, .78); color: #fff; font-size: 12px; }
+  .shot:hover { border-color: var(--ink); }
+  .cap { margin-top: 10px; font-weight: 600; }
+  .no { margin-right: 6px; font-weight: 400; color: var(--sub); }
+  .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 12px; font-weight: 400; line-height: 20px; }
+  .tag.tip { color: var(--tip); background: var(--tip-bg); }
+  .tag.branch { color: var(--br); background: var(--br-bg); }
+  .desc { margin-top: 2px; color: var(--sub); font-size: 13px; }
+  .none { display: grid; place-items: center; aspect-ratio: 390 / 844; border: 1px dashed #c3c8d4; border-radius: 10px; color: var(--sub); }
+  .pc .none { aspect-ratio: 1280 / 800; }
+  dialog { width: 100vw; max-width: none; height: 100vh; max-height: none; padding: 0; border: 0; background: #10131c; color: #fff; }
+  .box { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+  .bar { display: flex; align-items: flex-start; gap: 10px; padding: 14px 20px; }
+  .bar > div { flex: 1; min-width: 0; }
+  .bar .no { color: #b8bfd0; }
+  .bar p { color: #c9cede; font-size: 13px; }
+  .bar button, .bar a { flex: none; height: 36px; padding: 0 14px; border: 1px solid #59617a; border-radius: 8px; background: transparent; color: #fff; text-decoration: none; line-height: 34px; }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .pic { overflow: auto; padding: 0 20px 24px; text-align: center; }
+  .pic img { width: 100%; max-width: 390px; border-radius: 8px; }
+  .pc .pic img { max-width: 1280px; }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: minmax(0, 1fr); } nav { display: none; } main { padding: 16px 12px 60px; } header { padding: 10px 12px; }
+    section { padding: 16px 12px; } .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .pc .steps { grid-template-columns: minmax(0, 1fr); }
+    .bar { flex-wrap: wrap; } .bar > div { flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>会员端工单 · 流程截图</h1>
+  <div class="seg" id="dev" role="group" aria-label="设备"><button data-v="h5">H5</button><button data-v="pc">PC</button></div>
+  <div class="seg" id="theme" role="group" aria-label="主题"><button data-v="light">浅色</button><button data-v="dark">深色</button></div>
+</header>
+<div class="wrap">
+  <nav aria-label="流程目录"></nav>
+  <main></main>
+</div>
+<dialog aria-label="放大查看"><div class="box">
+  <div class="bar"><div><div id="t"></div><p id="d"></p></div><button id="prev">上一步</button><button id="next">下一步</button><a id="raw" target="_blank">原图</a><button id="close">关闭</button></div>
+  <div class="pic"><img id="big" alt="" /></div>
+</div></dialog>
+<script src="scenes/scenes.js"></script>
+<script>
+  const { groups, flows, at } = window.SCENES
+  const M = { 1050: '商户A（印度）', 1048: '商户B（印度）', 1044: '商户C（缅甸）', 1040: '商户D（巴西）' }
+  const TAG = { tip: '提示', branch: '分支' }
+  const $ = (q) => document.querySelector(q)
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const [d0, t0] = (new URLSearchParams(location.search).get('v') || '').split('-')
+  let dev = d0 === 'pc' ? 'pc' : 'h5', theme = t0 === 'dark' ? 'dark' : 'light', list = [], cur = -1
+  const src = (id) => `scenes/${dev}-${theme}/${id}.jpg?t=${Date.parse(at)}`
+  const shown = () => flows.filter((f) => !f.only || f.only === dev)
+  // 发压缩包给别人时是直接双击打开的，没有原型可跳，就不显示「从头操作」
+  const online = location.protocol.startsWith('http')
+
+  function render() {
+    document.body.className = dev
+    for (const [id, v] of [['dev', dev], ['theme', theme]]) document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v))
+    const fs = shown()
+    list = fs.flatMap((f) => f.steps.map((s, i) => ({ ...s, id: `${f.id}-${i + 1}`, f })).filter((s) => !s.only || s.only === dev))
+    $('nav').innerHTML = groups.map((g) => `<p>${g.name}</p>` + fs.filter((f) => f.group === g.id).map((f) => `<a href="#${f.id}">${f.id} ${esc(f.title)}</a>`).join('')).join('')
+    $('main').innerHTML = `<p class="intro">共 ${fs.length} 个流程、${list.length} 张图。每一步都有编号（比如 B1-6），提问题、写用例可以直接用编号。点图放大，按左右方向键翻页。界面用英文截，因为教程只配了外语；说明用中文写。PC 的选订单、填表、选银行都是弹窗，说明里写的「页」对应弹窗。图片压缩过，切图、量尺寸请以原型页面为准。截图时间 ${new Date(at).toLocaleString('zh-CN', { hour12: false })}。</p>` +
+      fs.map((f) => `<section id="${f.id}"><h2><b>${f.id}</b>${esc(f.title)}</h2>
+        <div class="meta"><span>商户 ${M[f.m]}</span><span>${f.login === false ? '未登录' : '已登录'}</span>${online ? `<a target="_blank" href="./?m=${f.m}&login=${f.login === false ? 0 : 1}&theme=${theme}&lang=en${f.wheel === false ? '&wheel=0' : ''}#${f.start}">在原型里从头操作</a>` : ''}</div>
+        ${f.note ? `<p class="note">${esc(f.note)}</p>` : ''}
+        <ol class="steps">${f.steps.map((s, i) => { const id = `${f.id}-${i + 1}`; const has = !s.only || s.only === dev
+          return `<li id="${id}">${has ? `<button class="shot" data-id="${id}" aria-label="放大 ${id} ${esc(s.title)}"><img loading="lazy" alt="${esc(s.title)}" src="${src(id)}"></button>` : `<div class="none">只有 ${s.only === 'h5' ? 'H5' : 'PC'} 有这一步</div>`}
+            <div class="cap"><span class="no">${id}</span>${esc(s.title)}${TAG[s.kind] ? `<span class="tag ${s.kind}">${TAG[s.kind]}</span>` : ''}</div><p class="desc">${esc(s.desc)}</p></li>` }).join('')}</ol></section>`).join('')
+    document.querySelectorAll('.shot img').forEach((im) => { const f = () => im.parentNode.classList.toggle('long', im.naturalHeight / im.naturalWidth > (dev === 'pc' ? 0.66 : 2.25)); im.complete && im.naturalWidth ? f() : (im.onload = f) })
+    spy.disconnect(); document.querySelectorAll('section').forEach((s) => spy.observe(s))
+  }
+  const spy = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.hash === '#' + e.target.id)); const on = $('nav a.on'), n = $('nav'); if (on && (on.offsetTop < n.scrollTop || on.offsetTop > n.scrollTop + n.clientHeight - 40)) n.scrollTop = on.offsetTop - 80 }), { rootMargin: '-80px 0px -75% 0px' })
+
+  function open(id) {
+    cur = list.findIndex((s) => s.id === id); if (cur < 0) return
+    const s = list[cur]
+    $('#t').innerHTML = `<span class="no">${s.id}</span><b>${esc(s.title)}</b>${TAG[s.kind] ? `<span class="tag ${s.kind}">${TAG[s.kind]}</span>` : ''}`
+    $('#d').textContent = s.desc; $('#big').src = src(id); $('#big').alt = s.title; $('#raw').href = src(id)
+    $('#prev').disabled = !cur; $('#next').disabled = cur === list.length - 1
+    history.replaceState(null, '', `?v=${dev}-${theme}#${id}`)
+    if (!$('dialog').open) $('dialog').showModal()
+    $('.pic').scrollTop = 0
+  }
+  const move = (k) => list[cur + k] && open(list[cur + k].id)
+  $('main').onclick = (e) => { const b = e.target.closest('.shot'); if (b) open(b.dataset.id) }
+  $('#prev').onclick = () => move(-1); $('#next').onclick = () => move(1); $('#close').onclick = () => $('dialog').close()
+  $('.pic').onclick = (e) => e.target.id !== 'big' && $('dialog').close()
+  $('dialog').onclose = () => document.getElementById(list[cur]?.id)?.scrollIntoView({ block: 'center', behavior: 'instant' })
+  addEventListener('keydown', (e) => { if ($('dialog').open) { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1) } })
+  // 切设备 / 主题时留在当前看的流程
+  const swap = (fn) => { const at0 = $('nav a.on')?.hash.slice(1); fn(); history.replaceState(null, '', `?v=${dev}-${theme}${at0 ? '#' + at0 : ''}`); render(); at0 && document.getElementById(at0)?.scrollIntoView({ behavior: 'instant' }) }
+  $('#dev').onclick = (e) => e.target.dataset.v && swap(() => (dev = e.target.dataset.v))
+  $('#theme').onclick = (e) => e.target.dataset.v && swap(() => (theme = e.target.dataset.v))
+
+  // 链接里带编号：#B1 定位到流程，#B1-6 直接打开那张图；这一步只有另一种设备有时自动切过去
+  const h = decodeURIComponent(location.hash.slice(1)), [fid, n] = h.split('-'), hf = flows.find((f) => f.id === fid)
+  const need = hf && (hf.only || (n && hf.steps[n - 1]?.only)); if (need) dev = need
+  render()
+  if (hf) { document.getElementById(fid)?.scrollIntoView({ behavior: 'instant' }); if (n) open(h) }
+</script>
+</body>
+</html>
