@@ -1,1 +1,0 @@
-import{d as s,a as t,o as c,b as r,e as a,_}from"./index-DO0Eylux.js";const p={class:"svg-icon"},i=["xlink:href"],u="icon",l=s({__name:"SvgIcon",props:{name:{type:String,required:!0}},setup(e){const n=e,o=t(()=>`#${u}-${n.name}`);return(m,d)=>(c(),r("svg",p,[a("use",{"xlink:href":o.value},null,8,i)]))}}),x=_(l,[["__scopeId","data-v-392c0849"]]);export{x as _};
