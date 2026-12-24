@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同IP短信限制与发短信前滑块</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:300 12px/1.5 "Microsoft YaHei","微软雅黑","PingFang SC","Helvetica Neue",Arial,sans-serif;background:#f2f3f7;color:#464a53}
+
+/* 页面切换（原型外） */
+.views{display:flex;gap:8px;align-items:center;padding:12px 60px 0 22px;flex-wrap:wrap}
+.views button{font:inherit;font-size:13px;border:1px solid #d3caf5;background:#fff;color:#4b3aa8;border-radius:6px;padding:6px 16px;cursor:pointer}
+.views button.on{background:#6C4FE0;color:#fff;border-color:#6C4FE0}
+.views span{color:#9a9aa8;font-size:12px;margin-left:6px}
+.view{display:none}.view.on{display:block}
+
+.topbar{background:#dcd98a;padding:0 22px;display:flex;align-items:center;justify-content:space-between;height:48px;font-size:13px;color:#4a4a2e;margin-top:12px}
+.topbar b{font-size:15px;color:#333}
+.sub{background:#fff;border-bottom:1px solid #eaeaf0;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sub h1{font-size:15px;color:#2b6cb0;font-weight:600}
+.crumb{font-size:12px;color:#9a9aa8}.crumb b{color:#555;font-weight:600}
+.wrap{padding:14px 44px 60px 22px}
+
+/* NEW 角标 */
+.nw{position:relative;display:inline-block}
+.nw::after{content:"NEW";position:absolute;top:-12px;right:-16px;color:#fff;font:700 9px/14px Arial,"PingFang SC",sans-serif;padding:0 4px;border-radius:7px;pointer-events:none;z-index:3;background:#ff4d4f;box-shadow:0 1px 3px rgba(255,77,79,.45)}
+
+/* 原型演示区（非产品内容） */
+.demo{margin:0 0 12px;padding:9px 12px;border:1px dashed #c3b8ee;border-radius:6px;background:#f7f5ff;color:#4b3aa8;font-size:12.5px;line-height:2.1}
+.demo b{font-weight:700}
+.demo a{color:#6C4FE0;text-decoration:underline;cursor:pointer;margin:0 6px}
+.demo select{font:inherit;font-size:12.5px;height:24px;border:1px solid #c3b8ee;border-radius:3px;background:#fff;color:#333;padding:0 4px;max-width:300px}
+.demo .dk{color:#8a7fc4}
+.demo .ok{color:#1a7f37;font-weight:600}.demo .no{color:#cf1322;font-weight:600}
+.dlog{margin-top:4px;padding:4px 10px;background:#fff;border:1px solid #e3dcfb;border-radius:4px;max-height:110px;overflow:auto;line-height:1.9;color:#555;font-size:12px}
+.dlog .e{color:#aaa}
+
+/* ===== 参数配置（照 uat ParameterConfig.cshtml） ===== */
+.adm-scroll{overflow-x:auto;background:#fff}
+.adm{min-width:1500px;padding:10px 10px 30px;font-size:14px;color:#000}
+.omit{color:#aaa;font-size:12px;padding:10px 6px;border-bottom:1px dashed #e6e6e6}
+.ttlw{margin-top:18px}
+.ob{display:inline-block;width:6px;height:18px;background:#FFB800;border-radius:2px;vertical-align:middle;margin-right:4px}
+.ttl{display:inline-block;background:#eee;color:#000;font-size:24px;font-weight:540;padding:0 8px;line-height:34px;border-radius:2px;vertical-align:middle}
+.adm hr{border:0;border-top:1px solid #e6e6e6;margin:8px 0 14px}
+.crow{display:flex;align-items:center;min-height:38px;margin-bottom:8px}
+.clb{flex:none;width:183px;text-align:right;padding-right:20px;font-weight:500;line-height:20px}
+.ctx{flex:none;padding:0 10px;line-height:38px;white-space:nowrap}
+.cin{display:inline-block;width:90px;height:38px;margin:0 6px;text-align:center;vertical-align:middle;border:1px solid #e6e6e6;border-radius:2px;font:inherit;font-size:14px;color:#333;background:#fff}
+.cin:focus{outline:none;border-color:#5FB878}
+.cin.bad{border-color:#ff5722}
+.ctx .nw::after{top:-7px;right:-10px}
+.chint{flex:none;width:330px;padding:8px 10px;font-weight:500;line-height:20px;color:#76838f;white-space:normal}
+.chint .nw::after{top:-13px;right:-14px}
+.cop{margin-left:auto;padding-right:50px;flex:none}
+.lbtn{height:38px;line-height:38px;padding:0 18px;border:0;border-radius:2px;background:#1E9FFF;color:#fff;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.lbtn:hover{opacity:.85}
+
+/* ===== IP黑名单（照 uat BlackIpView.cshtml） ===== */
+.fs{background:#fff;padding:15px;margin-bottom:15px;border:1px solid #e6e6e6}
+.fi2{display:inline-flex;margin:0 10px 10px 0;vertical-align:top}
+.fl2{width:110px;height:38px;line-height:20px;padding:9px 15px;border:1px solid #e6e6e6;border-right:0;background:#fafafa;text-align:center;font-size:14px;color:#333;font-weight:400}
+.fin2,.fsel2{width:200px;height:38px;border:1px solid #e6e6e6;padding:0 10px;font:inherit;font-size:14px;color:#333;background:#fff}
+.fin2.bad{border-color:#ff5722}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.bb{height:36px;line-height:36px;padding:0 16px;font:inherit;font-size:14px;border:0;border-radius:2px;color:#fff;cursor:pointer;background:#009688;white-space:nowrap}
+.bb.n{background:#1E9FFF}.bb.g{background:#2fb44a}
+.redtip{color:#ff5722;font-size:12px;margin-top:10px;line-height:1.7}
+.lt2{border-collapse:collapse;width:100%;font-size:14px;color:#666;background:#fff;min-width:1780px}
+.lt2 th{background:#f2f2f2;font-weight:400;height:39px;border:1px solid #e6e6e6;padding:0 12px;text-align:left;white-space:nowrap}
+.lt2 th .nw::after{top:-10px;right:-22px}
+.lt2 td{border:1px solid #e6e6e6;padding:6px 12px;height:39px;vertical-align:middle}
+.lt2 tr:hover td{background:#f2f2f2}
+.lt2 tr.flash td{background:#fffbe6}
+.lt2 .empty td{text-align:center;color:#999;height:90px}
+.lt2 td.nw1{white-space:nowrap}
+.rm{max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xs{height:22px;line-height:22px;padding:0 7px;font:inherit;font-size:12px;border:0;border-radius:2px;color:#fff;cursor:pointer;margin:0 2px}
+.xs.n{background:#1E9FFF}.xs.d{background:#FF5722}
+.xs.p{background:#fff;color:#666;border:1px solid #dedede;line-height:20px}
+.forbid{display:inline-block;padding:3px 10px;border-radius:4px;font-size:12px;line-height:18px;border:1px solid transparent;margin-right:6px}
+.forbid.l{color:#1677ff;background:#e6f4ff;border-color:#91caff}
+.forbid.r{color:#d46b08;background:#fff7e6;border-color:#ffd591}
+.forbid.u{color:#8c8c8c;background:#f5f5f5;border-color:#d9d9d9}
+.ub{white-space:nowrap}
+.ub .gr{color:#aaa}
+.ub .un{display:inline-block;margin-left:6px;padding:0 6px;border-radius:2px;background:#f5f5f5;border:1px solid #d9d9d9;color:#8c8c8c;font-size:12px;line-height:18px}
+.cnt{display:inline-block;background:#1E9FFF;color:#fff;border-radius:2px;padding:0 6px;font-size:12px;line-height:18px;margin:0 4px}
+.rid{color:#1e9fff;font-weight:600}.rsep{color:#c9c9c9;margin:0 3px}.racct{color:#666}
+.hit{background:#fff3b0;border-radius:2px;padding:0 2px;outline:1px solid #ffd666}
+.pg2{padding:10px 0;text-align:right;font-size:12px;color:#666}
+
+/* layer 弹窗 */
+.lmask{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:150;display:none}
+.layer{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:2px;box-shadow:0 3px 18px rgba(0,0,0,.2);z-index:151;display:none;flex-direction:column;max-width:96vw;max-height:94vh}
+.layer.on,.lmask.on{display:flex}
+.layer .lh{height:42px;line-height:42px;padding:0 50px 0 15px;border-bottom:1px solid #eee;background:#f8f8f8;color:#333;font-size:14px;font-weight:500;flex:none;position:relative}
+.layer .lx{position:absolute;right:16px;top:0;color:#999;cursor:pointer;font-size:18px}
+.layer .lbd{flex:1;min-height:0;overflow:auto}
+.layer .lft{flex:none;padding:0 15px 12px;text-align:right}
+.layer .lft.c{text-align:center}
+.lb{height:28px;line-height:28px;padding:0 15px;margin:5px 5px 0;border:1px solid #dedede;background:#fff;color:#333;border-radius:2px;font:inherit;font-size:12px;cursor:pointer}
+.lb.pr{border-color:#1E9FFF;background:#1E9FFF;color:#fff}
+#riskLayer{width:720px;height:460px}
+#riskLayer .lbd{display:flex;flex-direction:column;padding:15px;overflow:hidden}
+.rbox{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px;border:1px solid #e6e6e6;border-radius:2px;background:#fafafa;line-height:26px;word-break:break-all;font-size:13px}
+.rlabel{color:#999;margin:8px 0 2px}.rlabel:first-child{margin-top:0}
+#editLayer{width:820px;height:470px}
+.ef{padding:15px 20px 0 20px}
+.efi{margin-bottom:18px}
+.efl{display:block;line-height:22px;margin:0 0 8px;font-size:14px;color:#666;font-weight:400}
+.req{color:#ff5722;margin-right:3px}
+.ein{width:100%;height:36px;border:1px solid #e6e6e6;border-radius:2px;padding:0 10px;font:inherit;font-size:14px;color:#333}
+.ein[readonly]{background:#fafafa}
+.ecg{display:flex;align-items:center;gap:16px;min-height:36px;flex-wrap:wrap}
+.ck{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:#666;cursor:pointer;white-space:nowrap}
+.ck input{width:16px;height:16px;accent-color:#16b777;cursor:pointer}
+.eub{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-height:36px;padding:0 12px;border:1px solid #e6e6e6;border-radius:2px;background:#fafafa;font-size:14px;color:#333}
+.eub .eleft{color:#999;font-size:13px}
+.tw{position:relative}
+.tw textarea{width:100%;min-height:120px;border:1px solid #e6e6e6;border-radius:2px;padding:8px 10px;font:inherit;font-size:14px;color:#333;resize:vertical;line-height:1.6}
+.tw .th{position:absolute;right:10px;bottom:8px;color:#bbb;font-size:12px}
+.eap{display:none;margin-top:10px;padding:8px 12px;border:1px dashed #ffb3b3;border-radius:2px;background:#fff7f7;font-size:13px;color:#666;line-height:1.7;word-break:break-all}
+.eap.on{display:block}
+.eap #eApT{color:#333}
+#confirmLayer{width:300px}
+#confirmLayer .lbd{padding:22px 20px 14px;font-size:14px;color:#333;display:flex;gap:10px;align-items:center}
+#confirmLayer .ico{width:22px;height:22px;border-radius:50%;background:#FFB800;color:#fff;font-weight:700;text-align:center;line-height:22px;flex:none}
+
+/* layer.msg */
+.msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.72);color:#fff;padding:12px 25px;border-radius:2px;z-index:600;font-size:14px;display:none;max-width:520px;line-height:1.6;text-align:center}
+
+/* 需求说明抽屉 */
+.dmask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:310;opacity:0;pointer-events:none;transition:.22s}
+.dmask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:820px;max-width:92vw;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.16);z-index:320;transform:translateX(100%);transition:transform .24s;display:flex;flex-direction:column;font:14px/1.5 "Helvetica Neue",Helvetica,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:#333}
+.drawer.on{transform:translateX(0)}
+.dhead{padding:13px 20px;border-bottom:1px solid #eee;border-top:3px solid #6C4FE0;display:flex;justify-content:space-between;align-items:center;flex:0 0 auto}
+.dhead b{font-size:14px}.dhead .x{cursor:pointer;color:#aaa;font-size:20px;line-height:1}
+.dbody{padding:18px 20px 40px;overflow-y:auto;flex:1}
+.handle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:#6C4FE0;color:#fff;writing-mode:vertical-rl;padding:14px 7px;border-radius:5px 0 0 5px;font-size:12.5px;letter-spacing:2px;cursor:pointer;z-index:300;box-shadow:-2px 0 8px rgba(108,79,224,.3)}
+.prd .h1{font-size:16px;font-weight:700;margin:28px 0 12px;padding-left:10px;border-left:4px solid #6C4FE0;color:#222;line-height:1.4}
+.prd .h1:first-child{margin-top:0}
+.prd table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0 14px}
+.prd table.t th{background:#f5f3ff;border:1px solid #e3dcfb;padding:8px 10px;text-align:center;font-weight:600;color:#4b3aa8;white-space:nowrap}
+.prd table.t td{border:1px solid #ebebf2;padding:8px 10px;vertical-align:top;line-height:1.7;text-align:left;background:#fff}
+.prd .note{background:#fffbe6;border:1px solid #ffe58f;border-radius:5px;padding:10px 13px;font-size:12.5px;color:#874d00;margin:10px 0;line-height:1.75}
+.prd .keybox{background:linear-gradient(135deg,#f7f5ff,#efeaff);border:1px solid #d3caf5;border-radius:8px;padding:14px 18px 8px;margin:12px 0 8px}
+.prd .keybox .kt{font-size:11.5px;color:#6C4FE0;font-weight:700;letter-spacing:1.5px;margin-bottom:10px}
+.prd .keybox .kf{font-size:13px;color:#2d2366;background:#fff;border:1px solid #e3dcfb;border-radius:5px;padding:8px 12px;margin-bottom:7px;line-height:1.6}
+.prd .br{background:#fafbfc;border-left:3px solid #d4d7dd;padding:10px 14px;margin:7px 0;font-size:12.5px;line-height:1.8;border-radius:0 4px 4px 0;color:#333}
+.prd .br>b{color:#4b3aa8}
+.prd .br.key{background:#f7f5ff;border-left:4px solid #6C4FE0}
+.prd .bn{display:inline-block;background:#e5e6eb;color:#4e5969;font-size:10.5px;font-weight:700;border-radius:3px;padding:1px 6px;margin-right:8px;font-family:Menlo,Consolas,monospace}
+.prd .br.key .bn{background:#6C4FE0;color:#fff}
+.prd .kb{font-size:9.5px;background:#fff1f0;color:#cf1322;border-radius:3px;padding:0 5px;margin-left:6px;font-weight:700;vertical-align:1px}
+.prd ol.dev{padding-left:0;list-style:none;counter-reset:d}
+.prd ol.dev li{counter-increment:d;position:relative;padding:8px 12px 8px 40px;background:#fafbfc;border:1px solid #ebebf2;border-radius:5px;margin:7px 0;font-size:12.5px;line-height:1.8}
+.prd ol.dev li::before{content:counter(d);position:absolute;left:12px;top:9px;width:18px;height:18px;border-radius:50%;background:#6C4FE0;color:#fff;font-size:11px;font-weight:700;text-align:center;line-height:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ===== 本原型新增 ===== */
+.crow .chint.w{width:430px}
+.crow.off .ctx,.crow.off .chint{color:#76838f}
+.capwarn{display:none;margin:0 0 8px 193px;color:#ff5722;font-size:13px}
+.capwarn.on{display:block}
+.forbid.s{color:#c41d7f;background:#fff0f6;border-color:#ffadd2}
+.ubl{white-space:nowrap;line-height:22px}
+.ubl .k{color:#999;margin-right:4px}
+.demo input[type=checkbox]{vertical-align:-2px;margin:0 4px 0 8px}
+.stt{border-collapse:collapse;margin:6px 0 4px;background:#fff;font-size:12px;color:#555}
+.stt th,.stt td{border:1px solid #e3dcfb;padding:3px 10px;line-height:20px;text-align:center}
+.stt th{background:#f0ecff;color:#4b3aa8;font-weight:600}
+
+/* 短信商设置（照 uat SmsSettings.cshtml） */
+.smscard{background:#fff;padding:20px 20px 30px;font-size:14px;color:#54667a}
+.smsrow{display:flex;flex-wrap:wrap;margin-bottom:18px}
+.smsrow label{flex:0 0 25%;max-width:25%;padding:7px 15px;font-weight:400;font-size:14px;color:#54667a}
+.smsrow input{vertical-align:-2px;margin-left:2px}
+.caprow{display:flex;align-items:flex-start;padding:12px 15px;margin:0 0 20px;border-top:1px dashed #e6e6e6;border-bottom:1px dashed #e6e6e6}
+.caprow .cap-t{flex:none;line-height:24px;margin-right:26px;color:#333}
+.caprow .cap-l{display:flex;flex-wrap:wrap;gap:6px 30px}
+.caprow label{line-height:24px;color:#54667a;cursor:pointer;white-space:nowrap}
+.caprow label input{vertical-align:-2px;margin-right:5px;cursor:pointer}
+.caprow label.dis{color:#bbb;cursor:not-allowed}.caprow label.dis input{cursor:not-allowed}
+.q{display:inline-block;width:15px;height:15px;line-height:14px;border:1px solid #bbb;border-radius:50%;color:#999;font-size:11px;text-align:center;cursor:help;margin-left:5px;position:relative;vertical-align:1px}
+.q:hover::before{content:attr(data-t);position:absolute;left:-10px;top:22px;width:max-content;max-width:300px;white-space:normal;text-align:left;background:#333;color:#fff;font-size:12px;line-height:1.6;padding:6px 10px;border-radius:3px;z-index:20}
+.smsnav{display:inline-flex;border:1px solid #ccc;border-bottom:0;border-radius:5px 5px 0 0;overflow:hidden}
+.smsnav a{width:130px;text-align:center;padding:8px 0;cursor:pointer;font-size:14px;color:#54667a}
+.smsnav a.on{background:#7752fd;color:#fff}
+.smst{border-collapse:collapse;width:100%;font-size:14px;color:#54667a}
+.smst th,.smst td{border:1px solid #e9ecef;padding:10px 12px;text-align:left}
+.smst th{font-weight:600}
+.smst tr:nth-child(odd) td{background:#f8f9fb}
+.smst a{color:#7752fd}
+.sw{display:inline-block;width:32px;height:20px;border-radius:20px;background:#fff;border:1px solid #dfdfdf;position:relative;cursor:pointer;vertical-align:middle}
+.sw i{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:.15s}
+.sw.on{background:#7752fd;border-color:#7752fd}.sw.on i{left:12px}
+
+/* 前台（照 uat rpwd / ResetPassword / RpwdPopup / SlideCaptcha，750 设计稿折半） */
+.fe{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.phone{width:375px;height:760px;flex:none;border-radius:26px;box-shadow:0 0 0 9px #22242c,0 12px 30px rgba(0,0,0,.25);margin:9px;overflow:hidden;position:relative;background:#F7F8FF;color:#1E2637;font:400 12px/1.5 Roboto,"Helvetica Neue",Arial,"PingFang SC",sans-serif}
+.pscr{height:100%;overflow-y:auto}
+.nav{height:46px;background:#f6f6f6;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:14px;color:#1E2637}
+.nav .bk{font-size:22px;line-height:1}.nav .lg{font-weight:800;color:#f95959;letter-spacing:1px;font-size:16px}
+.rh{color:#fff;min-height:70px;background:linear-gradient(90deg,#f95959 0%,#ff9a8e 100%);padding:10px 20px 14px}
+.rh h2{font-size:16px;font-weight:700}.rh p{font-size:11px;margin-top:8px}
+.rtab{display:flex;margin-top:15px;padding:0 20px}
+.rtab div{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:7px 0;min-height:70px;border-bottom:1px solid #E1E1E1;color:#768096;font-size:15px;font-weight:700}
+.rtab div.on{border-bottom:2px solid #f95959;color:#f95959}
+.rf{padding:28px 20px 0}
+.fl{display:flex;align-items:center;font-size:15px;margin-bottom:12px}
+.fl svg{margin-right:6px;flex:none}
+.fi{position:relative;display:flex;gap:9px;margin-bottom:26px}
+.fi input{flex:1;min-width:0;height:44px;border:0;border-radius:10px;background:#fff;padding:0 13px;font-size:14px;color:#1E2637;outline:none}
+.fi input::placeholder{color:#B6BCC8}
+.fi .ac{flex:none;width:90px;height:44px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:14px}
+.fi .eye{position:absolute;right:15px;top:12px;opacity:.55}
+.fi .snd{position:absolute;right:10px;top:4.5px;width:75px;height:35px;border:0;border-radius:72px;color:#fff;font:inherit;font-size:13px;background:linear-gradient(90deg,#f95959 0%,#ff9a8e 100%);cursor:pointer}
+.fi .snd.dis{color:#B6BCC8;background:linear-gradient(90deg,#CCCEDC 15%,#CDCFDD 99%);color:#fff;pointer-events:none}
+.agree{font-size:12px;margin-top:30px}.agree i{display:inline-block;width:16px;height:16px;border-radius:50%;background:#f95959;color:#fff;font:700 11px/16px Arial;text-align:center;margin-right:6px}
+.agree span{color:#fb5b5b}
+.rbtn{display:block;width:290px;height:40px;margin:32px auto 50px;border:0;border-radius:40px;background:linear-gradient(90deg,#f95959 0%,#ff9a8e 100%);color:#fff;font-size:18px;font-weight:700;letter-spacing:2px}
+.pmask{position:absolute;inset:0;background:rgba(0,0,0,.7);display:none;z-index:5}
+.pmask.on{display:block}
+.lockp{position:absolute;left:0;right:0;bottom:0;max-height:96%;overflow-y:auto;background:#fff;border-radius:16px 16px 0 0;padding:17px 20px 22px;display:none;z-index:6}
+.lockp.on{display:block}
+.lockp h3{font-size:16px;text-align:center;line-height:20px}
+.lockp .tt{border:1px solid #B6BCC8;border-radius:6px;line-height:18px;padding:17px 6px;text-align:center;margin:6px 0 15px;color:#fb5b5b}
+.lockp .fi input{background:#F7F8FF}
+.lockp .gs{width:255px;height:34px;line-height:32px;margin:10px auto 15px;border:1px solid #f95959;color:#f95959;border-radius:20px;text-align:center}
+.lockp .et{text-align:center;color:#fb5b5b;line-height:18px;margin-bottom:15px}
+.lockp button.db{display:block;width:290px;height:40px;margin:0 auto 12px;border-radius:40px;border:1px solid #f95959;color:#f95959;background:transparent;font-size:16px}
+.lockp button.db.f{color:#fff;background:linear-gradient(90deg,#f95959 0%,#ff9a8e 100%);border:0}
+.cap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:340px;display:none;z-index:9;user-select:none;touch-action:none}
+.cap.on{display:block}
+.cap .cm{width:340px;height:212px;position:relative;overflow:hidden;background:#f4f5f6}
+.cap canvas{position:absolute;left:0;top:0}
+.cap .cb{position:relative;width:340px;height:40px;line-height:40px;margin-top:5px;background:#eee;border-radius:4px;overflow:hidden;text-align:center;font-size:12px;color:#333}
+.cap .cp{position:absolute;left:0;top:0;height:40px;width:0;background:#76c61d;border-radius:4px}
+.cap .ct{position:absolute;left:0;top:0;width:100%}
+.cap .ch{position:absolute;left:0;top:0;width:40px;height:38px;margin:1px;background:#fff;display:flex;align-items:center;justify-content:center;cursor:move;color:#555;font-weight:700}
+.cap .cr{padding:16px 0 0;cursor:pointer;width:20px;color:#fff;font-size:20px;line-height:20px}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 16px;border-radius:8px;font-size:14px;max-width:70%;text-align:center;display:none;z-index:12;line-height:1.45}
+.fside{flex:1;min-width:380px;max-width:620px}
+.fside .demo{line-height:2.2}
+.fside .dlog{max-height:230px}
+.rk{max-width:240px;overflow:hidden;white-space:nowrap}
+.lt2 .fx{position:sticky;right:0;background:#fff;box-shadow:-2px 0 6px rgba(0,0,0,.06);z-index:4}
+.lt2 th.fx{background:#f2f2f2}
+.forbid.s.nw::after{top:-9px;right:-12px}
+body:not(.dm) .demo{display:none}
+.views .dmb{margin-left:auto;margin-right:40px;border-style:dashed}
+</style>
+</head>
+<body>
+
+<div class="views">
+ <button class="on" data-v="cfg">① 参数配置 › 短信下发数</button>
+ <button data-v="ip">② 用户管理 › IP黑名单</button>
+ <button data-v="sms">③ 短信商设置 › 滑块勾选</button>
+ <button data-v="fe">④ 前台 › 忘记密码页</button>
+ <button data-v="lock">⑤ 前台 › 密码输错被锁弹窗</button>
+ <button class="dmb" id="dmb">演示工具</button>
+</div>
+
+<!-- ================= ① 参数配置 ================= -->
+<div class="view on" id="v-cfg">
+ <div class="topbar"><div>☰ &nbsp; 当前站点：<b>india82</b></div><div>当前币种：<b style="color:#c0392b">INR</b> &nbsp; 区号：<b>+91</b></div></div>
+ <div class="sub"><h1>参数配置</h1><div class="crumb">配置管理 &nbsp;›&nbsp; <b>参数配置</b></div></div>
+ <div class="wrap">
+  <div class="adm-scroll"><div class="adm">
+
+   <div class="ttlw"><span class="ob"></span><span class="ttl">短信下发数</span></div>
+   <hr>
+   <div class="crow">
+    <span class="clb">当日短信下发数</span>
+    <span class="ctx" style="padding:0"><input type="number" class="cin" id="cAcc" min="0" step="1" value="10" style="width:190px;text-align:left;padding:0 10px;margin:0"></span>
+    <span class="chint">(一天时间内同一账号短信下发的数量)</span>
+    <span class="cop"><button class="lbtn" data-save="acc">确认保存</button></span>
+   </div>
+   <div class="crow">
+    <span class="clb">同IP当天短信下发上限</span>
+    <span class="ctx" style="padding:0"><input type="number" class="cin" id="cCap" min="0" step="1" value="10" style="width:190px;text-align:left;padding:0 10px;margin:0"></span>
+    <span class="chint">(一天时间内同一IP短信下发的数量)</span>
+    <span class="cop"><button class="lbtn" data-save="cap">确认保存</button></span>
+   </div>
+   <div class="crow" style="margin-top:14px">
+    <span class="clb"><span class="nw">同一个IP</span></span>
+    <span class="ctx" style="padding-left:0">连续<input type="number" class="cin" id="cN" min="0" step="1" value="3">天 达到当天短信下发上限，直接拉入IP黑名单（禁止发短信），限制<input type="number" class="cin" id="cX" min="0" step="1" value="0">天</span>
+    <span class="chint w">(连续天数填 0 = 该条不启用; 限制天数填 0 = 永久, 到期自动解除; 被拉黑的 IP 到 会员管理→IP黑名单 查看 / 解封;)</span>
+    <span class="cop"><button class="lbtn" data-save="rule">确认保存</button></span>
+   </div>
+  </div></div>
+ </div>
+</div>
+
+<!-- ================= ② IP黑名单 ================= -->
+<div class="view" id="v-ip">
+ <div class="topbar"><div>☰ &nbsp; 当前站点：<b>india82</b></div><div>当前币种：<b style="color:#c0392b">INR</b> &nbsp; 区号：<b>+91</b></div></div>
+ <div class="sub"><h1>IP黑名单</h1><div class="crumb">用户管理 &nbsp;›&nbsp; <b>IP黑名单</b></div></div>
+ <div class="wrap">
+  <div class="demo">
+   <b>原型演示</b>　模拟当前时间：<b class="dNow"></b>
+   <a data-ff="1">快进 1 天</a><a data-ff="7">快进 7 天</a><a id="dReset">重置演示</a><br>
+   <span class="dk">模拟发短信：</span>IP <select id="dIp"></select><a id="dOne">发 1 条</a><a id="dFull">当天发满</a><a id="dFull3">连续 N 天发满</a><span id="dRes"></span>
+   <div id="dStat"></div>
+   <div class="dlog" id="dLog"></div>
+  </div>
+
+  <div class="fs">
+   <div>
+    <div class="fi2"><span class="fl2">IP</span><input class="fin2" id="fIp" placeholder="请输入IP"></div>
+    <div class="fi2"><span class="fl2">封禁类型</span><select class="fsel2" id="fType" style="width:180px"><option value="">请选择</option><option value="L">禁止登录</option><option value="R">禁止注册</option><option value="S">禁止发短信</option></select></div>
+    <div class="fi2"><span class="fl2">会员ID</span><input class="fin2" id="fUid" style="width:300px" placeholder="请输入会员ID，多个用逗号或空格隔开" autocomplete="off"></div>
+   </div>
+   <div class="tbar">
+    <button class="bb n" id="bQ">🔍 查询</button>
+    <button class="bb" id="bR">↻ 重置</button>
+    <button class="bb g" id="bAdd">＋ 新增</button>
+   </div>
+   <div class="redtip">「会员ID」只能查到：该 IP 被风控自动拉黑时，记录在「风控命中账号」里的会员。搜不到，不代表该会员没有被这个 IP 限制；是否影响登录，看「封禁类型」有没有「禁止登录」。</div>
+  </div>
+
+  <div style="overflow-x:auto;background:#fff">
+   <table class="lt2">
+    <thead><tr>
+     <th style="width:60px;text-align:center">序号</th><th style="width:200px">IP地址</th><th style="width:270px">封禁类型</th><th style="width:150px">风控类型</th>
+     <th style="min-width:280px">封禁原因</th><th style="width:260px">风控命中账号</th><th style="width:110px">创建人</th><th style="width:170px">创建时间</th>
+     <th style="width:240px">解封时间</th><th class="fx" style="width:150px;text-align:center">操作</th>
+    </tr></thead>
+    <tbody id="tb"></tbody>
+   </table>
+  </div>
+  <div class="pg2" id="pg"></div>
+ </div>
+</div>
+
+<!-- ================= ③ 短信商设置 ================= -->
+<div class="view" id="v-sms">
+ <div class="topbar"><div>☰ &nbsp; 当前站点：<b>india82</b></div><div>当前币种：<b style="color:#c0392b">INR</b> &nbsp; 区号：<b>+91</b></div></div>
+ <div class="sub"><h1>短信商设置</h1><div class="crumb">配置管理 &nbsp;›&nbsp; <b>短信商设置</b></div></div>
+ <div class="wrap">
+  <div class="demo"><b>原型演示</b>　其他页面的开关：
+   <label><input type="checkbox" id="gSms" checked>配置开关「前台绑定谷歌是否开启短信验证」</label>
+   <label><input type="checkbox" id="regCap" checked>配置开关「开启后注册将需要图形验证码」</label>
+  </div>
+  <div class="smscard">
+   <div id="smsTop">
+    <div class="smsrow">
+     <label>注册短信验证：<input type="checkbox" data-sms="reg" checked></label>
+     <label>新增提现方式短信验证：<input type="checkbox" data-sms="wd" checked></label>
+     <label>忘记密码短信验证：<input type="checkbox" data-sms="pwd" checked></label>
+    </div>
+    <div class="caprow">
+     <span class="cap-t"><span class="nw">发送前需滑块验证</span></span>
+     <span class="cap-l" style="margin-left:14px" id="capList"></span>
+    </div>
+   </div>
+   <div class="smsnav" id="smsNav"><a class="on" data-t="1">验证码短信商配置</a><a data-t="2">语音短信商配置</a><a data-t="3">通知短信商配置</a></div>
+   <div style="overflow-x:auto"><table class="smst"><thead><tr><th style="width:70px">ID</th><th style="width:180px">名称</th><th>模板</th><th>请求地址</th><th style="width:90px">状态</th><th style="width:100px">操作</th></tr></thead><tbody id="smsTb"></tbody></table></div>
+  </div>
+ </div>
+</div>
+
+<!-- ================= ④ 前台 ================= -->
+<div class="view" id="v-fe">
+ <div class="wrap" style="padding-top:20px">
+  <div class="fe">
+   <div class="phone" id="phone">
+    <div class="pscr">
+     <div class="nav"><span class="bk">‹</span><span class="lg">LOGO</span><span>EN</span></div>
+     <div class="rh"><h2>Forgot password</h2><p>Please retrieve/change your password through your mobile phone number or email</p></div>
+     <div class="rtab"><div class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>Phone Reset</div><div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Mailbox Reset</div></div>
+     <div class="rf">
+      <div class="fl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f95959"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/></svg>Phone number</div>
+      <div class="fi"><span class="ac">+91 <span>⌄</span></span><input id="pNum" placeholder="Please enter the phone number" value="9876543210" maxlength="11"></div>
+      <div class="fl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f95959"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#f95959" stroke-width="2"/></svg>A new password</div>
+      <div class="fi"><input type="password" placeholder="A new password" autocomplete="new-password"><span class="eye">👁</span></div>
+      <div class="fl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f95959"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#f95959" stroke-width="2"/></svg>Confirm new password</div>
+      <div class="fi"><input type="password" placeholder="Confirm new password" autocomplete="new-password"><span class="eye">👁</span></div>
+      <div class="fl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f95959"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.600-2-8-6-8-11V5z"/><path d="M8.500 12l2.500 2.500 4.500-5" fill="none" stroke="#fff" stroke-width="2"/></svg>Verification Code</div>
+      <div class="fi"><input placeholder="Please enter the confirmation code" maxlength="6"><button class="snd">Send</button></div>
+      <div class="agree"><i>✓</i>I have read and agree <span>【Privacy Agreement】</span></div>
+      <button class="rbtn">Reset</button>
+     </div>
+    </div>
+    <div class="pmask" id="lockMask"></div>
+    <div class="lockp" id="lockP">
+     <h3>Account has been locked</h3>
+     <div class="tt">You Have Entered Wrong Password More Than 10 Times<br>For account security, please complete account security verification</div>
+     <div class="fl"><svg width="24" height="24" viewBox="0 0 24 24" fill="#f95959"><path d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z"/><path d="M8.500 12l2.500 2.500 4.500-5" fill="none" stroke="#fff" stroke-width="2"/></svg>Send verification code to 919****3210</div>
+     <div class="fi"><input placeholder="Please enter the confirmation code" maxlength="6"><button class="snd">Send</button></div>
+     <div class="fl">A new password</div><div class="fi"><input type="password" placeholder="A new password" autocomplete="new-password"><span class="eye">👁</span></div>
+     <div class="fl">Confirm new password</div><div class="fi" style="margin-bottom:18px"><input type="password" placeholder="Confirm new password" autocomplete="new-password"><span class="eye">👁</span></div>
+     <div class="gs">🎧 Contact customer service</div>
+     <div class="et">Invalid phone number. Please enter a valid number.<br>Did not receive the OTP code, please contact customer service</div>
+     <button class="db f">Confirm</button><button class="db">Cancel</button>
+    </div>
+    <div class="pmask" id="capMask" style="z-index:8"></div>
+    <div class="cap" id="cap">
+     <div class="cm"><canvas id="cvB" width="340" height="212"></canvas><canvas id="cvS" width="60" height="212"></canvas></div>
+     <div class="cb" id="capBar"><div class="cp" id="capP"></div><div class="ct">Hold and slide</div><div class="ch" id="capH">»</div></div>
+     <div class="cr" id="capR" title="换一张">↻</div>
+    </div>
+    <div class="toast" id="toast"></div>
+   </div>
+   <div class="fside">
+    <div class="demo">
+     <b>原型演示</b>　模拟当前时间：<b class="dNow"></b><br>
+     <span class="dk">会员当前 IP：</span><select id="feIp"></select><br>
+     <label style="margin-left:-8px"><input type="checkbox" id="feOld">老版本 APP（页面打包在安装包里，没有滑块）</label><br>
+     <span class="dk">操作：</span><a id="feTimeout">让当前滑块超时</a><a id="feCd">跳过倒计时</a><a data-ff="1">快进 1 天</a><br>
+     <span id="feCfg"></span>
+    </div>
+    <div class="demo"><b>接口处理过程</b><div class="dlog" id="feLog"><span class="e">点手机里的 Send 看看</span></div></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<!-- 风控命中账号 查看全部 -->
+<div class="lmask" id="lmask"></div>
+<div class="layer" id="riskLayer">
+ <div class="lh"><span id="rTitle">风控命中账号</span><span class="lx" data-close>✕</span></div>
+ <div class="lbd">
+  <div id="rRemark" style="color:#999;margin-bottom:8px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+  <div class="rbox" id="rBox"></div>
+  <div style="margin-top:10px;flex:none"><button class="xs p" style="height:28px;padding:0 12px" id="rCopy">复制全部</button></div>
+ </div>
+</div>
+
+<!-- 新增 / 编辑 -->
+<div class="layer" id="editLayer">
+ <div class="lh"><span id="eTitle">编辑IP黑名单</span><span class="lx" data-close>✕</span></div>
+ <div class="lbd">
+  <div class="ef">
+   <div class="efi"><label class="efl"><span class="req">*</span>IP地址</label><input class="ein" id="eIp" placeholder="请输入IP地址，支持IPv4和IPv6" autocomplete="off"></div>
+   <div class="efi"><label class="efl"><span class="req">*</span>封禁类型</label>
+    <div class="ecg"><label class="ck"><input type="checkbox" id="eL">禁止登录</label><label class="ck"><input type="checkbox" id="eR">禁止注册</label><label class="ck"><input type="checkbox" id="eS"><span class="nw">禁止发短信</span></label></div></div>
+   <div class="efi" id="eUbRow"><label class="efl">解封时间</label>
+    <div class="eub"><span id="eUntil"></span><span class="eleft" id="eLeft"></span><label class="ck"><input type="checkbox" id="ePerm">改为永久</label></div></div>
+   <div class="efi" id="eUsRow"><label class="efl"><span class="nw">禁止发短信解封时间</span></label>
+    <div class="eub"><span id="eSUntil"></span><span class="eleft" id="eSLeft"></span><label class="ck"><input type="checkbox" id="eSPerm">改为永久</label></div></div>
+   <div class="efi"><label class="efl"><span class="req">*</span>封禁原因</label>
+    <div class="tw"><textarea id="eRm" maxlength="1024" placeholder="请输入封禁原因，便于后续追溯"></textarea><span class="th">最大1024</span></div>
+    <div class="eap" id="eAp"><span id="eApL"></span><br><span id="eApT"></span></div></div>
+  </div>
+ </div>
+ <div class="lft"><button class="lb pr" id="eOk">确定</button><button class="lb" data-close>取消</button></div>
+</div>
+
+<!-- 确认 -->
+<div class="layer" id="confirmLayer">
+ <div class="lh">提示<span class="lx" data-close>✕</span></div>
+ <div class="lbd"><span class="ico">?</span><span id="cTxt"></span></div>
+ <div class="lft c"><button class="lb pr" id="cOk">确定</button><button class="lb" data-close>取消</button></div>
+</div>
+
+<div class="msg" id="msg"></div>
+
+<!-- ================= 需求说明 ================= -->
+<div class="handle" id="handleDoc">需求说明</div>
+<div class="dmask" id="dmask"></div>
+<div class="drawer" id="drawer">
+ <div class="dhead"><b>需求说明 · 同IP短信连续达上限限制 + 发短信前滑块验证</b><span class="x" id="closeDoc">✕</span></div>
+ <div class="dbody prd">
+
+  <div class="h1">一、改造页面</div>
+  <table class="t">
+   <thead><tr><th style="width:210px">页面</th><th>改动点</th></tr></thead>
+   <tbody>
+    <tr><td>老后台 → 参数配置 → 短信下发数</td><td>新增一行：同一个IP 连续 N 天达到当天短信下发上限，限制 X 天</td></tr>
+    <tr><td>老后台 → IP黑名单</td><td>封禁类型加「禁止发短信」；风控类型加「同IP短信连续达上限」；解封时间按封禁类型显示；编辑弹窗加「禁止发短信解封时间」</td></tr>
+    <tr><td>老后台 → 短信商设置 → 验证码短信商配置</td><td>新增一行「发送前需滑块验证」，5 个勾选</td></tr>
+    <tr><td>前台 → 5 类发短信入口（见规则 06）</td><td>勾选的场景，点 Send 先弹滑块</td></tr>
+   </tbody>
+  </table>
+
+  <div class="h1">二、功能描述与业务规则</div>
+  <div class="keybox">
+   <div class="kt">🎯 核心结论</div>
+   <div class="kf">同一 IP 连续 N 天把短信发满 → 自动加入 IP 黑名单「禁止发短信」，默认永久，要手动解除；也可以设成 X 天后自动解除。</div>
+   <div class="kf">哪些场景发短信前要滑块，由各站自己勾；默认只勾「忘记密码」。</div>
+  </div>
+
+  <div class="br key"><span class="bn">01</span><b>同IP连续达上限</b><span class="kb">核心</span>：同一 IP 当天条数达到「同IP当天短信下发上限」，这一天算达标。当天条数沿用现有计法，点发送并通过 2 分钟频控就算 1 条，号码没注册也算。<br>连续 N 天达标，在第 N 天达标的当时拉黑，达标的那一条照常发出。中间有一天没达标（包括一条没发），重新从第 1 天数。</div>
+
+  <div class="br"><span class="bn">02</span><b>参数</b>：N 填 0~30 的整数，0 = 不启用，也不累计天数。X 填 0~365 的整数，0 = 永久。两个都必填，所有站点默认 N = 3、X = 0。<br>N 大于 0 且 X 等于 0 时，点保存先弹确认，确认后才保存。</div>
+
+  <div class="br key"><span class="bn">03</span><b>禁止发短信</b><span class="kb">核心</span>：该 IP 的 5 类短信都不发，提示「Has been restricted from sending text messages」，请求不计条数。登录、注册提交、邮箱验证码照常。人工在IP黑名单加的「禁止发短信」效果一样。</div>
+
+  <div class="br key"><span class="bn">04</span><b>解除</b><span class="kb">核心</span>：<br>自动：X 大于 0 时，从拉黑时刻起满 X × 24 小时解除。只去掉「禁止发短信」，记录和其他封禁类型保留，写一条系统日志，操作人 system。<br>手动：删除记录，或编辑时去掉「禁止发短信」，系统日志用现有的。<br>两种解除后，当天条数和连续天数都清零，会员马上能发。</div>
+
+  <div class="br"><span class="bn">05</span><b>IP黑名单</b>：<br>自动拉黑：创建人 system，风控命中账号为空，封禁原因的文字照原型。该 IP 已有记录时不新增，在原记录上加封禁类型，封禁原因另起一行追加，风控类型改为「同IP短信连续达上限」，原有的命中账号不动。<br>解封时间：同时有「禁止发短信」和其他封禁类型时，每种类型一行；只有「禁止发短信」时，直接显示时间或「永久」。<br>人工：新增或编辑时勾选「禁止发短信」一律永久，跟 X 无关；有期限的，可在编辑弹窗勾「改为永久」。</div>
+
+  <div class="br key"><span class="bn">06</span><b>发送前滑块</b><span class="kb">核心</span>：用登录、注册现有的滑块。勾选的场景，点 Send 先弹滑块，通过才发短信，一次通过只能发一条；没勾选的场景照现状直接发。<br>滑错提示「Verification failed, please try again」，滑块过期提示「Verification timed out, please try again」。两种都不发、不计条数、不倒计时，可以马上再点 Send。<br>由后端校验：勾选的场景，请求没带滑块结果就不发，按滑错提示；老版本 APP 除外。</div>
+  <table class="t">
+   <thead><tr><th style="width:120px">勾选项</th><th>前台入口</th><th style="width:60px">默认</th><th style="width:220px">什么时候置灰</th></tr></thead>
+   <tbody>
+    <tr><td>忘记密码</td><td>忘记密码页的手机找回；登录页密码输错被锁弹窗</td><td style="text-align:center">勾选</td><td>「忘记密码短信验证」关闭</td></tr>
+    <tr><td>注册</td><td>手机注册页</td><td style="text-align:center">不勾</td><td>「注册短信验证」关闭</td></tr>
+    <tr><td>新增提现方式</td><td>添加银行卡、USDT、UPI、PIX、电子钱包等所有提现方式时的安全验证弹窗</td><td style="text-align:center">不勾</td><td>「新增提现方式短信验证」关闭</td></tr>
+    <tr><td>绑定/换绑手机号</td><td>设置中心的绑定、更换手机号页；开通钱包时的绑手机弹窗</td><td style="text-align:center">不勾</td><td>不置灰</td></tr>
+    <tr><td>绑定谷歌验证</td><td>绑定谷歌验证页，选短信验证时</td><td style="text-align:center">不勾</td><td>配置开关「前台绑定谷歌是否开启短信验证」关闭</td></tr>
+   </tbody>
+  </table>
+
+  <div class="br"><span class="bn">07</span><b>勾选保存</b>：点一下立即保存，成功提示「更新成功」，失败恢复原来的勾选。置灰时保留原来的勾选，短信开关重新打开后继续生效。<br>配置开关「开启后注册将需要图形验证码」已开启时，勾选「注册」先弹确认，确认后才勾上。会员注册要滑两次：发短信前一次，提交注册一次。</div>
+
+  <div class="br"><span class="bn">08</span><b>登录后才能发</b>：新增提现方式、绑定/换绑手机号、绑定谷歌验证这三类，没登录的请求不发短信，返回现有的未登录提示。不管有没有勾滑块都要校验。</div>
+
+  <p style="margin:14px 0 4px;font-weight:600">例子（上限 10 条、N = 3、X = 0）</p>
+  <table class="t">
+   <thead><tr><th style="width:330px">例子</th><th>结果</th></tr></thead>
+   <tbody>
+    <tr><td>1、2、3 日都发满 10 条</td><td>3 日第 10 条照常发出，随后拉黑，永久</td></tr>
+    <tr><td>1 日发满，2 日发 9 条，3 日发满</td><td>不拉黑，3 日算第 1 天</td></tr>
+    <tr><td>X 改成 7，某 IP 在 3 日 15:30 拉黑</td><td>10 日 15:30 自动解除</td></tr>
+    <tr><td><b>异常</b>：运营改了 N 或 X</td><td>已拉黑的不变，只影响之后拉黑的</td></tr>
+    <tr><td><b>异常</b>：同IP当天上限填 0（不限制）</td><td>没有达标一说，不会拉黑</td></tr>
+    <tr><td><b>异常</b>：该 IP 已有「禁止登录」，又被禁止发短信</td><td>同一条记录两种封禁，各自解除，互不影响</td></tr>
+   </tbody>
+  </table>
+
+  <div class="h1">三、限制条件</div>
+  <table class="t">
+   <thead><tr><th style="width:140px">项</th><th>说明</th></tr></thead>
+   <tbody>
+    <tr><td>适用范围</td><td>只管规则 06 表里的 5 类短信。</td></tr>
+    <tr><td>本次不改</td><td>邮箱验证码、工单系统的验证码、2 分钟频控、同账号当天上限。</td></tr>
+    <tr><td>一天的算法</td><td>站点服务器时间 0 点到 24 点。</td></tr>
+    <tr><td>IPv6</td><td>同一个 /64 网段算同一个 IP。现有的「同IP当天条数」是按完整地址计的，要一起改成按网段计。</td></tr>
+    <tr><td>老版本 APP</td><td>页面打包在安装包里、没有这个滑块的 APP，不校验滑块，照常发送。同IP上限、同账号上限、禁止发短信对它仍然有效。</td></tr>
+   </tbody>
+  </table>
+
+  <div class="h1">四、开发注意事项</div>
+  <ol class="dev">
+   <li>判断顺序：禁止发短信 → 登录校验 → 滑块 → 现有校验（顺序不变）。滑块要在 2 分钟频控之前，否则滑错一次要等 2 分钟。</li>
+   <li>连续天数单独存，同一天只加一次，保留到次日结束。不能跟当天条数一样 24 小时就过期。</li>
+   <li>取不到真实 IP（内网地址）和登录风控白名单里的 IP，不累计连续天数、不拉黑；当天上限照旧。</li>
+   <li>短信和登录的解封时间分开存，自动解除用现有的到期解封任务。编辑弹窗保存时「该记录刚被更新」的校验，也要比对短信的解封时间。</li>
+   <li>后台手动解除时，要清掉前台记的当天条数和连续天数，IPv6 按名单里的网段清。</li>
+   <li>老版本 APP 有两种：一是请求没带访问端标识；二是安卓完整包，版本号低于第一个带这个滑块的版本，或取不到版本号。判断方法同 OTP 充值大类按版本显示的做法。带滑块的完整包发版时，版本号必须升。</li>
+   <li>前台各入口共用一套滑块和发送。滑块勾选跟现有短信开关用同一个接口返回，取不到时按没勾处理。</li>
+   <li>上线顺序：先上前台，再上前台 API 和老后台。</li>
+  </ol>
+ </div>
+</div>
+
+<script>
+(function(){
+  function $(i){return document.getElementById(i)}
+  function all(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function f2(n){return (n<10?'0':'')+n}
+  function day(d){return d.getFullYear()+'-'+f2(d.getMonth()+1)+'-'+f2(d.getDate())}
+  function fmt(d){return day(d)+' '+f2(d.getHours())+':'+f2(d.getMinutes())+':'+f2(d.getSeconds())}
+  function T(s){var m=s.match(/(\d+)-(\d+)-(\d+) (\d+):(\d+):(\d+)/);return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])}
+  function addMin(d,m){return new Date(d.getTime()+m*60000)}
+  function addDay(d,n){return addMin(d,n*1440)}
+  var msgT;function msg(t){var e=$('msg');e.textContent=t;e.style.display='block';clearTimeout(msgT);msgT=setTimeout(function(){e.style.display='none'},2400)}
+
+  /* ---------- 配置（四页共用） ---------- */
+  var cfg={acc:10,cap:10,n:3,x:0};
+  var sms={reg:true,wd:true,pwd:true,bind:true,g:true};           // 短信验证开关（绑定手机号没有开关，一直会发）
+  var slide={pwd:true,reg:false,wd:false,bind:false,g:false};     // 发送前需滑块验证
+  var SLIDES=[['pwd','忘记密码'],['reg','注册'],['wd','新增提现方式'],['bind','绑定/换绑手机号'],['g','绑定谷歌验证']];
+
+  /* ---------- 模拟时间、IP 条数、黑名单 ---------- */
+  var BASE=T('2026-12-24 15:30:00'),now=new Date(BASE),D,ST,LOG,seq,flashId=null;
+  var MYIP='49.36.10.25';
+  function A(arr){return arr.map(function(x){return {id:x[0],a:x[1]}})}
+  function rmLogin(trig,ip,u){return '登录风控自动拉黑｜规则：同一IP 30 分钟内登录账号数量 > 30 个,直接拉入IP黑名单(禁止登录)｜封禁时长：封禁 30 分钟,解封时间 '+fmt(addMin(trig,30))+'｜实际：31 个不同账号｜触发时间：'+fmt(trig)+'｜拉黑对象：'+ip+'｜触发时登录账号：'+u+'｜解封：到期自动解封,或在本页删除该记录'}
+  function rmSms(trig,ip,n,cap,x,days){
+    return '短信风控自动拉黑｜规则：同一IP 连续 '+n+' 天达到当天短信下发上限 '+cap+' 条,直接拉入IP黑名单(禁止发短信)｜封禁时长：'+(x>0?'限制 '+x+' 天,解封时间 '+fmt(addDay(trig,x)):'永久')+'｜实际：'+days+'｜触发时间：'+fmt(trig)+'｜拉黑对象：'+ip+'｜解封：'+(x>0?'到期自动解封,或在本页删除该记录':'在本页删除该记录');
+  }
+  function seed(){
+    seq=100;LOG=[];
+    var t1=T('2026-12-24 15:20:11'),t2=T('2026-12-22 18:05:37'),t3=T('2026-12-23 21:40:09'),t4=T('2026-12-15 11:12:50'),t5=T('2026-12-24 15:12:29');
+    D=[
+     {id:1,ip:'45.118.32.7',L:{until:addMin(t1,30)},R:false,S:null,risk:'同IP登录账号数',creator:'system',time:t1,remark:[rmLogin(t1,'45.118.32.7','16305907/9170011122')],
+      sec:[{label:'登录风控命中账号：',items:A([['16305907','9170011122'],['4089992','9170022233'],['7980489','9170033344'],['5487214','9170088899']])}]},
+     {id:2,ip:'103.148.21.77',L:null,R:false,S:{until:null},risk:'同IP短信连续达上限',creator:'system',time:t2,remark:[rmSms(t2,'103.148.21.77',3,10,0,'12-20、12-21、12-22 连续 3 天发满')],sec:[]},
+     {id:3,ip:'202.141.52.186',L:{until:addMin(t5,30)},R:false,S:{until:addDay(t3,7)},risk:'同IP登录账号数',creator:'system',time:t3,remark:[rmSms(t3,'202.141.52.186',3,10,7,'12-21、12-22、12-23 连续 3 天发满'),rmLogin(t5,'202.141.52.186','13870618/9171300033')],
+      sec:[{label:'登录风控命中账号：',items:A([['13870618','9171300033'],['16305907','9170011122']])}]},
+     {id:4,ip:'157.48.90.13',L:null,R:false,S:null,lastUnban:addDay(t4,7),risk:'同IP短信连续达上限',creator:'system',time:t4,remark:[rmSms(t4,'157.48.90.13',3,10,7,'12-13、12-14、12-15 连续 3 天发满')],sec:[]},
+     {id:5,ip:'2409:40c1:414d:1a1d::/64',L:null,R:true,S:null,risk:'同IP注册失败次数',creator:'system',time:T('2026-12-23 13:20:50'),remark:['注册风控自动拉黑｜规则：同一IP 10 分钟内注册失败次数 > 10 次,直接拉入IP黑名单(禁止注册)｜实际：11 次｜触发时间：2026-12-23 13:20:50'],
+      sec:[{label:'注册风控命中账号：',items:A([['18557081','9170077788']])}]},
+     {id:6,ip:'103.175.4.111',L:{until:null},R:true,S:null,risk:'默认',creator:'admin_zhang',time:T('2026-12-11 10:12:33'),remark:['人工添加：多号刷活动'],sec:[]}
+    ];
+    ST={};
+    ST['122.172.84.46']={day:'2026-12-24',sent:4,streak:2,full:'2026-12-23'};
+  }
+  seed();
+  function byIp(ip){for(var i=0;i<D.length;i++)if(D[i].ip===ip)return D[i];return null}
+  function st(ip){
+    var s=ST[ip]||(ST[ip]={day:day(now),sent:0,streak:0,full:null});
+    if(s.day!==day(now)){s.day=day(now);s.sent=0}
+    return s;
+  }
+  /* 有效连续天数：昨天或今天达标才算还连着 */
+  function streakNow(s){return (s.full===day(now)||s.full===day(addDay(now,-1)))?s.streak:0}
+  function clearSt(ip,today){var s=st(ip);s.streak=0;s.full=null;if(today)s.sent=0}
+
+  /* 当天达标：一天只记一次；连续满 N 天拉黑 */
+  function markFull(ip){
+    if(!cfg.n)return '';
+    var s=st(ip),t=day(now);
+    if(s.full===t)return '';
+    s.streak=s.full===day(addDay(now,-1))?s.streak+1:1;s.full=t;
+    if(s.streak<cfg.n)return '当天达标，连续第 '+s.streak+' 天';
+    var ds=[];for(var i=s.streak-1;i>=0;i--)ds.push(day(addDay(now,-i)).slice(5));
+    var until=cfg.x>0?addDay(now,cfg.x):null,seg=rmSms(now,ip,cfg.n,cfg.cap,cfg.x,(ds.length>5?ds.slice(0,2).join('、')+' … '+ds[ds.length-1]:ds.join('、'))+' 连续 '+s.streak+' 天发满'),r=byIp(ip);
+    if(!r){r={id:++seq,ip:ip,L:null,R:false,S:{until:until},creator:'system',time:new Date(now),remark:[seg],sec:[]};D.push(r)}
+    else{r.S={until:until};r.remark.push(seg)}
+    r.risk='同IP短信连续达上限';flashId=r.id;
+    return '连续第 '+s.streak+' 天达标，已拉入IP黑名单（禁止发短信），'+(until?'到 '+fmt(until)+' 自动解除':'永久');
+  }
+  function send(ip){
+    var r=byIp(ip);
+    if(r&&r.S)return {ok:false,why:'ban',note:'该 IP 在IP黑名单（禁止发短信），不发、不计条数'};
+    var s=st(ip);
+    if(cfg.cap>0&&s.sent>=cfg.cap)return {ok:false,why:'cap',note:'当天已发 '+s.sent+' 条，达到上限 '+cfg.cap+'，不发',hit:markFull(ip)};
+    s.sent++;
+    return {ok:true,note:'已发送，当天第 '+s.sent+' 条',hit:cfg.cap>0&&s.sent>=cfg.cap?markFull(ip):''};
+  }
+  function typeTxt(r){var a=[];if(r.L)a.push('禁止登录');if(r.R)a.push('禁止注册');if(r.S)a.push('禁止发短信');return a.join('、')}
+  function expire(){
+    var n=[];
+    D.forEach(function(r){
+      ['L','S'].forEach(function(k){
+        if(r[k]&&r[k].until&&r[k].until<=now){
+          if(!r.lastUnban||r.lastUnban<r[k].until)r.lastUnban=r[k].until;
+          var u=r[k].until;r[k]=null;var left=typeTxt(r);
+          LOG.unshift(fmt(u)+'　自动解封IP黑名单：IP【'+r.ip+'】解除【'+(k==='L'?'禁止登录':'禁止发短信')+'】'+(left?'('+left+'保留)':'')+'，到期时间【'+fmt(u)+'】，'+(k==='L'?'登录风控计数清零':'短信条数和连续天数清零')+'。操作人员【system】');
+          if(k==='S')clearSt(r.ip,true);n.push(r.ip+(k==='L'?'（禁止登录）':'（禁止发短信）'));
+        }
+      });
+    });
+    LOG.sort(function(a,b){return a.slice(0,19)<b.slice(0,19)?1:a.slice(0,19)>b.slice(0,19)?-1:0});
+    return n;
+  }
+
+  /* ---------- 页面切换 ---------- */
+  var feLock=false;
+  $('dmb').onclick=function(){this.classList.toggle('on',document.body.classList.toggle('dm'))};
+  function go(v){
+    all('.views [data-v]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-v')===v)});
+    all('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+(v==='lock'?'fe':v))});
+    feLock=v==='lock';$('lockP').classList.toggle('on',feLock);$('lockMask').classList.toggle('on',feLock);
+    capClose();cdEnd();renderAll();
+  }
+  all('.views [data-v]').forEach(function(b){b.onclick=function(){go(b.getAttribute('data-v'))}});
+
+  /* ---------- ① 参数配置 ---------- */
+  function isInt(v){return /^\d+$/.test(String(v).trim())}
+  function saveRule(){
+    cfg.n=+$('cN').value;cfg.x=+$('cX').value;renderAll();msg('更新成功');
+  }
+  function save(k){
+    if(k==='acc'||k==='cap'){
+      var e=$(k==='acc'?'cAcc':'cCap');e.classList.toggle('bad',!isInt(e.value));
+      if(!isInt(e.value)){msg('请输入整数');return}
+      cfg[k]=+e.value;renderAll();msg('更新成功');return;
+    }
+    var n=$('cN'),x=$('cX');n.classList.remove('bad');x.classList.remove('bad');
+    if(!isInt(n.value)||+n.value>30){n.classList.add('bad');msg('连续天数必须填 0（不启用）或 1~30 的整数');return}
+    if(!isInt(x.value)||+x.value>365){x.classList.add('bad');msg('限制天数必须填 0（永久）或 1~365 的整数');return}
+    if(+n.value>0&&+x.value===0){ask('限制天数为 0，命中的 IP 将永久禁止发短信，需要手动解除。确认保存？',saveRule);return}
+    saveRule();
+  }
+  all('[data-save]').forEach(function(b){b.onclick=function(){save(b.getAttribute('data-save'))}});
+
+  /* ---------- ② 列表 ---------- */
+  function flat(r){var o=[];r.sec.forEach(function(s){s.items.forEach(function(i){o.push(i)})});return o}
+  function itemHtml(i,hits){
+    var h=i.id?'<span class="rid">'+esc(i.id)+'</span><span class="rsep">/</span><span class="racct">'+esc(i.a)+'</span>':'<span class="racct">'+esc(i.a)+'</span>';
+    return (hits.length&&i.id&&hits.indexOf(i.id)>=0)?'<span class="hit">'+h+'</span>':h;
+  }
+  function riskCell(r,hits){
+    var a=flat(r);if(!a.length)return '--';
+    var is=function(i){return i.id&&hits.indexOf(i.id)>=0},pre=a.filter(is).concat(a.filter(function(i){return !is(i)}));
+    return '<button class="xs p" data-risk="'+r.id+'">查看全部</button><span class="cnt">'+a.length+'</span>'+pre.slice(0,3).map(function(i){return itemHtml(i,hits)}).join('<span class="racct">,</span> ')+(a.length>3?' …':'');
+  }
+  function forbidCell(r){
+    if(!r.L&&!r.R&&!r.S)return '<span style="color:#999">已解封</span>';
+    return '<span style="white-space:nowrap">'+(r.L?'<span class="forbid l">禁止登录</span>':'')+(r.R?'<span class="forbid r">禁止注册</span>':'')+(r.S?'<span class="forbid s nw">禁止发短信</span>':'')+'</span>';
+  }
+  function tm(o){return o.until?fmt(o.until):'永久'}
+  function unbanCell(r){
+    if(!r.L&&!r.R&&!r.S)return '<span style="color:#999;white-space:nowrap">'+(r.lastUnban?fmt(r.lastUnban):'')+' 已解封</span>';
+    if(r.S&&(r.L||r.R)){
+      var o=[];if(r.L)o.push(['禁止登录',tm(r.L)]);if(r.R)o.push(['禁止注册','永久']);o.push(['禁止发短信',tm(r.S)]);
+      return o.map(function(x){return '<div class="ubl"><span class="k">'+x[0]+'</span>'+x[1]+'</div>'}).join('');
+    }
+    if(r.S)return '<span class="ub">'+tm(r.S)+'</span>';
+    if(r.L&&r.L.until)return '<span class="ub">'+fmt(r.L.until)+(r.R?' <span class="gr">仅禁止登录</span>':'')+'</span>';
+    return '<span class="ub">永久</span>';
+  }
+  var applied={ip:'',type:'',uids:[]};
+  function renderTable(){
+    var L=D.filter(function(r){
+      if(applied.ip&&r.ip.indexOf(applied.ip)<0)return false;
+      if(applied.type&&!r[applied.type])return false;
+      if(applied.uids.length&&!flat(r).some(function(i){return i.id&&applied.uids.indexOf(i.id)>=0}))return false;
+      return true;
+    }).sort(function(a,b){return b.time-a.time||b.id-a.id});
+    $('tb').innerHTML=L.length?L.map(function(r,n){
+      var full=r.remark.join('\n');
+      return '<tr class="'+(r.id===flashId?'flash':'')+'"><td style="text-align:center">'+(n+1)+'</td><td class="nw1">'+esc(r.ip)+'</td><td>'+forbidCell(r)+'</td><td class="nw1">'+esc(r.risk)+'</td>'+
+        '<td><div class="rm" title="'+esc(full)+'">'+esc(full)+'</div></td><td><div class="rk">'+riskCell(r,applied.uids)+'</div></td>'+
+        '<td>'+esc(r.creator)+'</td><td class="nw1">'+fmt(r.time)+'</td><td>'+unbanCell(r)+'</td>'+
+        '<td class="fx" style="text-align:center;white-space:nowrap"><button class="xs n" data-edit="'+r.id+'">✎ 编辑</button><button class="xs d" data-del="'+r.id+'">🗑 删除</button></td></tr>';
+    }).join(''):'<tr class="empty"><td colspan="10">无数据</td></tr>';
+    $('pg').textContent='共 '+L.length+' 条　第 1 页';
+  }
+
+  /* ---------- 演示区 ---------- */
+  function ipOpts(){
+    var ips=[MYIP,'122.172.84.46'].concat(D.map(function(r){return r.ip}).filter(function(x){return x!==MYIP&&x!=='122.172.84.46'}));
+    return ips.map(function(ip){var r=byIp(ip);return '<option value="'+esc(ip)+'">'+esc(ip)+'（'+(r&&r.S?'禁止发短信':'能发短信')+'）</option>'}).join('');
+  }
+  function keepSel(e,html){var k=e.value;e.innerHTML=html;if(k)e.value=k;if(!e.value)e.selectedIndex=0}
+  function ruleTxt(){return !cfg.cap?'同IP当天上限 0（不限制），连续规则不生效':'同IP当天上限 '+cfg.cap+' 条；'+(cfg.n?'连续 '+cfg.n+' 天发满 → '+(cfg.x?'限制 '+cfg.x+' 天':'永久'):'连续规则未启用')}
+  function renderDemo(){
+    all('.dNow').forEach(function(e){e.textContent=fmt(now)});
+    keepSel($('dIp'),ipOpts());keepSel($('feIp'),ipOpts());
+    var ip=$('dIp').value,s=st(ip),r=byIp(ip);
+    $('dStat').innerHTML='<table class="stt"><tr><th>IP</th><th>当天已发</th><th>连续达标天数</th><th>状态</th><th>当前配置（在 ① 修改）</th></tr><tr><td>'+esc(ip)+'</td><td>'+s.sent+' 条</td><td>'+streakNow(s)+' 天</td><td>'+(r&&r.S?'禁止发短信，'+(r.S.until?'到 '+fmt(r.S.until):'永久'):'能发')+'</td><td>'+ruleTxt()+'</td></tr></table>';
+    $('dLog').innerHTML='<b>系统日志（会员管理 › IP黑名单）</b><br>'+(LOG.length?LOG.map(esc).join('<br>'):'<span class="e">还没有，编辑、删除下面的记录，或点「快进」看看</span>');
+    $('feCfg').innerHTML='<span class="dk">当前配置：</span>忘记密码滑块 '+(sms.pwd?(slide.pwd?'<span class="ok">已勾选</span>':'<span class="no">没勾选</span>'):'<span class="no">短信验证已关闭</span>')+'（在 ③ 修改）；'+ruleTxt();
+  }
+  function renderAll(){renderTable();renderSms();renderDemo()}
+
+  function ff(n){
+    var nx=[];for(var i=0;i<n;i++){now=addDay(now,1);nx=nx.concat(expire())}
+    flashId=null;cdEnd();capClose();renderAll();
+    msg(nx.length?'自动解除：'+nx.join('、'):'快进到 '+fmt(now)+'，没有到期的');
+  }
+  all('[data-ff]').forEach(function(a){a.onclick=function(){ff(+a.getAttribute('data-ff'))}});
+  $('dReset').onclick=function(){now=new Date(BASE);seed();flashId=null;$('dRes').innerHTML='';renderAll();msg('已重置演示数据（配置保留）')};
+  $('dIp').onchange=function(){$('dRes').innerHTML='';renderDemo()};
+  function res(x){return '<span class="'+(x.ok?'ok':'no')+'">→ '+esc(x.note+(x.hit?'；'+x.hit:''))+'</span>'}
+  function fill(ip){var x,g=0;do{x=send(ip);g++}while(x.ok&&cfg.cap>0&&st(ip).sent<cfg.cap&&g<2000);return x}
+  $('dOne').onclick=function(){var x=send($('dIp').value);renderAll();$('dRes').innerHTML=res(x)};
+  $('dFull').onclick=function(){
+    if(!cfg.cap){msg('同IP当天上限为 0（不限制），发不满');return}
+    var x=fill($('dIp').value);renderAll();$('dRes').innerHTML=res(x);
+  };
+  $('dFull3').onclick=function(){
+    var ip=$('dIp').value,r=byIp(ip);
+    if(!cfg.cap){msg('同IP当天上限为 0（不限制），发不满');return}
+    if(!cfg.n){msg('连续天数为 0，规则没启用，不会拉黑');return}
+    if(r&&r.S){msg('该 IP 已经禁止发短信');return}
+    var x;for(var i=0;i<cfg.n;i++){x=fill(ip);r=byIp(ip);if(r&&r.S)break;if(i<cfg.n-1){now=addDay(now,1);expire()}}
+    renderAll();$('dRes').innerHTML=res(x);
+  };
+
+  /* ---------- 查询 ---------- */
+  function query(){
+    var raw=$('fUid').value.trim(),uids=[];$('fUid').classList.remove('bad');
+    if(raw){
+      var p=raw.split(/[,，\s]+/).filter(function(x){return x});
+      for(var k=0;k<p.length;k++){
+        if(!/^\d{1,10}$/.test(p[k])||/^0+$/.test(p[k])){$('fUid').classList.add('bad');msg('会员ID格式不正确，请输入 1~10 位数字，多个用逗号或空格隔开');return}
+        var v=p[k].replace(/^0+/,'');if(uids.indexOf(v)<0)uids.push(v);
+      }
+    }
+    applied={ip:$('fIp').value.trim(),type:$('fType').value,uids:uids};flashId=null;renderTable();
+  }
+  $('bQ').onclick=query;
+  $('fUid').onkeydown=$('fIp').onkeydown=function(e){if(e.key==='Enter')query()};
+  $('bR').onclick=function(){$('fIp').value='';$('fType').value='';$('fUid').value='';$('fUid').classList.remove('bad');applied={ip:'',type:'',uids:[]};renderTable()};
+
+  /* ---------- 弹层 ---------- */
+  function openL(id){$(id).classList.add('on');$('lmask').classList.add('on')}
+  function closeL(){['riskLayer','editLayer','confirmLayer'].forEach(function(i){$(i).classList.remove('on')});$('lmask').classList.remove('on')}
+  all('[data-close]').forEach(function(x){x.onclick=closeL});$('lmask').onclick=closeL;
+  var onOk=null;function ask(t,fn){$('cTxt').textContent=t;onOk=fn;openL('confirmLayer')}
+  $('cOk').onclick=function(){closeL();if(onOk)onOk();onOk=null};
+  $('rCopy').onclick=function(){msg('已复制')};
+
+  var editing=null,DEL='｜解封：在本页删除该记录';
+  function openEdit(r){
+    editing=r;$('eTitle').textContent=r?'编辑IP黑名单':'新增IP黑名单';
+    $('eIp').value=r?r.ip:'';$('eL').checked=!!(r&&r.L);$('eR').checked=!!(r&&r.R);$('eS').checked=!!(r&&r.S);
+    $('eRm').value=r?r.remark.join('\n'):'';$('ePerm').checked=false;$('eSPerm').checked=false;
+    var l=!!(r&&r.L&&r.L.until),s=!!(r&&r.S&&r.S.until);
+    $('eUbRow').style.display=l?'':'none';$('eUsRow').style.display=s?'':'none';
+    if(l){$('eUntil').textContent=fmt(r.L.until);$('eLeft').textContent='（还剩 '+Math.max(1,Math.ceil((r.L.until-now)/60000))+' 分钟，到期自动解除「禁止登录」）'}
+    if(s){var d=r.S.until-now,h=Math.ceil(d/3600000);$('eSUntil').textContent=fmt(r.S.until);$('eSLeft').textContent='（还剩 '+(h>24?Math.ceil(h/24)+' 天':h+' 小时')+'，到期自动解除「禁止发短信」）'}
+    apUpd();openL('editLayer');
+  }
+  function permLines(lines,k){
+    var u=fmt(editing[k].until),w=k==='L'?['封禁','分钟']:['限制','天'],key='封禁时长：'+w[0]+' ',tail=' '+w[1]+',解封时间 '+u;
+    for(var i=lines.length-1;i>=0;i--){
+      var a=lines[i].indexOf(key),b=a<0?-1:lines[i].indexOf(tail,a),n=b<0?'':lines[i].slice(a+key.length,b);
+      if(/^\d+$/.test(n)){var nl=lines.slice();nl[i]=lines[i].replace(key+n+tail,'封禁时长：永久(原'+w[0]+' '+n+' '+w[1]+',admin 于 '+fmt(now)+' 改为永久)').replace('｜解封：到期自动解封,或在本页删除该记录',DEL);return nl}
+    }
+    return lines.concat(['人工改为永久｜封禁时长：永久(原解封时间 '+u+' 作废)｜操作人：admin｜操作时间：'+fmt(now)+DEL]);
+  }
+  function addLine(t){return '人工加'+t+'｜封禁时长：永久｜操作人：admin｜操作时间：'+fmt(now)+DEL}
+  function isPerm(k){var r=editing;return !!(r&&r[k]&&r[k].until&&$('e'+k).checked&&$(k==='L'?'ePerm':'eSPerm').checked)}
+  function newLines(){
+    var r=editing,o=[];if(!r)return o;
+    if(!r.L&&$('eL').checked)o.push(addLine('禁止登录'));
+    if(!r.S&&$('eS').checked)o.push(addLine('禁止发短信'));
+    return o;
+  }
+  function apUpd(){
+    var lab=[],h=[];
+    if(isPerm('L')||isPerm('S')){lab.push('保存后，封禁原因里这次封禁改为永久');h.push('封禁时长：永久；解封：在本页删除该记录')}
+    var n=newLines();if(n.length){lab.push('保存后在封禁原因末尾追加');h=h.concat(n)}
+    $('eApL').textContent=lab.length?lab.join('；')+'：':'';$('eApT').innerHTML=h.map(esc).join('<br>');$('eAp').classList.toggle('on',!!h.length);
+  }
+  ['eL','eS','ePerm','eSPerm'].forEach(function(i){$(i).onchange=apUpd});
+  $('bAdd').onclick=function(){openEdit(null)};
+  $('eOk').onclick=function(){
+    var ip=$('eIp').value.trim(),L=$('eL').checked,R=$('eR').checked,S=$('eS').checked,rm=$('eRm').value.trim();
+    if(!ip){msg('请输入IP地址');return}
+    if(!/^(\d{1,3}\.){3}\d{1,3}$|:/.test(ip)){msg('IP地址格式不正确');return}
+    if(!L&&!R&&!S){msg('请至少选择一个封禁类型');return}
+    if(!rm){msg('请输入封禁原因');return}
+    var same=byIp(ip);if(same&&same!==editing){msg('该IP黑名单配置已存在');return}
+    if(!editing)D.push({id:++seq,ip:ip,L:L?{until:null}:null,R:R,S:S?{until:null}:null,risk:'默认',creator:'admin',time:new Date(now),remark:[rm],sec:[]});
+    else{
+      var r=editing,lines=rm.split('\n'),old=typeTxt(r)||'无',pl=isPerm('L'),ps=isPerm('S');if(pl)lines=permLines(lines,'L');if(ps)lines=permLines(lines,'S');
+      r.remark=lines.concat(newLines());
+      if(L){if(!r.L)r.L={until:null};else if(pl)r.L.until=null}else r.L=null;
+      if(S){if(!r.S)r.S={until:null};else if(ps)r.S.until=null}else if(r.S){r.S=null;clearSt(r.ip,true)}
+      r.R=R;r.ip=ip;
+      LOG.unshift(fmt(now)+'　编辑IP黑名单：IP【'+r.ip+'】封禁类型【'+typeTxt(r)+'】，源封禁类型【'+old+'】'+(pl||ps?'，解封时间改为【永久】':'')+'。操作人员【admin】');
+    }
+    closeL();flashId=null;renderAll();msg('保存成功');
+  };
+  $('tb').onclick=function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var id=+(b.getAttribute('data-risk')||b.getAttribute('data-edit')||b.getAttribute('data-del')),r=D.filter(function(x){return x.id===id})[0];if(!r)return;
+    if(b.hasAttribute('data-edit')){openEdit(r);return}
+    if(b.hasAttribute('data-del')){ask('确定 删除该IP黑名单数据',function(){D=D.filter(function(x){return x!==r});clearSt(r.ip,true);LOG.unshift(fmt(now)+'　删除IP黑名单：IP【'+r.ip+'】。操作人员【admin】');renderAll();msg('操作成功')});return}
+    $('rTitle').textContent='风控命中账号（'+flat(r).length+' 个）— IP：'+r.ip;$('rRemark').textContent=r.remark[r.remark.length-1];
+    $('rBox').innerHTML=r.sec.map(function(s){return '<div class="rlabel">'+esc(s.label)+'</div><div>'+s.items.map(function(i){return itemHtml(i,applied.uids)}).join('<span class="racct">,</span> ')+'</div>'}).join('');
+    openL('riskLayer');
+  };
+
+  /* ---------- ③ 短信商设置 ---------- */
+  var PROV={1:[[12,'ITNIO','Your verification code is {0}','https://api.***.com/sms/send',1],[9,'BUKA','{0} is your OTP code','https://api.***.com/v3/sendSms',1],[2,'EJOIN','Your code: {0}','https://sms.***.com/submit',0]],2:[[15,'语音通道A','Your code is {0}','https://voice.***.com/call',1]],3:[[18,'通知通道A','{0}','https://notify.***.com/send',1]]},curT=1;
+  function renderSms(){
+    all('[data-sms]').forEach(function(c){c.checked=sms[c.getAttribute('data-sms')]});
+    $('capList').innerHTML=SLIDES.map(function(s){var off=!sms[s[0]];return '<label class="'+(off?'dis':'')+'"'+(off?' title="对应的短信验证已关闭"':'')+'><input type="checkbox" data-sl="'+s[0]+'"'+(slide[s[0]]?' checked':'')+(off?' disabled':'')+'>'+s[1]+'</label>'}).join('');
+    $('smsTop').style.display=curT===1?'':'none';
+    all('#smsNav a').forEach(function(a){a.classList.toggle('on',+a.getAttribute('data-t')===curT)});
+    $('smsTb').innerHTML=PROV[curT].map(function(p){return '<tr><td>'+p[0]+'</td><td>'+p[1]+'</td><td><a>'+p[2]+'</a></td><td><a>'+p[3]+'</a></td><td><span class="sw '+(p[4]?'on':'')+'" data-pv="'+p[0]+'"><i></i></span></td><td>'+(curT===1?'<button class="xs n" style="height:30px;line-height:30px;padding:0 10px">修改</button>':'')+'</td></tr>'}).join('');
+  }
+  all('#smsNav a').forEach(function(a){a.onclick=function(){curT=+a.getAttribute('data-t');renderSms()}});
+  $('smsTb').onclick=function(e){var s=e.target.closest('.sw');if(!s)return;PROV[curT].forEach(function(p){if(p[0]===+s.getAttribute('data-pv'))p[4]=p[4]?0:1});renderSms()};
+  all('[data-sms]').forEach(function(c){c.onchange=function(){sms[c.getAttribute('data-sms')]=c.checked;renderAll()}});
+  $('gSms').onchange=function(){sms.g=this.checked;renderAll()};
+  $('capList').onchange=function(e){
+    var k=e.target.getAttribute('data-sl'),v=e.target.checked;if(!k)return;
+    var ok=function(){slide[k]=v;renderAll();msg('更新成功')};
+    if(k==='reg'&&v&&$('regCap').checked){renderSms();ask('「注册将需要图形验证码」已开启，勾选后会员注册要滑两次。确认勾选？',ok);return}
+    ok();
+  };
+
+  /* ---------- ④ 前台 ---------- */
+  var toT;function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toT);toT=setTimeout(function(){e.style.display='none'},2600)}
+  var feL=[];function fl(t,c){feL.unshift('<span class="'+(c||'')+'">'+esc(t)+'</span>');feL=feL.slice(0,30);$('feLog').innerHTML=feL.join('<br>')}
+  var cd=0,cdT=null;
+  function cdShow(){all('.snd').forEach(function(b){b.textContent=cd>0?cd+'S':'Send';b.classList.toggle('dis',cd>0)})}
+  function cdStart(){cd=120;cdShow();clearInterval(cdT);cdT=setInterval(function(){cd--;if(cd<=0)clearInterval(cdT);cdShow()},1000)}
+  function cdEnd(){cd=0;clearInterval(cdT);cdShow()}
+  $('feCd').onclick=cdEnd;
+  $('feIp').onchange=function(){cdEnd();capClose()};
+  function doSend(){
+    var ip=$('feIp').value,x=send(ip);renderAll();
+    if(x.ok){fl(fmt(now)+'　'+x.note+(x.hit?'；'+x.hit:''),'ok');toast('Send successfully');cdStart()}
+    else{fl(fmt(now)+'　'+x.note+(x.hit?'；'+x.hit:''),'no');toast(x.why==='ban'?'Has been restricted from sending text messages':'Sending text messages has been restricted today');cdEnd()}
+  }
+  all('.snd').forEach(function(b){b.onclick=function(){
+    if(cd>0)return;
+    var lock=feLock,num=$('pNum').value.trim();
+    if(!lock&&!num){toast('Phone number not found');return}
+    if(!lock&&(num.length<8||num.length>12)){toast('Invalid phone number. Please enter a valid number.');return}
+    if(!sms.pwd){toast('SMS reset password is not available');fl('忘记密码短信验证已关闭，线上不会显示手机找回入口','no');return}
+    if($('feOld').checked){fl(fmt(now)+'　老版本 APP，没有滑块，跳过滑块校验');doSend();return}
+    if(slide.pwd)capOpen();else{fl(fmt(now)+'　忘记密码没勾选滑块，直接发送');doSend()}
+  }});
+
+  /* 滑块（图片用画布模拟，拼图位置随机） */
+  var W=340,H=212,PW=48,px=0,py=0,drag=null,expired=false,busy=false;
+  function shape(c,x,y){c.beginPath();c.moveTo(x,y);c.lineTo(x+16,y);c.arc(x+24,y-3,8,Math.PI*.85,Math.PI*.15);c.lineTo(x+PW,y);c.lineTo(x+PW,y+PW);c.lineTo(x,y+PW);c.closePath()}
+  function scene(c){
+    var g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7fb8e8');g.addColorStop(.6,'#d8ecf7');g.addColorStop(1,'#f5e4c3');c.fillStyle=g;c.fillRect(0,0,W,H);
+    c.fillStyle='#fff3c4';c.beginPath();c.arc(262,48,22,0,7);c.fill();
+    [['#7a9cb8',[0,150,70,80,130,135,190,62,270,140,340,95,340,212,0,212]],['#4f7f6b',[0,178,60,140,120,170,200,128,280,172,340,150,340,212,0,212]],['#2f5d4a',[0,200,90,176,180,198,260,172,340,194,340,212,0,212]]].forEach(function(l){c.fillStyle=l[0];c.beginPath();for(var i=0;i<l[1].length;i+=2)c.lineTo(l[1][i],l[1][i+1]);c.fill()});
+  }
+  function capDraw(){
+    px=110+Math.floor(Math.random()*160);$('cap').setAttribute('data-x',px);py=50+Math.floor(Math.random()*90);expired=false;busy=false;
+    var b=$('cvB').getContext('2d'),s=$('cvS').getContext('2d');
+    scene(b);b.save();shape(b,px,py);b.fillStyle='rgba(0,0,0,.45)';b.fill();b.strokeStyle='rgba(255,255,255,.8)';b.stroke();b.restore();
+    s.clearRect(0,0,60,H);s.save();s.translate(-px,0);shape(s,px,py);s.clip();scene(s);s.restore();s.save();shape(s,0.5,py);s.strokeStyle='#fff';s.lineWidth=2;s.stroke();s.restore();
+    capMove(0);
+  }
+  function capMove(x){$('cvS').style.left=x+'px';$('capH').style.left=x+'px';$('capP').style.width=(x?x+20:0)+'px'}
+  function capOpen(){capDraw();$('cap').classList.add('on');$('capMask').classList.add('on');fl(fmt(now)+'　弹出滑块，短信还没发')}
+  function capClose(){drag=null;$('cap').classList.remove('on');$('capMask').classList.remove('on')}
+  $('capR').onclick=capDraw;$('capMask').onclick=capClose;
+  $('capH').addEventListener('pointerdown',function(e){if(busy)return;drag={x:e.clientX,v:0};try{this.setPointerCapture(e.pointerId)}catch(_){}});
+  $('capH').addEventListener('pointermove',function(e){if(!drag)return;drag.v=Math.max(0,Math.min(300,e.clientX-drag.x));capMove(drag.v)});
+  function capUp(){
+    if(!drag)return;var v=drag.v;drag=null;busy=true;
+    var bad=expired?'Verification timed out, please try again':Math.abs(v-px)>7?'Verification failed, please try again':'';
+    capClose();
+    var br=byIp($('feIp').value);if(br&&br.S){doSend();return}   // 先判断禁止发短信，再验滑块
+    if(bad){fl(fmt(now)+'　滑块'+(expired?'超时':'未通过')+'，不发、不计条数、不倒计时','no');toast(bad);cdEnd();return}
+    fl(fmt(now)+'　滑块通过','ok');doSend();
+  }
+  $('capH').addEventListener('pointerup',capUp);$('capH').addEventListener('pointercancel',function(){drag=null;capMove(0)});
+  $('feTimeout').onclick=function(){if(!$('cap').classList.contains('on')){msg('先点手机里的 Send 弹出滑块');return}expired=true;msg('当前滑块已超时，拖动松手看效果')};
+
+  /* ---------- 需求说明 ---------- */
+  function doc(on){$('drawer').classList.toggle('on',on);$('dmask').classList.toggle('on',on)}
+  $('handleDoc').onclick=function(){doc(true)};$('closeDoc').onclick=function(){doc(false)};$('dmask').onclick=function(){doc(false)};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){doc(false);closeL();capClose()}});
+
+  var h=(location.hash||'').slice(1);if(['ip','sms','fe','lock'].indexOf(h)>=0)go(h);else renderAll();
+})();
+</script>
+</body>
+</html>
